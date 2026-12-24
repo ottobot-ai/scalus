@@ -138,7 +138,14 @@ object Mint {
     def given_Decoder_Mint: Decoder[Mint] = decoder(using ProtocolVersion.conwayPV)
 }
 
-case class MultiAsset private (assets: SortedMap[PolicyId, SortedMap[AssetName, Long]]) {
+/** Native assets: the quantity of each asset, by policy and name.
+  *
+  * A quantity is unbounded in memory, as in the ledger (`MultiAsset` in Mary/Value.hs), so a sum or
+  * a difference never overflows. The CBOR codecs check the range: from 0 to 2^64 - 1 in an output
+  * (see [[Value]]), a signed 64-bit integer in a mint. A negative quantity of an output, which the
+  * transaction builder has while it balances, encodes but does not decode.
+  */
+case class MultiAsset private (assets: SortedMap[PolicyId, SortedMap[AssetName, BigInt]]) {
     def isEmpty: Boolean = assets.isEmpty
     def nonEmpty: Boolean = assets.nonEmpty
 
@@ -171,23 +178,17 @@ case class MultiAsset private (assets: SortedMap[PolicyId, SortedMap[AssetName, 
         if filtered.isEmpty then MultiAsset.zero else new MultiAsset(filtered)
     }
 
-    /** Adds the amounts of each asset; throws `ArithmeticException` when a sum does not fit in a
-      * `Long`.
-      */
     @targetName("plus")
-    infix def +(other: MultiAsset): MultiAsset = MultiAsset.binOp(Math.addExact)(this, other)
+    infix def +(other: MultiAsset): MultiAsset = MultiAsset.binOp(_ + _)(this, other)
 
-    /** Subtracts the amounts of each asset; throws `ArithmeticException` when a difference does not
-      * fit in a `Long`.
-      */
     @targetName("minus")
     infix def -(other: MultiAsset): MultiAsset =
-        MultiAsset.binOp(Math.subtractExact)(this, other)
+        MultiAsset.binOp(_ - _)(this, other)
 
     @targetName("negate")
     def unary_- : MultiAsset = new MultiAsset(
       assets.view
-          .mapValues(_.view.mapValues(v => Math.negateExact(v)).to(SortedMap))
+          .mapValues(_.view.mapValues(v => -v).to(SortedMap))
           .to(SortedMap)
     )
 
@@ -212,7 +213,7 @@ object MultiAsset {
     val empty: MultiAsset = zero
 
     /** Create a MultiAsset with a single asset */
-    def asset(policyId: PolicyId, assetName: AssetName, amount: Long): MultiAsset = {
+    def asset(policyId: PolicyId, assetName: AssetName, amount: BigInt): MultiAsset = {
         if amount == 0 then MultiAsset.zero
         else
             new MultiAsset(
@@ -220,9 +221,24 @@ object MultiAsset {
             )
     }
 
+    /** `amount` as a `BigInt`: the factories take both types, so that maps of `Long` still do */
+    private[ledger] def quantity(amount: BigInt | Long): BigInt = amount match
+        case n: BigInt => n
+        case n: Long   => BigInt(n)
+
+    private def nonZero(
+        assets: Iterable[(AssetName, BigInt | Long)]
+    ): SortedMap[AssetName, BigInt] =
+        SortedMap.from(
+          assets.view.map((name, amount) => name -> quantity(amount)).filter(_._2 != 0)
+        )
+
     /** Create a MultiAsset from a single policy with multiple assets */
-    def fromPolicy(policyId: PolicyId, assets: Iterable[(AssetName, Long)]): MultiAsset = {
-        val filteredAssets = assets.filter(_._2 != 0).to(SortedMap)
+    def fromPolicy(
+        policyId: PolicyId,
+        assets: Iterable[(AssetName, BigInt | Long)]
+    ): MultiAsset = {
+        val filteredAssets = nonZero(assets)
 
         if filteredAssets.isEmpty then MultiAsset.zero
         else new MultiAsset(SortedMap(policyId -> filteredAssets))
@@ -230,26 +246,22 @@ object MultiAsset {
 
     /** Create a MultiAsset from a map of policies to asset maps */
     def fromAssets(
-        assets: collection.Map[PolicyId, collection.Map[AssetName, Long]]
+        assets: collection.Map[PolicyId, collection.Map[AssetName, BigInt | Long]]
     ): MultiAsset = {
-        val filteredAssets = SortedMap.from(
-          assets.view
-              .mapValues(_.filter(_._2 != 0).to(SortedMap))
-              .filter(_._2.nonEmpty)
-        )
+        val filteredAssets =
+            SortedMap.from(assets.view.mapValues(nonZero(_)).filter(_._2.nonEmpty))
 
         if filteredAssets.isEmpty then MultiAsset.zero
         else new MultiAsset(filteredAssets)
     }
 
     /** Create a MultiAsset from a sequence of (PolicyId, AssetName, Amount) tuples */
-    def from(assets: Iterable[(PolicyId, AssetName, Long)]): MultiAsset = {
+    def from(assets: Iterable[(PolicyId, AssetName, BigInt | Long)]): MultiAsset = {
         val groupedAssets = SortedMap.from(
-          assets.view
-              .filter(_._3 != 0) // Filter out zero amounts
+          assets
               .groupBy(_._1) // Group by PolicyId
               .view
-              .mapValues(_.map(asset => asset._2 -> asset._3).to(SortedMap))
+              .mapValues(group => nonZero(group.map(asset => asset._2 -> asset._3)))
               .filter(_._2.nonEmpty) // Filter out empty policies
         )(using summon[Ordering[PolicyId]])
 
@@ -258,13 +270,15 @@ object MultiAsset {
     }
 
     /** Create a MultiAsset from varargs of (PolicyId, AssetName, Amount) tuples */
-    def from(assets: (PolicyId, AssetName, Long)*): MultiAsset = {
+    def from(assets: (PolicyId, AssetName, BigInt | Long)*): MultiAsset = {
         from(assets)
     }
 
-    /** Safely create a MultiAsset that filters out zero amounts and empty policies */
+    /** Safely create a MultiAsset that filters out zero amounts and empty policies. For amounts in
+      * a map of `Long`, use [[fromAssets]].
+      */
     def apply(
-        assets: SortedMap[PolicyId, SortedMap[AssetName, Long]] = SortedMap.empty
+        assets: SortedMap[PolicyId, SortedMap[AssetName, BigInt]] = SortedMap.empty
     ): MultiAsset = {
         if assets.isEmpty then return MultiAsset.zero
 
@@ -279,23 +293,23 @@ object MultiAsset {
     }
 
     private[ledger] def binOp(
-        op: (Long, Long) => Long
+        op: (BigInt, BigInt) => BigInt
     )(self: MultiAsset, other: MultiAsset): MultiAsset = {
-        val assets: SortedMap[PolicyId, SortedMap[AssetName, Long]] =
+        val assets: SortedMap[PolicyId, SortedMap[AssetName, BigInt]] =
             (self.assets.keySet ++ other.assets.keySet).view
                 .flatMap { policyId =>
                     val selfAssets =
-                        self.assets.getOrElse(policyId, SortedMap.empty[AssetName, Long])
+                        self.assets.getOrElse(policyId, SortedMap.empty[AssetName, BigInt])
                     val otherAssets =
-                        other.assets.getOrElse(policyId, SortedMap.empty[AssetName, Long])
+                        other.assets.getOrElse(policyId, SortedMap.empty[AssetName, BigInt])
 
-                    val mergedAssets: SortedMap[AssetName, Long] =
+                    val mergedAssets: SortedMap[AssetName, BigInt] =
                         (selfAssets.keySet ++ otherAssets.keySet).view
                             .flatMap { assetName =>
                                 val combinedValue =
                                     op(
-                                      selfAssets.getOrElse(assetName, 0L),
-                                      otherAssets.getOrElse(assetName, 0L)
+                                      selfAssets.getOrElse(assetName, BigInt(0)),
+                                      otherAssets.getOrElse(assetName, BigInt(0))
                                     )
                                 if combinedValue != 0 then Some(assetName -> combinedValue)
                                 else None
@@ -307,8 +321,26 @@ object MultiAsset {
         new MultiAsset(assets)
     }
 
-    given Encoder[MultiAsset] =
-        Encoder.forMap[PolicyId, SortedMap[AssetName, Long], SortedMap].contramap(_.assets)
+    /** 2^64 - 1, the largest quantity in an output */
+    private[scalus] val MaxOutputQuantity: BigInt = (BigInt(1) << 64) - 1
+
+    /** Encodes the assets of a mint: a quantity that is not a signed 64-bit integer throws
+      * `ArithmeticException`.
+      */
+    given Encoder[MultiAsset] = encoder(_.isValidLong)
+
+    /** Encodes the assets of an output: a quantity above 2^64 - 1 throws `ArithmeticException`. */
+    private[ledger] val outputEncoder: Encoder[MultiAsset] = encoder(_ <= MaxOutputQuantity)
+
+    private def encoder(inRange: BigInt => Boolean): Encoder[MultiAsset] = {
+        given Encoder[BigInt] = (w: Writer, quantity: BigInt) =>
+            if !inRange(quantity) then
+                throw new ArithmeticException(s"Asset quantity $quantity is out of range")
+            else if quantity.isValidLong then w.writeLong(quantity.toLong)
+            else w.write(quantity.bigInteger)
+        given Encoder[SortedMap[AssetName, BigInt]] = Encoder.forMap[AssetName, BigInt, SortedMap]
+        Encoder.forMap[PolicyId, SortedMap[AssetName, BigInt], SortedMap].contramap(_.assets)
+    }
 
     /** Decodes assets as the ledger does at the protocol version (`decodeMultiAsset` in
       * Mary/Value.hs):
@@ -318,7 +350,9 @@ object MultiAsset {
       *   - from 9 each of these fails;
       *   - from 12 a map without policies fails as well.
       *
-      * At every version it fails on assets too big for the ledger's compact form.
+      * At every version it fails on assets too big for the ledger's compact form, and on a quantity
+      * that is not a signed 64-bit integer (`decodeIntegerBounded64`): this reads a mint. [[Value]]
+      * reads the assets of an output.
       */
     given decoder(using ProtocolVersion): Decoder[MultiAsset] = Decoder(r => read(r))
 
@@ -328,14 +362,30 @@ object MultiAsset {
     @deprecated("use MultiAsset.decoder, which takes the protocol version", "1.5.0")
     def given_Decoder_MultiAsset: Decoder[MultiAsset] = decoder(using ProtocolVersion.conwayPV)
 
-    /** Reads assets as the ledger does at protocol version `pv`, see [[decoder]]. */
+    /** Reads the assets of a mint as the ledger does at protocol version `pv`, see [[decoder]]. */
     private[ledger] def read(r: Reader)(using pv: ProtocolVersion): MultiAsset =
-        read(r, amountsVersion = pv)
+        read(r, amountsVersion = pv, BigInt(r.readLong()))
 
-    /** Reads assets as at protocol version `pv`, but by the rules of `amountsVersion` for zero
-      * amounts, empty maps and repeated keys, see `TransactionOutput.readFromAnyEra`.
+    /** Reads the assets of an output as at protocol version `pv`, but by the rules of
+      * `amountsVersion` for zero amounts, empty maps and repeated keys, see
+      * `TransactionOutput.readFromAnyEra`: as a mint, but each quantity is an unsigned 64-bit
+      * integer (`decodeWord64`).
       */
-    private[ledger] def read(r: Reader, amountsVersion: ProtocolVersion)(using
+    private[ledger] def readOutput(r: Reader, amountsVersion: ProtocolVersion)(using
+        ProtocolVersion
+    ): MultiAsset = {
+        def quantity: BigInt = {
+            val n = r.dataItem() match
+                case DataItem.Int | DataItem.Long => BigInt(r.readLong())
+                case DataItem.OverLong            => BigInt(r.read[java.math.BigInteger]())
+                case _ => r.validationFailure("Expected an integer as an asset quantity")
+            if n < 0 then r.validationFailure(s"Negative asset quantity $n in an output")
+            n
+        }
+        read(r, amountsVersion, quantity)
+    }
+
+    private def read(r: Reader, amountsVersion: ProtocolVersion, readQuantity: => BigInt)(using
         pv: ProtocolVersion
     ): MultiAsset = {
         val strict = amountsVersion >= ProtocolVersion.conwayPV
@@ -351,9 +401,9 @@ object MultiAsset {
             map
         }
 
-        val policies = readMap[PolicyId, TreeMap[AssetName, Long]] {
-            val assets = readMap[AssetName, Long] {
-                val amount = r.readLong()
+        val policies = readMap[PolicyId, TreeMap[AssetName, BigInt]] {
+            val assets = readMap[AssetName, BigInt] {
+                val amount = readQuantity
                 if strict && amount == 0 then r.validationFailure("MultiAsset cannot contain zeros")
                 amount
             }

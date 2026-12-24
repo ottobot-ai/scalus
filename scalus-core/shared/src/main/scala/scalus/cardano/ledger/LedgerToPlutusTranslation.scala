@@ -249,7 +249,7 @@ object LedgerToPlutusTranslation {
         val assetEntries = prelude.List.from(
           value.assets.assets.view.map { case (policyId, assets) =>
               val assetList = prelude.List.from(assets.view.map { (assetName, amount) =>
-                  assetName.bytes -> BigInt(amount)
+                  assetName.bytes -> amount
               })
               policyId -> assetList
           }
@@ -275,7 +275,7 @@ object LedgerToPlutusTranslation {
         )
         val allEntries = adaEntry ++ assets.assets.view.map { case (policyId, assets) =>
             val assetMap = prelude.List.from(assets.view.map: (assetName, amount) =>
-                assetName.bytes -> BigInt(amount))
+                assetName.bytes -> amount)
             policyId -> assetMap
         }
         v1.Value.unsafeFromList(prelude.List.from(allEntries))
@@ -289,7 +289,7 @@ object LedgerToPlutusTranslation {
         val assets = mint.getOrElse(MultiAsset.empty)
         val allEntries = assets.assets.view.map { case (policyId, assets) =>
             val assetMap = prelude.List.from(assets.view.map: (assetName, amount) =>
-                assetName.bytes -> BigInt(amount))
+                assetName.bytes -> amount)
             policyId -> assetMap
         }
         v1.Value.unsafeFromList(prelude.List.from(allEntries))

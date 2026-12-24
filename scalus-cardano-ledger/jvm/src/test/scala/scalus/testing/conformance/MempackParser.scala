@@ -481,7 +481,7 @@ object MempackParser {
 
         val buf = ByteBuffer.wrap(rep).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         val raw = (0 until numAssets).map { i =>
-            val quantity = buf.getLong(8 * i)
+            val quantity = BigInt(java.lang.Long.toUnsignedString(buf.getLong(8 * i)))
             val policyOffset = buf.getShort(8 * numAssets + 2 * i) & 0xffff
             val nameOffset = buf.getShort(10 * numAssets + 2 * i) & 0xffff
             (policyOffset, nameOffset, quantity)

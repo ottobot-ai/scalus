@@ -19,7 +19,7 @@ object TxBalance {
     /** The value `tx` consumes, as Haskell `conwayConsumed`.
       *
       * @throws java.lang.ArithmeticException
-      *   when an amount does not fit in a `Long`
+      *   when the lovelace does not fit in a `Long`
       */
     def consumed(
         tx: Transaction,
@@ -68,7 +68,7 @@ object TxBalance {
       * registered. Use the overload with a [[CertState]] for a tx that may re-register a pool.
       *
       * @throws java.lang.ArithmeticException
-      *   when an amount does not fit in a `Long`
+      *   when the lovelace does not fit in a `Long`
       */
     def produced(tx: Transaction, protocolParams: ProtocolParams): Value =
         produced(tx, CertState.empty, protocolParams)
@@ -77,7 +77,7 @@ object TxBalance {
       * deposit only for a pool not in `certState` and not registered earlier in the tx.
       *
       * @throws java.lang.ArithmeticException
-      *   when an amount does not fit in a `Long`
+      *   when the lovelace does not fit in a `Long`
       */
     def produced(tx: Transaction, certState: CertState, protocolParams: ProtocolParams): Value =
         producedExact(tx, certState, protocolParams).toValue
@@ -196,9 +196,8 @@ object TxBalance {
     ): ExactValue = {
         val mint = tx.body.value.mint.getOrElse(MultiAsset.empty)
         // In TxBalance.produced, the burned tokens are added with a positive sign.
-        // So we reverse the negative sign that they have in txBody.mint, exactly:
-        // negating a burn of 2^63 tokens does not fit in a `Long`.
-        ExactValue.zero - ExactValue(Value(Coin.zero, mint.negativeAssets))
+        // So we reverse the negative sign that they have in txBody.mint.
+        ExactValue(Value(Coin.zero, -mint.negativeAssets))
     }
 
     private def conwayTotalDepositsTxCerts(

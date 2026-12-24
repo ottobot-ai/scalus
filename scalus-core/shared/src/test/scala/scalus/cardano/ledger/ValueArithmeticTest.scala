@@ -2,12 +2,14 @@ package scalus.cardano.ledger
 
 import org.scalatest.funsuite.AnyFunSuite
 
-/** `Coin`, `MultiAsset` and `Value` arithmetic throws on a `Long` overflow instead of wrapping. */
+/** `Coin` arithmetic throws on a `Long` overflow instead of wrapping; asset quantities are
+  * unbounded, as in cardano-ledger (Mary/Value.hs).
+  */
 class ValueArithmeticTest extends AnyFunSuite {
 
     private val policy: PolicyId = ScriptHash.fromHex("0" * 56)
     private val name = AssetName.fromString("token")
-    private def tokens(amount: Long): MultiAsset = MultiAsset.asset(policy, name, amount)
+    private def tokens(amount: BigInt): MultiAsset = MultiAsset.asset(policy, name, amount)
 
     test("coin arithmetic within the Long range is unchanged") {
         assert(Coin(2) + Coin(3) == Coin(5))
@@ -29,22 +31,31 @@ class ValueArithmeticTest extends AnyFunSuite {
         assert(-tokens(7) == tokens(-7))
     }
 
-    test("multi-asset arithmetic throws instead of wrapping") {
-        assertThrows[ArithmeticException](tokens(Long.MaxValue) + tokens(1))
-        assertThrows[ArithmeticException](tokens(Long.MinValue) - tokens(1))
-        assertThrows[ArithmeticException](-tokens(Long.MinValue))
+    test("multi-asset arithmetic past the Long range is exact") {
+        val two63 = BigInt(2).pow(63)
+        assert(tokens(Long.MaxValue) + tokens(1) == tokens(two63))
+        assert(tokens(Long.MinValue) - tokens(1) == tokens(-two63 - 1))
+        assert(-tokens(Long.MinValue) == tokens(two63))
+        assert(tokens(two63) - tokens(two63) == MultiAsset.zero)
+        assert(!tokens(two63).isNegative && tokens(two63).negativeAssets.isEmpty)
     }
 
-    test("value arithmetic throws instead of wrapping") {
+    test("the factories take maps of Long and of BigInt") {
+        val longs = Map(name -> 5L)
+        val wide = Map(name -> BigInt(5))
+        assert(MultiAsset.fromPolicy(policy, longs) == tokens(5))
+        assert(MultiAsset.fromPolicy(policy, wide) == tokens(5))
+        assert(MultiAsset.fromAssets(Map(policy -> longs)) == tokens(5))
+        assert(MultiAsset.from((policy, name, 5L)) == tokens(5))
+        assert(Value.assets(Map(policy -> longs)) == Value(Coin.zero, tokens(5)))
+        assert(Value.fromPolicy(policy, wide) == Value.fromPolicy(policy, longs))
+    }
+
+    test("value arithmetic throws for the lovelace only") {
         assertThrows[ArithmeticException](Value.lovelace(Long.MaxValue) + Value.lovelace(1))
-        assertThrows[ArithmeticException](
-          Value(Coin.zero, tokens(Long.MaxValue)) + Value(Coin.zero, tokens(1))
-        )
-        assertThrows[ArithmeticException](
-          Value(Coin.zero, tokens(Long.MinValue)) - Value(Coin.zero, tokens(1))
-        )
-        assertThrows[ArithmeticException](
-          Value.combine(Seq.fill(4)(Value(Coin.zero, tokens(1L << 62))))
+        assert(
+          Value.combine(Seq.fill(4)(Value(Coin.zero, tokens(1L << 62)))) ==
+              Value(Coin.zero, tokens(BigInt(2).pow(64)))
         )
     }
 }

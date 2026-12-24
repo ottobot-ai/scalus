@@ -749,7 +749,7 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
 
     private val token = scriptHash(1)
     private val tokenName = AssetName.fromString("token")
-    private def tokens(amount: Long): MultiAsset = MultiAsset.asset(token, tokenName, amount)
+    private def tokens(amount: BigInt): MultiAsset = MultiAsset.asset(token, tokenName, amount)
 
     /** A tx spending one input per `inputs` into `outputs`, paying `fee`. */
     private def balanceTx(
@@ -809,7 +809,7 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
           fee = Coin(200_000)
         )
         val error = notConserved(utxos, tx)
-        assert(error.produced.assets == tokens(Long.MaxValue), "clamped to the Long range")
+        assert(error.produced.assets == tokens(BigInt(2).pow(64) + 1))
     }
 
     test("inputs whose tokens wrap around to zero do not conserve value") {
@@ -820,7 +820,7 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
           fee = Coin(200_000)
         )
         val error = notConserved(utxos, tx)
-        assert(error.consumed.assets == tokens(Long.MaxValue), "clamped to the Long range")
+        assert(error.consumed.assets == tokens(BigInt(2).pow(64)))
         assert(error.produced == Value(Coin.ada(8)))
     }
 
@@ -846,6 +846,34 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
           fee = Coin(200_000)
         )
         assert(validate(ValueNotConservedUTxOValidator, utxos, tx).isRight)
+    }
+
+    test("two outputs of 2^63 - 1 tokens spent into one conserve value") {
+        val (utxos, tx) = balanceTx(
+          inputs = Seq.fill(2)(Value(Coin.ada(5), tokens(Long.MaxValue))),
+          outputs = Seq(Value(Coin(9_800_000), tokens(BigInt(Long.MaxValue) * 2))),
+          fee = Coin(200_000)
+        )
+        assert(validate(ValueNotConservedUTxOValidator, utxos, tx).isRight)
+    }
+
+    test("an output above 2^63 tokens is conserved, or not by 2^64") {
+        val max = BigInt(2).pow(64) - 1
+        def spend(outputs: BigInt*) = balanceTx(
+          inputs = Seq(Value(Coin.ada(10), tokens(max))),
+          outputs = outputs.map(amount => Value(Coin(4_900_000), tokens(amount))),
+          fee = Coin(200_000)
+        )
+        val (utxos, conserved) = spend(max - 1, 1)
+        assert(validate(ValueNotConservedUTxOValidator, utxos, conserved).isRight)
+        // 2 * (2^64 - 1) + 1 = 2^65 - 1, which in 64 bits is the 2^64 - 1 consumed
+        val (wideUtxos, wide) = balanceTx(
+          inputs = Seq(Value(Coin.ada(10), tokens(max))),
+          outputs = Seq(max, max, BigInt(1)).map(n => Value(Coin(3_266_666), tokens(n))),
+          fee = Coin(200_002)
+        )
+        val error = notConserved(wideUtxos, wide)
+        assert(error.produced.assets - error.consumed.assets == tokens(BigInt(2).pow(64)))
     }
 
     test("a burn of 2^63 tokens conserves value") {

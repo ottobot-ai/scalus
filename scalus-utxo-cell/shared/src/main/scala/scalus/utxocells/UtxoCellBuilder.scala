@@ -84,7 +84,7 @@ object UtxoCellBuilder {
             for (assetName, amount) <- tokens do
                 result = OnchainValue.plus(
                   result,
-                  OnchainValue(policyId, assetName.bytes, BigInt(amount))
+                  OnchainValue(policyId, assetName.bytes, amount)
                 )
         result
     }

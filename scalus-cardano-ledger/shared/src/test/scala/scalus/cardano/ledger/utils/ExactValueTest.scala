@@ -26,13 +26,18 @@ class ExactValueTest extends AnyFunSuite {
     test("toValue returns a value that fits and throws for one that does not") {
         val value = Value(Coin(5), MultiAsset.asset(policy, name, 3))
         assert((ExactValue(value) + value).toValue == value + value)
-        val tooBig = ExactValue(tokens(Long.MaxValue)) + tokens(1)
+        val tooBig = ExactValue(Value.lovelace(Long.MaxValue)) + Value.lovelace(1)
         assertThrows[ArithmeticException](tooBig.toValue)
+        val wide = ExactValue(tokens(Long.MaxValue)) + tokens(1)
+        assert(wide.toValue.asset(policy, name) == BigInt(2).pow(63))
     }
 
-    test("toClampedValue clamps each amount to the Long range") {
+    test("toClampedValue clamps the lovelace to the Long range") {
         val tooBig = ExactValue(Value.lovelace(Long.MaxValue) + tokens(Long.MinValue)) +
             Value.lovelace(1) - ExactValue(tokens(1))
-        assert(tooBig.toClampedValue == Value.lovelace(Long.MaxValue) + tokens(Long.MinValue))
+        assert(
+          tooBig.toClampedValue ==
+              Value.lovelace(Long.MaxValue) + tokens(Long.MinValue) - tokens(1)
+        )
     }
 }

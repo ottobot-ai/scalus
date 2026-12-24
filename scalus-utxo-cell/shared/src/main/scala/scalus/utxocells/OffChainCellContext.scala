@@ -71,7 +71,7 @@ class OffChainCellContext(
         _steps += TransactionBuilderStep.Mint(
           scriptHash = cellDef.scriptHash,
           assetName = AssetName(tokenName),
-          amount = amount.toLong,
+          amount = amount.bigInteger.longValueExact,
           witness = TwoArgumentPlutusScriptWitness(
             scriptSource = ScriptSource.PlutusScriptAttached,
             redeemer = redeemer

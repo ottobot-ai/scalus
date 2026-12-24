@@ -72,6 +72,11 @@ private[scalus] def longOf(value: js.Any, name: String): Long =
         value.toString.toLongOption.getOrElse(typeError(s"$name must fit in 64 bits"))
     else safeInteger(value, name).toLong
 
+/** A `number` that is a safe integer, or a `bigint` of any size. */
+private[scalus] def bigIntOf(value: js.Any, name: String): BigInt =
+    if js.typeOf(value) == "bigint" then BigInt(value.toString)
+    else BigInt(safeInteger(value, name).toLong)
+
 /** A safe integer that fits `Int`: `.toInt` on a `Double` saturates rather than failing. */
 private[scalus] def intOf(value: js.Any, name: String): Int = {
     val safe = safeInteger(value, name)

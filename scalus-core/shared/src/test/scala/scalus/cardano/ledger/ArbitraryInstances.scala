@@ -283,7 +283,7 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
                       assets <- arbitrary[immutable.Map[AssetName, Long]]
                   yield (policyId, assets.to(immutable.TreeMap))
                 )
-        yield MultiAsset(result.to(immutable.TreeMap))
+        yield MultiAsset.fromAssets(result)
     }
 
     given Arbitrary[MultiAsset] = Arbitrary {

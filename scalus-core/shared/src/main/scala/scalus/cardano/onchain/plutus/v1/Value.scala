@@ -1216,7 +1216,7 @@ private trait ValueOffchainOps { self: Value.type =>
           * @throws IllegalArgumentException
           *   if lovelace amount exceeds Long range
           * @throws IllegalArgumentException
-          *   if any asset amount exceeds Long range
+          *   if any asset amount is below -2^63 or above 2^64 - 1
           * @throws IllegalArgumentException
           *   if PolicyId is not exactly 28 bytes (thrown by Hash.scriptHash)
           * @throws IllegalArgumentException
@@ -1233,10 +1233,10 @@ private trait ValueOffchainOps { self: Value.type =>
                 case (cs, tokens) if cs != adaPolicyId => // Skip ADA policy id
                     val tokenMap = tokens.toList.asScala.map { (tn, amount) =>
                         require(
-                          amount.isValidLong,
-                          s"Asset amount $amount for token ${tn.toHex} in policy ${cs.toHex} exceeds Long range"
+                          amount >= Long.MinValue && amount <= MultiAsset.MaxOutputQuantity,
+                          s"Asset amount $amount for token ${tn.toHex} in policy ${cs.toHex} is out of range"
                         )
-                        (AssetName(tn), amount.toLong)
+                        (AssetName(tn), amount)
                     }
                     // Hash.scriptHash validates PolicyId is exactly 28 bytes
                     Hash.scriptHash(cs) -> immutable.SortedMap.from(tokenMap)

@@ -146,11 +146,11 @@ object JsValue {
     // Sums duplicate units, then drops zeros, as adding the assets one by one would. Folding `+`
     // did exactly that but rebuilt the growing maps on every asset: 322 ms for 1,295 assets.
     private def multiAssetOf(assets: js.Array[JsAsset]): MultiAsset = {
-        val sums = mutable.Map.empty[PolicyId, mutable.Map[AssetName, Long]]
+        val sums = mutable.Map.empty[PolicyId, mutable.Map[AssetName, BigInt]]
         for a <- assets do
             val names = sums.getOrElseUpdate(ScriptHash.fromHex(a.policyId), mutable.Map.empty)
             val name = AssetName(ByteString.fromHex(a.assetName))
-            names(name) = names.getOrElse(name, 0L) + longOf(a.quantity, "quantity")
+            names(name) = names.getOrElse(name, BigInt(0)) + bigIntOf(a.quantity, "quantity")
         MultiAsset.fromAssets(sums)
     }
 }

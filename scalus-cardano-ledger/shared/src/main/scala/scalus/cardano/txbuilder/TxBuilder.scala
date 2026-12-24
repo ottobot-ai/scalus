@@ -109,8 +109,8 @@ object TxBuilderException {
     final case class InsufficientTokensException(
         policyId: PolicyId,
         assetName: AssetName,
-        required: Long,
-        available: Long,
+        required: BigInt,
+        available: BigInt,
         sponsorAddress: Address
     ) extends TxBuilderException(
           s"Insufficient tokens at $sponsorAddress: need $required of ${policyId.toHex}.${assetName.toString}, found only $available"
@@ -1840,7 +1840,7 @@ case class TxBuilder(
                       requiredAmount + tokensCoveredBySelection.assets
                           .get(policyId)
                           .flatMap(_.get(assetName))
-                          .getOrElse(0L),
+                          .getOrElse(BigInt(0)),
                       pool.totalAvailableTokens(policyId, assetName),
                       sponsor
                     )

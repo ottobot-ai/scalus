@@ -234,9 +234,9 @@ class TxBuilderCompleteTest extends AnyFunSuite, ArbitraryInstances {
 
         val aliceAssets = outputsOf(Alice, tx)
             .flatMap(_.value.value.assets.assets.get(policyId))
-            .foldLeft(SortedMap.empty[AssetName, Long]) { case (acc, assets) =>
+            .foldLeft(SortedMap.empty[AssetName, BigInt]) { case (acc, assets) =>
                 assets.foldLeft(acc) { case (a, (name, amount)) =>
-                    a + (name -> (a.getOrElse(name, 0L) + amount))
+                    a + (name -> (a.getOrElse(name, BigInt(0)) + amount))
                 }
             }
         assert(aliceAssets.get(co2).contains(70L))

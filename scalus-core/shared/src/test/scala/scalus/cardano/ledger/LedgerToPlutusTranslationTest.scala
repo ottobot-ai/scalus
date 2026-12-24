@@ -32,9 +32,9 @@ class LedgerToPlutusTranslationTest extends AnyFunSuite {
     private def nativeAssets(reverse: Boolean): MultiAsset = {
         val tokenOrder = summon[Ordering[AssetName]]
         val ordering = if reverse then tokenOrder.reverse else tokenOrder
-        def tokens(offset: Long) = TreeMap.from(
+        def tokens(offset: BigInt) = TreeMap.from(
           tokenAmounts.map { (name, amount) =>
-              AssetName(ByteString.fromHex(name)) -> (amount + offset)
+              AssetName(ByteString.fromHex(name)) -> (offset + amount)
           }
         )(using ordering)
         val assets = MultiAsset(

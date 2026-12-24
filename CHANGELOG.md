@@ -4,6 +4,11 @@
 
 ### Upgrading
 
+- The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
+  they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
+  `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
+  `InsufficientTokensException` holds `BigInt` amounts. Recompile all code that reads quantities:
+  compiled code can fail with a `ClassCastException`.
 - The decoders of `MultiAsset`, `Mint` and `Value` need a `ProtocolVersion` in scope, for example
   `given ProtocolVersion = ProtocolVersion.conwayPV`. Compiled code keeps working and reads at
   protocol version 9.
@@ -290,6 +295,10 @@
 
 ### Fixed
 
+- An output with a quantity from 2^63 to 2^64 - 1 decodes, as in the ledger; it failed. A negative
+  quantity in an output fails; it decoded. Sums of quantities no longer throw past `Long.MaxValue`.
+  Encoding fails for an output quantity above 2^64 - 1 and a mint outside a signed 64-bit integer.
+  Lovelace amounts are still `Long` (#566).
 - A protocol-parameter update with an unknown key fails to decode, as in the ledger; the key was
   skipped. Keys 34 to 37, which the ledger knows from protocol version 12, fail too, at every
   version: Scalus does not support them.

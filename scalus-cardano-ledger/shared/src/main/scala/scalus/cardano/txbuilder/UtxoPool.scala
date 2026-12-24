@@ -49,7 +49,7 @@ private[txbuilder] class UtxoPool(
         Coin(available.values.foldLeft(0L)((acc, o) => acc + o.value.coin.value))
 
     /** Total of specific token available across all UTXOs (for error messages). */
-    def totalAvailableTokens(policyId: PolicyId, assetName: AssetName): Long =
+    def totalAvailableTokens(policyId: PolicyId, assetName: AssetName): BigInt =
         available.values
             .flatMap(_.value.assets.assets.get(policyId).flatMap(_.get(assetName)))
             .sum
@@ -85,7 +85,7 @@ private[txbuilder] class UtxoPool(
                 val hasNeededTokens = remainingTokens.assets.exists { case (policy, assets) =>
                     output.value.assets.assets.get(policy).exists { outputAssets =>
                         assets.exists { case (name, amount) =>
-                            amount > 0 && outputAssets.getOrElse(name, 0L) > 0
+                            amount > 0 && outputAssets.get(name).exists(_ > 0)
                         }
                     }
                 }

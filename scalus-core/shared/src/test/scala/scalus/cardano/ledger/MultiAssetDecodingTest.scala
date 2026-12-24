@@ -108,6 +108,52 @@ class MultiAssetDecodingTest extends AnyFunSuite with TransactionBodyCbor {
             for pv <- Seq(ProtocolVersion.allegraPV, v9) do assert(optionalMint(pv, item).isFailure)
     }
 
+    // Quantities: `decodeWord64` in an output, `decodeIntegerBounded64` in a mint
+
+    private val max = BigInt(2).pow(64) - 1
+    private def one(quantity: BigInt): Item =
+        policies(p1 -> cborMap(value(a) -> (_.write(quantity.bigInteger))))
+
+    test("an output quantity up to 2^64 - 1 decodes and encodes to the same bytes") {
+        for
+            pv <- Seq(v8, v9, v11, v12)
+            quantity <- Seq(BigInt(1), BigInt(Long.MaxValue), BigInt(2).pow(63), max)
+        do
+            assert(output(pv, one(quantity)).get == MultiAsset.asset(p1, a, quantity))
+            val bytes = cbor(cborArray(address, cborArray(value(Coin(1000000)), one(quantity))))
+            given OriginalCborByteArray = OriginalCborByteArray(bytes)
+            given ProtocolVersion = pv
+            val decoded = Cbor.decode(bytes).to[TransactionOutput].value
+            assert(Cbor.encode(decoded).toByteArray.sameElements(bytes))
+        // the 9-byte form of an unsigned 64-bit integer
+        assert(ByteString.fromArray(cbor(one(max))).toHex.endsWith("1b" + "ff" * 8))
+    }
+
+    test("an output quantity of 2^64 or below 0 fails") {
+        for pv <- Seq(v8, v9, v11, v12) do
+            assertRejected(output(pv, one(max + 1)), "Expected an integer as an asset quantity")
+            for quantity <- Seq(BigInt(-1), BigInt(Long.MinValue), -max) do
+                assertRejected(output(pv, one(quantity)), "Negative asset quantity")
+    }
+
+    test("a mint quantity is a signed 64-bit integer") {
+        for pv <- Seq(v8, v9, v11, v12) do
+            for quantity <- Seq(BigInt(Long.MinValue), BigInt(-1), BigInt(Long.MaxValue)) do
+                val decoded = mint(pv, one(quantity)).get
+                assert(decoded == MultiAsset.asset(p1, a, quantity))
+                assert(Cbor.encode(Mint(decoded)).toByteArray.sameElements(cbor(one(quantity))))
+            for quantity <- Seq(BigInt(2).pow(63), max, max + 1, BigInt(Long.MinValue) - 1) do
+                assert(mint(pv, one(quantity)).isFailure)
+    }
+
+    test("a quantity that the ledger cannot decode does not encode") {
+        def multiAsset(quantity: BigInt) = MultiAsset.asset(p1, a, quantity)
+        assert(Try(Cbor.encode(Value(Coin(1), multiAsset(max))).toByteArray).isSuccess)
+        assert(Try(Cbor.encode(Value(Coin(1), multiAsset(max + 1))).toByteArray).isFailure)
+        assert(Try(Cbor.encode(Mint(multiAsset(BigInt(2).pow(63)))).toByteArray).isFailure)
+        assert(Try(Cbor.encode(Mint(multiAsset(BigInt(Long.MinValue) - 1))).toByteArray).isFailure)
+    }
+
     test("a repeated input in a UTxO map fails from version 9") {
         val input = value(TransactionInput(Hash(ByteString.fromHex("01" * 32)), 0))
         def out(coin: Long) = cborArray(address, value(Coin(coin)))

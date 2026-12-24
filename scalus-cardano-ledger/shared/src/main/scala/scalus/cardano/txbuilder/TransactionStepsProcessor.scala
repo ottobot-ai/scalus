@@ -438,7 +438,7 @@ private class TransactionStepsProcessor(private var _ctx: Context) {
                                 Mint(
                                   MultiAsset(
                                     existing.assets
-                                        .updated(scriptHash, SortedMap(assetName -> amount))
+                                        .updated(scriptHash, SortedMap(assetName -> BigInt(amount)))
                                   )
                                 )
                               )
@@ -454,15 +454,15 @@ private class TransactionStepsProcessor(private var _ctx: Context) {
                                 // Thus, currentAmount == 0, amount != 0 => newAmount != 0
                                 case None => {
                                     // Case 2: add a new asset name to an existing policy map
-                                    val newInnerMap = innerMap.updated(assetName, amount)
+                                    val newInnerMap = innerMap.updated(assetName, BigInt(amount))
                                     val newOuterMap =
                                         existing.assets.updated(scriptHash, newInnerMap)
                                     replaceMint(Some(Mint(MultiAsset(newOuterMap))))
                                     Ok
                                 }
                                 case Some(currentAmount) =>
-                                    val newAmount: Long = currentAmount + amount
-                                    val newInnerMap: SortedMap[AssetName, Long] =
+                                    val newAmount: BigInt = currentAmount + amount
+                                    val newInnerMap: SortedMap[AssetName, BigInt] =
                                         if newAmount == 0
                                         then innerMap.removed(assetName)
                                         else innerMap.updated(assetName, newAmount)

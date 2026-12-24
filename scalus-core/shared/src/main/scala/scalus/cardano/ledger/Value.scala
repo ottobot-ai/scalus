@@ -9,15 +9,15 @@ import scala.annotation.targetName
 
 /** Represents a value in Cardano, which can be either pure ADA or ADA with multi-assets
   *
-  * Arithmetic throws `ArithmeticException` when an amount does not fit in a `Long`, rather than
-  * wrapping around.
+  * Arithmetic throws `ArithmeticException` when the lovelace does not fit in a `Long`, rather than
+  * wrapping around. Asset quantities are unbounded, see [[MultiAsset]].
   */
 case class Value(coin: Coin, assets: MultiAsset = MultiAsset.empty) {
     @targetName("plus")
-    infix def +(rhs: Value): Value = binOp(Math.addExact)(rhs)
+    infix def +(rhs: Value): Value = Value(coin + rhs.coin, assets + rhs.assets)
 
     @targetName("minus")
-    infix def -(rhs: Value): Value = binOp(Math.subtractExact)(rhs)
+    infix def -(rhs: Value): Value = Value(coin - rhs.coin, assets - rhs.assets)
 
     @targetName("negate")
     def unary_- : Value = Value(-coin, -assets)
@@ -34,10 +34,6 @@ case class Value(coin: Coin, assets: MultiAsset = MultiAsset.empty) {
     def isOnlyAssets: Boolean = coin.isZero && assets.nonEmpty
     def isZero: Boolean = isZeroAda && isEmptyAssets
     def nonZero: Boolean = nonZeroAda || nonEmptyAssets
-
-    private def binOp(op: (Long, Long) => Long)(rhs: Value): Value = (this, rhs) match
-        case (Value(coin1, assets1), Value(coin2, assets2)) =>
-            Value(Coin(op(coin1.value, coin2.value)), MultiAsset.binOp(op)(assets1, assets2))
 
     override def toString: String = {
         val adaStr = s"${coin.value / 1000000}.${"%06d".format(coin.value % 1000000)} ADA"
@@ -60,7 +56,7 @@ object Value:
     def asset(
         policyId: PolicyId,
         assetName: AssetName,
-        amount: Long,
+        amount: BigInt,
         lovelace: Coin = Coin.zero
     ): Value =
         Value(
@@ -73,11 +69,14 @@ object Value:
         )
 
     /** Create a Value from a map of assets with ADA */
-    def assets(assets: Map[PolicyId, Map[AssetName, Long]], lovelace: Coin = Coin.zero): Value = {
+    def assets(
+        assets: Map[PolicyId, Map[AssetName, BigInt | Long]],
+        lovelace: Coin = Coin.zero
+    ): Value = {
         assets
             .foldLeft(Value.zero) { case (acc, (policyId, assetMap)) =>
                 assetMap.foldLeft(acc) { case (acc2, (assetName, amount)) =>
-                    acc2 + asset(policyId, assetName, amount)
+                    acc2 + asset(policyId, assetName, MultiAsset.quantity(amount))
                 }
             }
             .copy(coin = lovelace)
@@ -86,17 +85,9 @@ object Value:
     /** Create a Value from assets under a single policy with ADA */
     def fromPolicy(
         policyId: PolicyId,
-        assets: Map[AssetName, Long],
+        assets: Map[AssetName, BigInt | Long],
         lovelace: Coin = Coin.zero
-    ): Value =
-        Value(
-          lovelace,
-          MultiAsset(
-            scala.collection.immutable.TreeMap(
-              policyId -> scala.collection.immutable.TreeMap(assets.toSeq*)
-            )
-          )
-        )
+    ): Value = Value(lovelace, MultiAsset.fromPolicy(policyId, assets))
 
     /** Combine multiple values into one */
     def combine(values: IterableOnce[Value]): Value =
@@ -116,7 +107,7 @@ object Value:
                 // Multi-asset value
                 w.writeArrayHeader(2) // 2 elements: coin and multi-asset
                 w.write(value.coin)
-                w.write(value.assets)
+                MultiAsset.outputEncoder.write(w, value.assets)
 
     /** Decodes a value as the ledger does at the protocol version, which decides which assets
       * decode (see [[MultiAsset.decoder]]).
@@ -147,7 +138,7 @@ object Value:
         if r.hasArrayHeader || (r.hasArrayStart && pv >= ProtocolVersion.dijkstraPV) then
             val unbounded = r.readArrayOpen(2)
             val coin = r.read[Coin]()
-            val multiAsset = MultiAsset.read(r, assetsVersion)
+            val multiAsset = MultiAsset.readOutput(r, assetsVersion)
             r.readArrayClose(unbounded, new Value(coin, multiAsset))
         else
             // Single coin value
@@ -178,6 +169,6 @@ object Value:
             v.assets.assets.get(policyId).exists(_.contains(assetName))
 
         /** Get amount of specific asset (0 if not present) */
-        def asset(policyId: PolicyId, assetName: AssetName): Long =
-            v.assets.assets.get(policyId).flatMap(_.get(assetName)).getOrElse(0L)
+        def asset(policyId: PolicyId, assetName: AssetName): BigInt =
+            v.assets.assets.get(policyId).flatMap(_.get(assetName)).getOrElse(BigInt(0))
     }

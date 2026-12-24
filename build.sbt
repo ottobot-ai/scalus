@@ -669,6 +669,17 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
         ),
         ProblemFilters.exclude[DirectMissingMethodProblem](
           "scalus.cardano.ledger.Certificate#PoolRegistration.copy"
+        ),
+        // Asset quantities are `BigInt` (#566), a recorded break listed under Upgrading in
+        // CHANGELOG.md. MiMa does not see the type arguments of the maps, which changed too.
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.MultiAsset.asset"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Value.asset"
+        ),
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.Value.asset"
         )
       ),
 
@@ -1344,7 +1355,12 @@ lazy val scalusCardanoLedger = crossProject(JSPlatform, JVMPlatform)
         // The epoch state and the epoch transition grow with each phase of the ledger-rules spec
         // (phases 3 to 5: snapshots, rewards, ratify). Wholly internal, as `stream.internal` is;
         // the value types a caller reads live in `scalus.cardano.ledger.epoch`, outside it (D47).
-        ProblemFilters.exclude[Problem]("scalus.cardano.ledger.epoch.internal.*")
+        ProblemFilters.exclude[Problem]("scalus.cardano.ledger.epoch.internal.*"),
+        // The token amounts are `BigInt` (#566), a recorded break listed under Upgrading in
+        // CHANGELOG.md.
+        ProblemFilters.exclude[Problem](
+          "scalus.cardano.txbuilder.TxBuilderException#InsufficientTokensException.*"
+        )
       ),
       crossScalaVersions := supportedScalaVersions,
       scalacOptions ++= commonScalacOptions,

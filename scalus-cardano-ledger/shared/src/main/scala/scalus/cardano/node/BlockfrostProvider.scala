@@ -1100,18 +1100,21 @@ object BlockfrostProvider {
         var lovelace = 0L
         val multiAssetBuilder =
             scala.collection.mutable
-                .Map[ScriptHash, scala.collection.mutable.Map[AssetName, Long]]()
+                .Map[ScriptHash, scala.collection.mutable.Map[AssetName, BigInt]]()
 
         amountArray.value.foreach { item =>
             val unit = item("unit").str
             // Handle both string (Blockfrost) and number (Yaci) formats
             val quantity = item("quantity") match
-                case s: ujson.Str => s.str.toLong
-                case n: ujson.Num => n.num.toLong
-                case other        => other.toString.toLong
+                case s: ujson.Str => BigInt(s.str)
+                case n: ujson.Num =>
+                    // a `Double`, whose `toLong` gives `Long.MaxValue` for a larger number
+                    require(n.num.abs < 9.223372036854775807e18, s"Imprecise quantity ${n.num}")
+                    BigInt(n.num.toLong)
+                case other => BigInt(other.toString)
 
             if unit == "lovelace" then {
-                lovelace = quantity
+                lovelace = quantity.bigInteger.longValueExact
             } else {
                 // Parse multi-asset: first 56 chars = policy ID (28 bytes hex), rest = asset name
                 val policyId = ScriptHash.fromHex(unit.take(56))
@@ -1126,7 +1129,7 @@ object BlockfrostProvider {
 
         if multiAssetBuilder.isEmpty then Value.lovelace(lovelace)
         else {
-            val immutableAssets: SortedMap[ScriptHash, SortedMap[AssetName, Long]] =
+            val immutableAssets: SortedMap[ScriptHash, SortedMap[AssetName, BigInt]] =
                 SortedMap.from(multiAssetBuilder.view.mapValues(m => SortedMap.from(m)))
             Value(Coin(lovelace), MultiAsset(immutableAssets))
         }

@@ -177,6 +177,24 @@ class FeesOkValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
             case other => fail(s"expected FeesOkException, got $other")
     }
 
+    test("FeesOkValidator sees no tokens left when collateral returns 2^64 - 1 of them") {
+        val token =
+            MultiAsset.asset(scriptHash(1), AssetName.fromString("t"), BigInt(2).pow(64) - 1)
+        val transaction = collateralTx(
+          Seq(input(1)),
+          Some(Output(keyAddress(1), Value(Coin.ada(20), token))),
+          None,
+          redeemers = Seq(Redeemer(RedeemerTag.Spend, 0, Data.unit, ExUnits(1000, 1000)))
+        )
+        val utxos = Map(input(1) -> Output(keyAddress(1), Value(Coin.ada(30), token)))
+        // the transaction pays no fee, so the rule fails, but not for the tokens
+        validate(FeesOkValidator, utxos, transaction) match
+            case Left(error: TransactionException.FeesOkException) =>
+                assert(error.remainingAssets.isEmpty)
+                assert(error.actualTotalSumOfCollateralCoins == Coin.ada(10))
+            case other => fail(s"expected FeesOkException, got $other")
+    }
+
     /** The exact script fee of `count` redeemers at `ExUnits.enormous`, as cardano-ledger
       * `txscriptfee` computes it: one ceiling over the unbounded sum.
       */

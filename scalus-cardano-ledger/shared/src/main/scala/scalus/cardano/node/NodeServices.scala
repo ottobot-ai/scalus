@@ -2,6 +2,7 @@ package scalus.cardano.node
 
 import scalus.cardano.address.Address
 import scalus.cardano.ledger.*
+import scalus.json.Json
 import scalus.uplc.builtin.ByteString
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -29,6 +30,15 @@ private[node] object NodeServices {
       * node accepted every script the chain holds, so this version rejects none of them.
       */
     val chainStateVersion: ProtocolVersion = ProtocolVersion.dijkstraPV
+
+    /** The quantity of an asset in an output, from 0 to 2^64 - 1. */
+    def readQuantity(json: Json): BigInt = {
+        val n = json.num
+        Option
+            .when(n >= 0 && n <= BigDecimal(MultiAsset.MaxOutputQuantity))(n)
+            .flatMap(_.toBigIntExact)
+            .getOrElse(throw ArithmeticException(s"Not an asset quantity: $n"))
+    }
 
     /** The text of a failure, for an error message. */
     def describe(e: Throwable): String = Option(e.getMessage).getOrElse(e.toString)

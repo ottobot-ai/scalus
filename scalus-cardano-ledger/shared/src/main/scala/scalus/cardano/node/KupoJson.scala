@@ -80,7 +80,7 @@ private[node] object KupoJson {
     private def readValue(json: Json): Value = {
         val assets = json.get("assets").toSeq.flatMap(_.obj.iterator).map { (key, quantity) =>
             val (policy, name) = key.span(_ != '.')
-            (ScriptHash.fromHex(policy), name.drop(1), quantity.num.toLongExact)
+            (ScriptHash.fromHex(policy), name.drop(1), NodeServices.readQuantity(quantity))
         }
         val byPolicy = assets.groupBy(_._1).map { (policy, entries) =>
             policy -> entries

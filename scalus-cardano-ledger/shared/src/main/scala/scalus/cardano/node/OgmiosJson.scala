@@ -116,7 +116,7 @@ private[node] object OgmiosJson {
         val assets = value.obj.iterator.collect {
             case (policy, names) if policy != "ada" =>
                 ScriptHash.fromHex(policy) -> names.obj.iterator.map { (name, quantity) =>
-                    AssetName(ByteString.fromHex(name)) -> quantity.num.toLongExact
+                    AssetName(ByteString.fromHex(name)) -> NodeServices.readQuantity(quantity)
                 }.toMap
         }.toMap
         Value.assets(assets, Coin(lovelace))
