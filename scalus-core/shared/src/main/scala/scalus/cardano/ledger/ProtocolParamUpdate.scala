@@ -220,57 +220,113 @@ object ProtocolParamUpdate {
         var drepInactivityPeriod: Option[Int] = None
         var minFeeRefScriptCoinsPerByte: Option[NonNegativeInterval] = None
 
-        // Read all fields based on their keys. The ledger's sparse decoder fails on a repeated
-        // key whatever the protocol version (`applyField` in cardano-ledger-binary Coders.hs).
-        val seen = scala.collection.mutable.Set.empty[Int]
-        LedgerMap.readEntries(r) {
-            val key = r.readInt()
-            if !seen.add(key) then r.validationFailure(s"Repeated key $key in ProtocolParamUpdate")
+        // Read all fields based on their keys. The ledger's decoder fails on a repeated or an unknown
+        // key at every protocol version (`updateField` in cardano-ledger-core Core/PParams.hs, with
+        // `SparseKeyed` below version 12 and `decodeSparseKeyed` from it). The known keys are those
+        // of the Conway parameters. Keys 34 to 37, which the ledger knows from version 12, fail too:
+        // this class has no fields for them, and an update without them would be another update.
+        LedgerMap.readFields(r, "ProtocolParamUpdate") {
+            // Basic parameters
+            case 0 =>
+                minFeeA = Some(r.read[Coin]())
+                true
+            case 1 =>
+                minFeeB = Some(r.read[Coin]())
+                true
+            case 2 =>
+                maxBlockBodySize = Some(r.readInt())
+                true
+            case 3 =>
+                maxTxSize = Some(r.readInt())
+                true
+            case 4 =>
+                maxBlockHeaderSize = Some(r.readInt())
+                true
+            case 5 =>
+                keyDeposit = Some(r.read[Coin]())
+                true
+            case 6 =>
+                poolDeposit = Some(r.read[Coin]())
+                true
+            case 7 =>
+                maxEpoch = Some(r.readInt())
+                true
+            case 8 =>
+                nOpt = Some(r.readInt())
+                true
+            case 9 =>
+                poolPledgeInfluence = Some(r.read[NonNegativeInterval]())
+                true
+            case 10 =>
+                expansionRate = Some(r.read[UnitInterval]())
+                true
+            case 11 =>
+                treasuryGrowthRate = Some(r.read[UnitInterval]())
+                true
 
-            key match {
-                // Basic parameters
-                case 0  => minFeeA = Some(r.read[Coin]())
-                case 1  => minFeeB = Some(r.read[Coin]())
-                case 2  => maxBlockBodySize = Some(r.readInt())
-                case 3  => maxTxSize = Some(r.readInt())
-                case 4  => maxBlockHeaderSize = Some(r.readInt())
-                case 5  => keyDeposit = Some(r.read[Coin]())
-                case 6  => poolDeposit = Some(r.read[Coin]())
-                case 7  => maxEpoch = Some(r.readInt())
-                case 8  => nOpt = Some(r.readInt())
-                case 9  => poolPledgeInfluence = Some(r.read[NonNegativeInterval]())
-                case 10 => expansionRate = Some(r.read[UnitInterval]())
-                case 11 => treasuryGrowthRate = Some(r.read[UnitInterval]())
+            // Advanced parameters
+            case 16 =>
+                minPoolCost = Some(r.read[Coin]())
+                true
+            case 17 =>
+                adaPerUtxoByte = Some(r.read[Coin]())
+                true
+            // An update exists only from protocol version 9, where the ledger's
+            // `decodeMapByKey` fails on a repeated language.
+            case 18 =>
+                costModels = Some(CostModels(LedgerMap.readDistinct[Int, IndexedSeq[Long]](r)))
+                true
+            case 19 =>
+                executionCosts = Some(r.read[ExUnitPrices]())
+                true
+            case 20 =>
+                maxTxExUnits = Some(r.read[ExUnits]())
+                true
+            case 21 =>
+                maxBlockExUnits = Some(r.read[ExUnits]())
+                true
+            case 22 =>
+                maxValueSize = Some(r.readInt())
+                true
+            case 23 =>
+                collateralPercentage = Some(r.readInt())
+                true
+            case 24 =>
+                maxCollateralInputs = Some(r.readInt())
+                true
 
-                // Advanced parameters
-                case 16 => minPoolCost = Some(r.read[Coin]())
-                case 17 => adaPerUtxoByte = Some(r.read[Coin]())
-                // An update exists only from protocol version 9, where the ledger's
-                // `decodeMapByKey` fails on a repeated language.
-                case 18 =>
-                    costModels = Some(CostModels(LedgerMap.readDistinct[Int, IndexedSeq[Long]](r)))
-                case 19 => executionCosts = Some(r.read[ExUnitPrices]())
-                case 20 => maxTxExUnits = Some(r.read[ExUnits]())
-                case 21 => maxBlockExUnits = Some(r.read[ExUnits]())
-                case 22 => maxValueSize = Some(r.readInt())
-                case 23 => collateralPercentage = Some(r.readInt())
-                case 24 => maxCollateralInputs = Some(r.readInt())
+            // Governance parameters
+            case 25 =>
+                poolVotingThresholds = Some(r.read[PoolVotingThresholds]())
+                true
+            case 26 =>
+                drepVotingThresholds = Some(r.read[DRepVotingThresholds]())
+                true
+            case 27 =>
+                minCommitteeSize = Some(r.readInt())
+                true
+            case 28 =>
+                committeeTermLimit = Some(r.readInt())
+                true
+            case 29 =>
+                governanceActionValidityPeriod = Some(r.readInt())
+                true
+            case 30 =>
+                governanceActionDeposit = Some(r.read[Coin]())
+                true
+            case 31 =>
+                drepDeposit = Some(r.read[Coin]())
+                true
+            case 32 =>
+                drepInactivityPeriod = Some(r.readInt())
+                true
 
-                // Governance parameters
-                case 25 => poolVotingThresholds = Some(r.read[PoolVotingThresholds]())
-                case 26 => drepVotingThresholds = Some(r.read[DRepVotingThresholds]())
-                case 27 => minCommitteeSize = Some(r.readInt())
-                case 28 => committeeTermLimit = Some(r.readInt())
-                case 29 => governanceActionValidityPeriod = Some(r.readInt())
-                case 30 => governanceActionDeposit = Some(r.read[Coin]())
-                case 31 => drepDeposit = Some(r.read[Coin]())
-                case 32 => drepInactivityPeriod = Some(r.readInt())
+            // Reference scripts parameters
+            case 33 =>
+                minFeeRefScriptCoinsPerByte = Some(r.read[NonNegativeInterval]())
+                true
 
-                // Reference scripts parameters
-                case 33 => minFeeRefScriptCoinsPerByte = Some(r.read[NonNegativeInterval]())
-
-                case _ => r.skipElement() // Skip unknown fields
-            }
+            case _ => false
         }
 
         // Construct ProtocolParamUpdate with all fields

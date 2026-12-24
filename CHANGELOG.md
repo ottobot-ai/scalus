@@ -290,6 +290,9 @@
 
 ### Fixed
 
+- A protocol-parameter update with an unknown key fails to decode, as in the ledger; the key was
+  skipped. Keys 34 to 37, which the ledger knows from protocol version 12, fail too, at every
+  version: Scalus does not support them.
 - `==` and `hashCode` of `Data`, and so the `equalsData` builtin, overflowed the stack on data
   nested a few thousand levels deep, which a transaction can hold: they now recurse at most 128
   levels and continue below them from a list on the heap (#420).

@@ -148,4 +148,19 @@ class IndefiniteLengthTest
         for nested <- Seq("7f7f6161ff6162ff", "7f61617f6162ffff", "7f7fffff") do
             assert(decode[Metadatum](nested).isFailure, nested)
     }
+
+    test("a parameter update with an unknown or a repeated key fails in both forms") {
+        // updateField in cardano-ledger-core Core/PParams.hs:257-293; the keys are the tags of the
+        // Conway parameters, conway.cddl `protocol_param_update`
+        val fee = 0 -> value(44)
+        def decode(fields: (Int, Item)*)(indefinite: Boolean) =
+            Cbor.decode(bodyBytes(fields, indefinite)).to[ProtocolParamUpdate].valueTry
+        for indefinite <- Seq(false, true) do
+            assert(
+              decode(fee)(indefinite).get == ProtocolParamUpdate(minFeeA = Some(Coin(44)))
+            )
+            assertRejected(decode(fee, fee)(indefinite), "Repeated key 0")
+            for key <- Seq(12, 13, 14, 15, 34, 37, 100) do
+                assertRejected(decode(fee, key -> value(1))(indefinite), s"Unknown key $key")
+    }
 }
