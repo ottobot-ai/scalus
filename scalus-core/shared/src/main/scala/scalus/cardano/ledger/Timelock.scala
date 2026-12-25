@@ -45,7 +45,7 @@ enum Timelock:
     case Signature(keyHash: AddrKeyHash)
     case AllOf(scripts: IndexedSeq[Timelock])
     case AnyOf(scripts: IndexedSeq[Timelock])
-    case MOf(m: Int, scripts: IndexedSeq[Timelock])
+    case MOf(m: Long, scripts: IndexedSeq[Timelock])
     case TimeStart(lockStart: Word64)
     case TimeExpire(lockExpire: Word64)
 
@@ -122,7 +122,7 @@ enum Timelock:
             case Timelock.MOf(m, scripts) =>
                 // Using a recursive approach to validate M of N scripts
                 @tailrec
-                def isValidMOf(n: Int, remaining: Seq[Timelock]): Boolean =
+                def isValidMOf(n: Long, remaining: Seq[Timelock]): Boolean =
                     if n <= 0 then true
                     else
                         remaining match
@@ -280,7 +280,7 @@ object Timelock:
                 holding(Timelock.AnyOf(_))
 
             case 3 => // MOfN
-                val m = r.read[Int]()
+                val m = r.readLong()
                 holding(Timelock.MOf(m, _))
 
             case 4 => // TimeStart
@@ -374,6 +374,15 @@ object Timelock:
         case ujson.Str(digits) => Word64.fromUnsignedString(digits)
         case number            => Word64.fromBigInteger(BigDecimal(number.num).toBigInt.bigInteger)
 
+    /** The count of an "at least" script, as [[slotJson]] writes a slot */
+    private def countJson(count: Long): ujson.Value =
+        if count.abs > maxExactDouble || count == Long.MinValue then ujson.Str(count.toString)
+        else ujson.Num(count.toDouble)
+
+    private def countOf(json: ujson.Value): Long = json match
+        case ujson.Str(digits) => digits.toLong
+        case number            => number.num.toLong
+
     /** ReadWriter for Timelock in Blockfrost JSON format.
       *
       * Blockfrost uses the following JSON format for native scripts:
@@ -384,7 +393,7 @@ object Timelock:
       *   - after: `{"type": "after", "slot": n}`
       *   - before: `{"type": "before", "slot": n}`
       *
-      * A slot above 2^53 is written as a string.
+      * A slot or an `n` above 2^53 is written as a string.
       */
     given blockfrostReadWriter: upickle.default.ReadWriter[Timelock] = {
         import upickle.default.*
@@ -401,7 +410,7 @@ object Timelock:
               case Timelock.MOf(m, scripts) =>
                   ujson.Obj(
                     "type" -> "atLeast",
-                    "required" -> m,
+                    "required" -> countJson(m),
                     "scripts" -> ujson.Arr.from(scripts.map(writeJs))
                   )
               case Timelock.TimeStart(slot) =>
@@ -424,7 +433,7 @@ object Timelock:
                       Timelock.AnyOf(json("scripts").arr.map(read[Timelock](_)).toIndexedSeq)
                   case "atLeast" =>
                       Timelock.MOf(
-                        json("required").num.toInt,
+                        countOf(json("required")),
                         json("scripts").arr.map(read[Timelock](_)).toIndexedSeq
                       )
                   case "after" =>
@@ -471,7 +480,7 @@ object Timelock:
             case "signature" => Signature(Hash(ByteString.fromHex(clause("from").str)))
             case "all"       => AllOf(scripts)
             case "any"       => AnyOf(scripts)
-            case "some"      => MOf(clause("atLeast").num.toIntExact, scripts)
+            case "some"      => MOf(clause("atLeast").num.toLongExact, scripts)
             case "before"    => TimeExpire(slot)
             case "after"     => TimeStart(slot)
             case other => throw IllegalArgumentException(s"unknown native script clause: $other")
@@ -486,7 +495,7 @@ object Timelock:
             case "sig"     => Signature(Hash(ByteString.fromHex(json("keyHash").str)))
             case "all"     => AllOf(scripts)
             case "any"     => AnyOf(scripts)
-            case "atLeast" => MOf(json("required").num.toIntExact, scripts)
+            case "atLeast" => MOf(json("required").num.toLongExact, scripts)
             case "after"   => TimeStart(slotOf(json))
             case "before"  => TimeExpire(slotOf(json))
             case other     => throw IllegalArgumentException(s"unknown native script type: $other")

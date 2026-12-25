@@ -4,7 +4,8 @@ import scalus.cardano.ledger.*
 import scalus.testing.kit.Party.Alice
 
 /** A transaction can state any `Word64` as a slot, in its validity interval and in its native
-  * scripts (`SlotNo`, eras/allegra/impl/src/Cardano/Ledger/Allegra/Scripts.hs).
+  * scripts (`SlotNo`, eras/allegra/impl/src/Cardano/Ledger/Allegra/Scripts.hs), and any 64 bit
+  * number as the count of an "at least" script (`TimelockMOf`, there).
   */
 class WideSlotTest extends BalancedTransactionTest {
 
@@ -23,6 +24,16 @@ class WideSlotTest extends BalancedTransactionTest {
               outputs = body.outputs.updated(0, Sized(minted))
             )
         }
+    }
+
+    test("a native script that asks for at least a negative number of scripts mints") {
+        assert(mint(Timelock.MOf(Long.MinValue, IndexedSeq.empty), None) == Nil)
+    }
+
+    test("a native script that can hold without an at least of 2^63 - 1 mints") {
+        val never = Timelock.MOf(Long.MaxValue, IndexedSeq(signed))
+        assert(mint(Timelock.AnyOf(IndexedSeq(never, signed)), None) == Nil)
+        assert(mint(never, None).contains("ScriptWitnessNotValidatingUTXOW"))
     }
 
     for slot <- Seq(Word64(1L << 63), Word64.MaxValue) do

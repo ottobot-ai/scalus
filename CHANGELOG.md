@@ -31,6 +31,7 @@
 - The epoch of `Certificate.PoolRetirement` and the terms of the members that
   `GovAction.UpdateCommittee` adds are `Word64`, where they were `Long`, and so is the epoch that
   `StakePoolCertificatesException` reports. Write `Word64.fromLong(epoch)`.
+- The count of `Timelock.MOf` is a `Long`, where it was an `Int`.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -322,6 +323,7 @@
 
 ### Fixed
 
+- A native script "at least n" with n outside 32 bits decodes, as in the ledger, up to 64 bits.
 - A pool retirement and a new committee member with an epoch from 2^63 to 2^64 - 1 decode, as in the
   ledger; they failed to decode.
 - A transaction whose native scripts or validity interval state a slot from 2^63 to 2^64 - 1 decodes,
