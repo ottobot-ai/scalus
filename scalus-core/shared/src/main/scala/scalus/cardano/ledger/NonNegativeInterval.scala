@@ -307,7 +307,7 @@ object NonNegativeInterval {
       * with tag 30.
       */
     given Decoder[NonNegativeInterval] = (r: Reader) => {
-        r.readTag() // Read and discard tag 30
+        r.readTag(Tag.Other(30)) // the ledger fails on another tag, `assertTag 30`
         val unbounded = r.readArrayOpen(2)
         val numerator = r.readLong()
         val denominator = r.readLong()

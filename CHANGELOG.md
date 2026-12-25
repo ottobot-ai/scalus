@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A fraction with a tag other than 30 for `poolPledgeInfluence`, the script prices or
+  `minFeeRefScriptCoinsPerByte` fails to decode, as in the ledger; the tag was not checked.
 - A protocol-parameter update with a cost model for a language outside 0 to 255 fails to decode, as in
   the ledger; it was accepted.
 - A protocol-parameter update with a negative whole number, or with one above 65535 for a parameter
