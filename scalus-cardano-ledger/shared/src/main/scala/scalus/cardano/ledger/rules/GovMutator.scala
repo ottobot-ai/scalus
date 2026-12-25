@@ -212,7 +212,7 @@ object GovMutator extends STS.Mutator {
       * [GV-7a], D32.
       */
     private def ppuWellFormed(major: Int, u: ProtocolParamUpdate): Boolean = {
-        def nonZero(field: Option[Int]) = !field.contains(0)
+        def nonZero[A](field: Option[A])(using n: Numeric[A]) = !field.contains(n.zero)
         def nonZeroCoin(field: Option[Coin]) = !field.exists(_.isZero)
         nonZero(u.maxBlockBodySize) && nonZero(u.maxTxSize) && nonZero(u.maxBlockHeaderSize) &&
         nonZero(u.maxValueSize) && nonZero(u.collateralPercentage) &&

@@ -1,6 +1,5 @@
 package scalus.cardano.node
 
-import scalus.cardano.address.{Network, StakeAddress, StakePayload}
 import scalus.cardano.ledger.*
 import scalus.cardano.txbuilder.TxBuilder
 import scalus.testing.kit.Party.*
@@ -18,27 +17,6 @@ import scala.collection.immutable.SortedMap
   * eras/conway/impl/src/Cardano/Ledger/Conway/TxCert.hs).
   */
 class WideCoinTest extends BalancedTransactionTest {
-
-    private val account = RewardAccount(
-      StakeAddress(
-        Network.Mainnet,
-        StakePayload.Stake(StakeKeyHash.fromByteString(Bob.addrKeyHash))
-      )
-    )
-
-    private def proposal(deposit: Coin, action: GovAction)(body: TransactionBody) =
-        body.copy(proposalProcedures =
-            TaggedOrderedSet.from(
-              Seq(
-                ProposalProcedure(
-                  deposit,
-                  account,
-                  action,
-                  Anchor("https://example.org", DataHash.fromHex("00" * 32))
-                )
-              )
-            )
-        )
 
     private def poolRegistration(pledge: Coin, cost: Coin) = Certificate.PoolRegistration(
       operator = Bob.addrKeyHash,

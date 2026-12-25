@@ -14,12 +14,12 @@ case class ProtocolParamUpdate(
     // Basic parameters
     minFeeA: Option[Coin] = None,
     minFeeB: Option[Coin] = None,
-    maxBlockBodySize: Option[Int] = None,
-    maxTxSize: Option[Int] = None,
+    maxBlockBodySize: Option[Long] = None,
+    maxTxSize: Option[Long] = None,
     maxBlockHeaderSize: Option[Int] = None,
     keyDeposit: Option[Coin] = None,
     poolDeposit: Option[Coin] = None,
-    maxEpoch: Option[Int] = None,
+    maxEpoch: Option[Long] = None,
     nOpt: Option[Int] = None,
     poolPledgeInfluence: Option[NonNegativeInterval] = None,
     expansionRate: Option[UnitInterval] = None,
@@ -32,7 +32,7 @@ case class ProtocolParamUpdate(
     executionCosts: Option[ExUnitPrices] = None,
     maxTxExUnits: Option[ExUnits] = None,
     maxBlockExUnits: Option[ExUnits] = None,
-    maxValueSize: Option[Int] = None,
+    maxValueSize: Option[Long] = None,
     collateralPercentage: Option[Int] = None,
     maxCollateralInputs: Option[Int] = None,
 
@@ -40,11 +40,11 @@ case class ProtocolParamUpdate(
     poolVotingThresholds: Option[PoolVotingThresholds] = None,
     drepVotingThresholds: Option[DRepVotingThresholds] = None,
     minCommitteeSize: Option[Int] = None,
-    committeeTermLimit: Option[Int] = None,
-    governanceActionValidityPeriod: Option[Int] = None,
+    committeeTermLimit: Option[Long] = None,
+    governanceActionValidityPeriod: Option[Long] = None,
     governanceActionDeposit: Option[Coin] = None,
     drepDeposit: Option[Coin] = None,
-    drepInactivityPeriod: Option[Int] = None,
+    drepInactivityPeriod: Option[Long] = None,
 
     // Reference scripts
     minFeeRefScriptCoinsPerByte: Option[NonNegativeInterval] = None
@@ -66,12 +66,12 @@ case class ProtocolParamUpdate(
         params.copy(
           txFeePerByte = minFeeA.getOrElse(params.txFeePerByte),
           txFeeFixed = minFeeB.getOrElse(params.txFeeFixed),
-          maxBlockBodySize = maxBlockBodySize.fold(params.maxBlockBodySize)(_.toLong),
-          maxTxSize = maxTxSize.fold(params.maxTxSize)(_.toLong),
+          maxBlockBodySize = maxBlockBodySize.getOrElse(params.maxBlockBodySize),
+          maxTxSize = maxTxSize.getOrElse(params.maxTxSize),
           maxBlockHeaderSize = maxBlockHeaderSize.fold(params.maxBlockHeaderSize)(_.toLong),
           stakeAddressDeposit = keyDeposit.getOrElse(params.stakeAddressDeposit),
           stakePoolDeposit = poolDeposit.getOrElse(params.stakePoolDeposit),
-          poolRetireMaxEpoch = maxEpoch.fold(params.poolRetireMaxEpoch)(_.toLong),
+          poolRetireMaxEpoch = maxEpoch.getOrElse(params.poolRetireMaxEpoch),
           stakePoolTargetNum = nOpt.fold(params.stakePoolTargetNum)(_.toLong),
           poolPledgeInfluence = poolPledgeInfluence.fold(params.poolPledgeInfluence)(_.reduce),
           monetaryExpansion = expansionRate.fold(params.monetaryExpansion)(_.reduce),
@@ -84,18 +84,17 @@ case class ProtocolParamUpdate(
           executionUnitPrices = executionCosts.getOrElse(params.executionUnitPrices),
           maxTxExecutionUnits = maxTxExUnits.getOrElse(params.maxTxExecutionUnits),
           maxBlockExecutionUnits = maxBlockExUnits.getOrElse(params.maxBlockExecutionUnits),
-          maxValueSize = maxValueSize.fold(params.maxValueSize)(_.toLong),
+          maxValueSize = maxValueSize.getOrElse(params.maxValueSize),
           collateralPercentage = collateralPercentage.fold(params.collateralPercentage)(_.toLong),
           maxCollateralInputs = maxCollateralInputs.fold(params.maxCollateralInputs)(_.toLong),
           poolVotingThresholds = poolVotingThresholds.getOrElse(params.poolVotingThresholds),
           dRepVotingThresholds = drepVotingThresholds.getOrElse(params.dRepVotingThresholds),
           committeeMinSize = minCommitteeSize.fold(params.committeeMinSize)(_.toLong),
-          committeeMaxTermLength = committeeTermLimit.fold(params.committeeMaxTermLength)(_.toLong),
-          govActionLifetime =
-              governanceActionValidityPeriod.fold(params.govActionLifetime)(_.toLong),
+          committeeMaxTermLength = committeeTermLimit.getOrElse(params.committeeMaxTermLength),
+          govActionLifetime = governanceActionValidityPeriod.getOrElse(params.govActionLifetime),
           govActionDeposit = governanceActionDeposit.getOrElse(params.govActionDeposit),
           dRepDeposit = drepDeposit.getOrElse(params.dRepDeposit),
-          dRepActivity = drepInactivityPeriod.fold(params.dRepActivity)(_.toLong),
+          dRepActivity = drepInactivityPeriod.getOrElse(params.dRepActivity),
           minFeeRefScriptCostPerByte =
               minFeeRefScriptCoinsPerByte.fold(params.minFeeRefScriptCostPerByte)(_.floor)
         )
@@ -145,12 +144,12 @@ object ProtocolParamUpdate {
         // Write basic parameters
         value.minFeeA.foreach { v => w.writeInt(0).write(v) }
         value.minFeeB.foreach { v => w.writeInt(1).write(v) }
-        value.maxBlockBodySize.foreach { v => w.writeInt(2).writeInt(v) }
-        value.maxTxSize.foreach { v => w.writeInt(3).writeInt(v) }
+        value.maxBlockBodySize.foreach { v => w.writeInt(2).writeLong(v) }
+        value.maxTxSize.foreach { v => w.writeInt(3).writeLong(v) }
         value.maxBlockHeaderSize.foreach { v => w.writeInt(4).writeInt(v) }
         value.keyDeposit.foreach { v => w.writeInt(5).write(v) }
         value.poolDeposit.foreach { v => w.writeInt(6).write(v) }
-        value.maxEpoch.foreach { v => w.writeInt(7).writeInt(v) }
+        value.maxEpoch.foreach { v => w.writeInt(7).writeLong(v) }
         value.nOpt.foreach { v => w.writeInt(8).writeInt(v) }
         value.poolPledgeInfluence.foreach { v => w.writeInt(9).write(v) }
         value.expansionRate.foreach { v => w.writeInt(10).write(v) }
@@ -163,7 +162,7 @@ object ProtocolParamUpdate {
         value.executionCosts.foreach { v => w.writeInt(19).write(v) }
         value.maxTxExUnits.foreach { v => w.writeInt(20).write(v) }
         value.maxBlockExUnits.foreach { v => w.writeInt(21).write(v) }
-        value.maxValueSize.foreach { v => w.writeInt(22).writeInt(v) }
+        value.maxValueSize.foreach { v => w.writeInt(22).writeLong(v) }
         value.collateralPercentage.foreach { v => w.writeInt(23).writeInt(v) }
         value.maxCollateralInputs.foreach { v => w.writeInt(24).writeInt(v) }
 
@@ -171,11 +170,11 @@ object ProtocolParamUpdate {
         value.poolVotingThresholds.foreach { v => w.writeInt(25).write(v) }
         value.drepVotingThresholds.foreach { v => w.writeInt(26).write(v) }
         value.minCommitteeSize.foreach { v => w.writeInt(27).writeInt(v) }
-        value.committeeTermLimit.foreach { v => w.writeInt(28).writeInt(v) }
-        value.governanceActionValidityPeriod.foreach { v => w.writeInt(29).writeInt(v) }
+        value.committeeTermLimit.foreach { v => w.writeInt(28).writeLong(v) }
+        value.governanceActionValidityPeriod.foreach { v => w.writeInt(29).writeLong(v) }
         value.governanceActionDeposit.foreach { v => w.writeInt(30).write(v) }
         value.drepDeposit.foreach { v => w.writeInt(31).write(v) }
-        value.drepInactivityPeriod.foreach { v => w.writeInt(32).writeInt(v) }
+        value.drepInactivityPeriod.foreach { v => w.writeInt(32).writeLong(v) }
 
         // Write reference scripts parameters
         value.minFeeRefScriptCoinsPerByte.foreach { v => w.writeInt(33).write(v) }
@@ -194,12 +193,12 @@ object ProtocolParamUpdate {
         // Initialize all fields
         var minFeeA: Option[Coin] = None
         var minFeeB: Option[Coin] = None
-        var maxBlockBodySize: Option[Int] = None
-        var maxTxSize: Option[Int] = None
+        var maxBlockBodySize: Option[Long] = None
+        var maxTxSize: Option[Long] = None
         var maxBlockHeaderSize: Option[Int] = None
         var keyDeposit: Option[Coin] = None
         var poolDeposit: Option[Coin] = None
-        var maxEpoch: Option[Int] = None
+        var maxEpoch: Option[Long] = None
         var nOpt: Option[Int] = None
         var poolPledgeInfluence: Option[NonNegativeInterval] = None
         var expansionRate: Option[UnitInterval] = None
@@ -210,17 +209,17 @@ object ProtocolParamUpdate {
         var executionCosts: Option[ExUnitPrices] = None
         var maxTxExUnits: Option[ExUnits] = None
         var maxBlockExUnits: Option[ExUnits] = None
-        var maxValueSize: Option[Int] = None
+        var maxValueSize: Option[Long] = None
         var collateralPercentage: Option[Int] = None
         var maxCollateralInputs: Option[Int] = None
         var poolVotingThresholds: Option[PoolVotingThresholds] = None
         var drepVotingThresholds: Option[DRepVotingThresholds] = None
         var minCommitteeSize: Option[Int] = None
-        var committeeTermLimit: Option[Int] = None
-        var governanceActionValidityPeriod: Option[Int] = None
+        var committeeTermLimit: Option[Long] = None
+        var governanceActionValidityPeriod: Option[Long] = None
         var governanceActionDeposit: Option[Coin] = None
         var drepDeposit: Option[Coin] = None
-        var drepInactivityPeriod: Option[Int] = None
+        var drepInactivityPeriod: Option[Long] = None
         var minFeeRefScriptCoinsPerByte: Option[NonNegativeInterval] = None
 
         // Read all fields based on their keys. The ledger's decoder fails on a repeated or an unknown
@@ -455,12 +454,12 @@ object ProtocolParamUpdate {
         // Initialize all fields as None
         var minFeeA: Option[Coin] = None
         var minFeeB: Option[Coin] = None
-        var maxBlockBodySize: Option[Int] = None
-        var maxTxSize: Option[Int] = None
+        var maxBlockBodySize: Option[Long] = None
+        var maxTxSize: Option[Long] = None
         var maxBlockHeaderSize: Option[Int] = None
         var keyDeposit: Option[Coin] = None
         var poolDeposit: Option[Coin] = None
-        var maxEpoch: Option[Int] = None
+        var maxEpoch: Option[Long] = None
         var nOpt: Option[Int] = None
         var poolPledgeInfluence: Option[NonNegativeInterval] = None
         var expansionRate: Option[UnitInterval] = None
@@ -471,17 +470,17 @@ object ProtocolParamUpdate {
         var executionCosts: Option[ExUnitPrices] = None
         var maxTxExUnits: Option[ExUnits] = None
         var maxBlockExUnits: Option[ExUnits] = None
-        var maxValueSize: Option[Int] = None
+        var maxValueSize: Option[Long] = None
         var collateralPercentage: Option[Int] = None
         var maxCollateralInputs: Option[Int] = None
         var poolVotingThresholds: Option[PoolVotingThresholds] = None
         var drepVotingThresholds: Option[DRepVotingThresholds] = None
         var minCommitteeSize: Option[Int] = None
-        var committeeTermLimit: Option[Int] = None
-        var governanceActionValidityPeriod: Option[Int] = None
+        var committeeTermLimit: Option[Long] = None
+        var governanceActionValidityPeriod: Option[Long] = None
         var governanceActionDeposit: Option[Coin] = None
         var drepDeposit: Option[Coin] = None
-        var drepInactivityPeriod: Option[Int] = None
+        var drepInactivityPeriod: Option[Long] = None
         var minFeeRefScriptCoinsPerByte: Option[NonNegativeInterval] = None
 
         // Process each key-value pair in the map
@@ -493,12 +492,12 @@ object ProtocolParamUpdate {
                 // Basic parameters (keys 0-11)
                 case 0 => minFeeA = Some(summon[FromData[Coin]].apply(value))
                 case 1 => minFeeB = Some(summon[FromData[Coin]].apply(value))
-                case 2 => maxBlockBodySize = Some(unIData(value).toInt)
-                case 3 => maxTxSize = Some(unIData(value).toInt)
+                case 2 => maxBlockBodySize = Some(unIData(value).toLong)
+                case 3 => maxTxSize = Some(unIData(value).toLong)
                 case 4 => maxBlockHeaderSize = Some(unIData(value).toInt)
                 case 5 => keyDeposit = Some(summon[FromData[Coin]].apply(value))
                 case 6 => poolDeposit = Some(summon[FromData[Coin]].apply(value))
-                case 7 => maxEpoch = Some(unIData(value).toInt)
+                case 7 => maxEpoch = Some(unIData(value).toLong)
                 case 8 => nOpt = Some(unIData(value).toInt)
                 case 9 =>
                     poolPledgeInfluence = Some(summon[FromData[NonNegativeInterval]].apply(value))
@@ -512,7 +511,7 @@ object ProtocolParamUpdate {
                 case 19 => executionCosts = Some(summon[FromData[ExUnitPrices]].apply(value))
                 case 20 => maxTxExUnits = Some(summon[FromData[ExUnits]].apply(value))
                 case 21 => maxBlockExUnits = Some(summon[FromData[ExUnits]].apply(value))
-                case 22 => maxValueSize = Some(unIData(value).toInt)
+                case 22 => maxValueSize = Some(unIData(value).toLong)
                 case 23 => collateralPercentage = Some(unIData(value).toInt)
                 case 24 => maxCollateralInputs = Some(unIData(value).toInt)
 
@@ -522,11 +521,11 @@ object ProtocolParamUpdate {
                 case 26 =>
                     drepVotingThresholds = Some(summon[FromData[DRepVotingThresholds]].apply(value))
                 case 27 => minCommitteeSize = Some(unIData(value).toInt)
-                case 28 => committeeTermLimit = Some(unIData(value).toInt)
-                case 29 => governanceActionValidityPeriod = Some(unIData(value).toInt)
+                case 28 => committeeTermLimit = Some(unIData(value).toLong)
+                case 29 => governanceActionValidityPeriod = Some(unIData(value).toLong)
                 case 30 => governanceActionDeposit = Some(summon[FromData[Coin]].apply(value))
                 case 31 => drepDeposit = Some(summon[FromData[Coin]].apply(value))
-                case 32 => drepInactivityPeriod = Some(unIData(value).toInt)
+                case 32 => drepInactivityPeriod = Some(unIData(value).toLong)
 
                 // Reference scripts parameters (key 33)
                 case 33 =>

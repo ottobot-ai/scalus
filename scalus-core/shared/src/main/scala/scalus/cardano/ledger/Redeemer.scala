@@ -194,7 +194,12 @@ object Redeemers:
                 )
             val distinct = pv >= ProtocolVersion.dijkstraPV
             given Decoder[ExUnits] = LedgerDecoders.at(pv).exUnits
-            given Decoder[Int] = Decoder(LedgerBounds.readWord32(_, "The index of a redeemer"))
+            given Decoder[Int] = Decoder { r =>
+                val index = LedgerBounds.readWord32(r, "The index of a redeemer")
+                if !index.isValidInt then
+                    r.validationFailure(s"The index of a redeemer must fit in an Int, got $index")
+                index.toInt
+            }
             var map = immutable.VectorMap.empty[(RedeemerTag, Int), (Data, ExUnits)]
             LedgerMap.readEntries(r, afterPeek = true) {
                 val key = r.read[(RedeemerTag, Int)]()

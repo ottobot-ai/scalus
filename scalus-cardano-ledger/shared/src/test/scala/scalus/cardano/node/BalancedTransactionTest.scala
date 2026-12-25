@@ -1,7 +1,7 @@
 package scalus.cardano.node
 
 import org.scalatest.funsuite.AnyFunSuite
-import scalus.cardano.address.{Address, Network}
+import scalus.cardano.address.{Address, Network, StakeAddress, StakePayload}
 import scalus.cardano.ledger.*
 import scalus.cardano.ledger.utils.TxBalance
 import scalus.cardano.node.emulator.ChainConfig
@@ -107,4 +107,27 @@ abstract class BalancedTransactionTest extends AnyFunSuite {
 
     protected def certificates(certs: Seq[Certificate])(body: TransactionBody): TransactionBody =
         body.copy(certificates = TaggedOrderedStrictSet.from(certs))
+
+    /** A reward account that is registered from the start */
+    protected val account = RewardAccount(
+      StakeAddress(
+        Network.Mainnet,
+        StakePayload.Stake(StakeKeyHash.fromByteString(Bob.addrKeyHash))
+      )
+    )
+
+    /** The body with a proposal of `action` that states `deposit` */
+    protected def proposal(deposit: Coin, action: GovAction)(body: TransactionBody) =
+        body.copy(proposalProcedures =
+            TaggedOrderedSet.from(
+              Seq(
+                ProposalProcedure(
+                  deposit,
+                  account,
+                  action,
+                  Anchor("https://example.org", DataHash.fromHex("00" * 32))
+                )
+              )
+            )
+        )
 }

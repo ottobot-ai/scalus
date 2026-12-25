@@ -20,7 +20,7 @@ class ParameterUpdateWidthTest extends RawTransactionTest {
     )
 
     /** The keys of `Word32` parameters. */
-    private val word32 = Seq[(Int, ProtocolParamUpdate => Option[Int])](
+    private val word32 = Seq[(Int, ProtocolParamUpdate => Option[Long])](
       2 -> (_.maxBlockBodySize),
       3 -> (_.maxTxSize),
       7 -> (_.maxEpoch),
@@ -37,9 +37,11 @@ class ParameterUpdateWidthTest extends RawTransactionTest {
         do assertRefused(parameterChange(key, value), "must be between 0 and 65535")
     }
 
-    test("a Word32 parameter below 0 is refused") {
-        for (key, _) <- word32 do
-            assertRefused(parameterChange(key, "20"), "must be between 0 and 2^32 - 1")
+    test("a Word32 parameter below 0 or from 2^32 is refused") {
+        for
+            (key, _) <- word32
+            value <- Seq("20", "1b0000000100000000")
+        do assertRefused(parameterChange(key, value), "must be between 0 and 2^32 - 1")
     }
 
     test("a Word16 parameter of 0 and of 65535 decodes") {
@@ -49,11 +51,15 @@ class ParameterUpdateWidthTest extends RawTransactionTest {
         do assertDecodes(parameterChange(key, hex))(body => field(update(body)).contains(value))
     }
 
-    // the ledger accepts up to 2^32 - 1, which an Int cannot hold
-    test("a Word32 parameter of 0, 65536 and Int.MaxValue decodes") {
+    test("a Word32 parameter of 0, 65536, 2^31 and 2^32 - 1 decodes") {
         for
             (key, field) <- word32
-            (hex, value) <- Seq("00" -> 0, "1a00010000" -> 65536, "1a7fffffff" -> Int.MaxValue)
+            (hex, value) <- Seq(
+              "00" -> 0L,
+              "1a00010000" -> 65536L,
+              "1a80000000" -> (1L << 31),
+              "1affffffff" -> ((1L << 32) - 1)
+            )
         do assertDecodes(parameterChange(key, hex))(body => field(update(body)).contains(value))
     }
 }

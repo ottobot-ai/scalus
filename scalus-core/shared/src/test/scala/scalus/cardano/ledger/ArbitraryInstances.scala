@@ -833,6 +833,8 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
 
     given Arbitrary[ProtocolParamUpdate] = {
         given Arbitrary[Int] = Arbitrary(Gen.choose(0, Int.MaxValue))
+        // The Long fields are a `Word32` in the ledger
+        given Arbitrary[Long] = Arbitrary(Gen.choose(0L, 0xffffffffL))
 
         val result: Arbitrary[ProtocolParamUpdate] = autoDerived
 

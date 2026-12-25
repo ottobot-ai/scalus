@@ -37,12 +37,11 @@ private[ledger] object LedgerBounds {
         value
     }
 
-    /** Reads a number that the ledger reads as a `Word32`: it fails below 0. It also fails from
-      * 2^31, which the ledger accepts below 2^32, because the value is an `Int`.
-      */
-    def readWord32(r: Reader, what: String): Int = {
-        val value = r.readInt()
-        if value < 0 then r.validationFailure(s"$what must be between 0 and 2^32 - 1, got $value")
+    /** Reads a number that the ledger reads as a `Word32`: it fails below 0 and from 2^32. */
+    def readWord32(r: Reader, what: String): Long = {
+        val value = r.readLong()
+        if value < 0 || value > 0xffffffffL then
+            r.validationFailure(s"$what must be between 0 and 2^32 - 1, got $value")
         value
     }
 }

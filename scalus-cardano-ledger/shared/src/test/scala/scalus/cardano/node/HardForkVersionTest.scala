@@ -1,9 +1,7 @@
 package scalus.cardano.node
 
-import scalus.cardano.address.{Network, StakeAddress, StakePayload}
 import scalus.cardano.ledger.*
 import scalus.serialization.cbor.Cbor
-import scalus.testing.kit.Party.*
 import scalus.utils.Hex.{hexToBytes, toHex}
 
 import scala.util.Try
@@ -33,25 +31,17 @@ class HardForkVersionTest extends BalancedTransactionTest {
             assert(Try(Cbor.decode[ProtocolVersion](hex.hexToBytes)).isFailure, hex)
     }
 
-    private def proposal(version: ProtocolVersion)(body: TransactionBody): TransactionBody = {
-        val bob = StakeKeyHash.fromByteString(Bob.addrKeyHash)
-        val procedure = ProposalProcedure(
-          deposit = params.govActionDeposit,
-          rewardAccount = RewardAccount(StakeAddress(Network.Mainnet, StakePayload.Stake(bob))),
-          govAction = GovAction.HardForkInitiation(None, version),
-          anchor = Anchor("https://example.org", DataHash.fromHex("00" * 32))
-        )
-        body.copy(proposalProcedures = TaggedOrderedSet.from(Seq(procedure)))
-    }
+    private def hardFork(version: ProtocolVersion) =
+        proposal(params.govActionDeposit, GovAction.HardForkInitiation(None, version))
 
     for (_, version) <- versions do {
         test(s"a phase-2-invalid transaction that proposes $version is accepted") {
-            assert(failures(isValid = false, params.govActionDeposit)(proposal(version)) == Nil)
+            assert(failures(isValid = false, params.govActionDeposit)(hardFork(version)) == Nil)
         }
 
         test(s"a valid transaction that proposes $version fails the governance rule") {
             assert(
-              failures(isValid = true, params.govActionDeposit)(proposal(version)) ==
+              failures(isValid = true, params.govActionDeposit)(hardFork(version)) ==
                   Seq("ProposalCantFollow")
             )
         }
