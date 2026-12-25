@@ -81,6 +81,7 @@ object Redeemer {
       * [[RedeemerTag.Guarding]] fails.
       */
     private given Decoder[RedeemerTag] = RedeemerTag.decoder(using ProtocolVersion.conwayPV)
+    private given Decoder[ExUnits] = LedgerDecoders.conway.exUnits
 
     given Ordering[Redeemer] with
         def compare(x: Redeemer, y: Redeemer): Int =
@@ -192,11 +193,14 @@ object Redeemers:
                   "Redeemers in the map form decode only from protocol version 9"
                 )
             val distinct = pv >= ProtocolVersion.dijkstraPV
+            given Decoder[ExUnits] = LedgerDecoders.at(pv).exUnits
             given Decoder[Int] = Decoder(LedgerBounds.readWord32(_, "The index of a redeemer"))
             var map = immutable.VectorMap.empty[(RedeemerTag, Int), (Data, ExUnits)]
             LedgerMap.readEntries(r, afterPeek = true) {
                 val key = r.read[(RedeemerTag, Int)]()
                 if distinct && map.contains(key) then r.validationFailure(s"Repeated redeemer $key")
+                // a tuple in the ledger, `decodeListLenOf 2`: definite at every version
+                LedgerRecord.requireDefinite(r)
                 map = map.updated(key, r.read[(Data, ExUnits)]())
             }
             if map.isEmpty then r.validationFailure("Expected redeemers map to be non-empty")

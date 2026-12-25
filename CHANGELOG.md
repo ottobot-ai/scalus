@@ -295,6 +295,10 @@
 
 ### Fixed
 
+- Anchors, governance action ids, votes, proposals, constitutions, execution units and prices, and
+  auxiliary data in the array form decode from an array of an indefinite length from protocol
+  version 12 only, as in the ledger. The data and units of a redeemer in the map form decode from a
+  definite one only.
 - Bytes and text of more than 64 bytes in metadata fail to decode from protocol version 3, as in the
   ledger. The metadata rule refused them, but not one that a later entry of the same key replaced.
 - A fraction below protocol version 12 decodes from any two integers whose reduced fraction is in the
@@ -386,7 +390,7 @@
 - The JS emulator built a V4 debug script as a V3 one, whose hash differs, so it never replaced
   the release script.
 - Auxiliary data in the array form `[metadata, scripts]` with an indefinite length failed to
-  decode.
+  decode from protocol version 12.
 - Outputs, datum options, governance actions, DReps, relays, voting thresholds, rationals,
   protocol-parameter updates and Alonzo to Conway blocks decode from arrays and maps of an
   indefinite length, as in the ledger; they failed. A governance action, DRep, relay, set of voting

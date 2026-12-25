@@ -387,7 +387,9 @@ object AuxiliaryData:
                     AuxiliaryData.Metadata(readMetadata())
 
                 case DI.ArrayHeader | DI.ArrayStart =>
-                    // MetadataWithScripts format, a record of 2 of a definite or indefinite length
+                    // MetadataWithScripts format, a record of 2, which may be of an indefinite
+                    // length from protocol version 12
+                    if pv < ProtocolVersion.dijkstraPV then LedgerRecord.requireDefinite(r)
                     val indefinite = r.tryReadArrayStart()
                     if !indefinite then
                         val size = r.readArrayHeader()

@@ -389,18 +389,18 @@ class DijkstraWitnessSetTest extends AnyFunSuite {
             )
     }
 
-    test("auxiliary data in the array form may have an indefinite length") {
+    test("auxiliary data in the array form may have an indefinite length from version 12") {
         def indefinite(items: (Writer => Unit)*): Array[Byte] = cbor { w =>
             w.writeArrayStart()
             items.foreach(_(w))
             w.writeBreak()
         }
         assert(
-          decodeAuxiliaryData(indefinite(cborMap(), cborArray()), v9).get ==
+          decodeAuxiliaryData(indefinite(cborMap(), cborArray()), v12).get ==
               AuxiliaryData.MetadataWithScripts(Map.empty, IndexedSeq.empty)
         )
         assertRejected(
-          decodeAuxiliaryData(indefinite(cborMap(), cborArray(), cborArray()), v9),
+          decodeAuxiliaryData(indefinite(cborMap(), cborArray(), cborArray()), v12),
           "Expected 2 elements for MetadataWithScripts"
         )
     }

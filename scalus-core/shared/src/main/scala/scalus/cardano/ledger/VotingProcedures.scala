@@ -28,7 +28,11 @@ object VotingProcedures {
         w.write(value.procedures)
     }
 
-    given Decoder[VotingProcedures] = (r: Reader) => {
+    given Decoder[VotingProcedures] = Decoder(read(_)(using LedgerDecoders.conway))
+
+    private[ledger] def read(r: Reader)(using decoders: LedgerDecoders): VotingProcedures = {
+        import decoders.given
+
         // Votes exist only from protocol version 9, where the ledger's `decodeMapByKey` fails on a
         // repeated voter, and on a repeated action under one voter.
         // It fails on a voter without votes too (Conway/Governance/Procedures.hs).

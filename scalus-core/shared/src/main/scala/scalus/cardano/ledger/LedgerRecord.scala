@@ -1,6 +1,6 @@
 package scalus.cardano.ledger
 
-import io.bullet.borer.Reader
+import io.bullet.borer.{DataItem, Reader}
 
 /** Reads a record that starts with an integer tag, as the ledger's `decodeRecordSum` reads it
   * (cardano-ledger-binary, Decoding/Decoder.hs): the array may have a definite or an indefinite
@@ -19,4 +19,9 @@ private[ledger] object LedgerRecord {
             r.validationFailure(s"Expected $size elements for $typeName, got $length")
         r.readArrayClose(length < 0, value)
     }
+
+    /** Fails before an array of an indefinite length */
+    def requireDefinite(r: Reader): Unit =
+        if r.dataItem() == DataItem.ArrayStart then
+            r.unexpectedDataItem(expected = "Array of a definite length")
 }
