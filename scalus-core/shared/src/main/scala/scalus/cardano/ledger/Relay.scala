@@ -49,6 +49,16 @@ object Relay {
         LedgerBounds.requireTextBytes("DNS name", name, 128)
     }
 
+    /** Reads a port or null. The ledger's `Port` is a `Word16` (cardano-ledger-core, BaseTypes.hs).
+      */
+    private def readPort(r: Reader): Option[Int] =
+        if r.tryReadNull() then None
+        else
+            val port = r.readInt()
+            if port < 0 || port > 0xffff then
+                r.validationFailure(s"Port must be between 0 and 65535, got $port")
+            Some(port)
+
     /** Reads an IP address or null. As the ledger's `decodeIPv4` and `decodeIPv6`
       * (cardano-ledger-binary, Decoding/Decoder.hs), it fails unless the address has exactly `size`
       * bytes.
@@ -105,7 +115,7 @@ object Relay {
             LedgerRecord.readSum(r, "Relay") {
                 case 0 => // SingleHostAddr
                     // Read port
-                    val port = r.read[Option[Int]]()
+                    val port = readPort(r)
 
                     // Read IPv4
                     val ipv4 = readIpAddress(r, "IPv4", 4)
@@ -117,7 +127,7 @@ object Relay {
 
                 case 1 => // SingleHostName
                     // Read port
-                    val port = r.read[Option[Int]]()
+                    val port = readPort(r)
 
                     // Read DNS name
                     val dnsName = LedgerStrings.readText(r)
