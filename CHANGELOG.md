@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- Bytes and text of more than 64 bytes in metadata fail to decode from protocol version 3, as in the
+  ledger. The metadata rule refused them, but not one that a later entry of the same key replaced.
 - A fraction below protocol version 12 decodes from any two integers whose reduced fraction is in the
   bounds, as in the ledger: `[-1, -2]` is 1/2, and the terms may be big numbers. They failed. A reduced
   term from 2^63 still fails.

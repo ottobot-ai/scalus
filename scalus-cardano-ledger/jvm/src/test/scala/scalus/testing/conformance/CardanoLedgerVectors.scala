@@ -395,7 +395,12 @@ object CardanoLedgerVectors {
       // proposal's epoch, where the action has not expired. The ledger disables this test in its
       // own conformance run (`disableInConformanceIt`). GovMutatorTest covers
       // VotingOnExpiredGovAction, spec [CV-8], D43.
-      s"${conway}GOV.Voting.expired gov-actions" -> Set("5")
+      s"${conway}GOV.Voting.expired gov-actions" -> Set("5"),
+      // Bytes of 241 in metadata (AllegraImpSpec). The Imp test makes the transaction in memory,
+      // so InvalidMetadata refuses it, but no node reads one: the ledger's decoder fails on it
+      // (`decodeMetadatum` in cardano-ledger-core, Metadata.hs), and so does that of Scalus, which
+      // the harness does not count as a verdict.
+      "Conway.Imp.AllegraImpSpec.UTXOW.InvalidMetadata" -> Set("0")
     )
 
     /** The problems of one vector against the ledger's verdicts, one line each, spec

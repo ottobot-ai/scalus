@@ -4,6 +4,7 @@ import io.bullet.borer.*
 import scalus.serialization.cbor.NestedCbor
 import scalus.uplc.builtin.ByteString
 
+import java.nio.charset.StandardCharsets
 import scala.collection.immutable
 
 /** Metadata is a map from metadatum labels to metadatum values */
@@ -115,12 +116,24 @@ object Metadatum:
             def close(r: Reader): Metadatum = Metadatum.Map(entries.result())
         }
 
-        def read(r: Reader): Metadatum = {
+        /** Reads as below protocol version 12 */
+        def read(r: Reader): Metadatum = readAt(r)(using ProtocolVersion.conwayPV)
+
+        /** Reads as the ledger at the protocol version: from version 3 bytes and text are of at
+          * most 64 bytes, in chunks too.
+          */
+        private[ledger] def readAt(r: Reader)(using ProtocolVersion): Metadatum = {
             readItem(r, depth = 0) match
                 case metadatum: Metadatum => metadatum
                 case open: NestedCbor.Open[Metadatum @unchecked] =>
                     NestedCbor.readNested(open, r)(depth => readItem(r, depth))
         }
+
+        private def checkSize(r: Reader, what: String, size: scala.Int)(using
+            pv: ProtocolVersion
+        ): Unit =
+            if pv.toMajor > MajorProtocolVersion.shelleyPV && size > 64 then
+                r.validationFailure(s"$what in metadata must be at most 64 bytes, got $size")
 
         /** Reads a metadatum held in `depth` arrays and maps that holds no other, or opens an array
           * or a map.
@@ -128,7 +141,7 @@ object Metadatum:
         private def readItem(
             r: Reader,
             depth: scala.Int
-        ): Metadatum | NestedCbor.Open[Metadatum] = {
+        )(using ProtocolVersion): Metadatum | NestedCbor.Open[Metadatum] = {
             import io.bullet.borer.DataItem as DI
             r.dataItem() match {
                 case DI.MapHeader | DI.MapStart =>
@@ -150,10 +163,14 @@ object Metadatum:
                     Metadatum.Int(r.readLong())
 
                 case DI.Bytes | DI.BytesStart =>
-                    Metadatum.Bytes(r.read[ByteString]())
+                    val bytes = r.read[ByteString]()
+                    checkSize(r, "Bytes", bytes.size)
+                    Metadatum.Bytes(bytes)
 
                 case DI.Text | DI.TextStart =>
-                    Metadatum.Text(LedgerStrings.readText(r))
+                    val text = LedgerStrings.readText(r)
+                    checkSize(r, "Text", text.getBytes(StandardCharsets.UTF_8).length)
+                    Metadatum.Text(text)
 
                 case other =>
                     r.validationFailure(s"Unexpected data item for TransactionMetadatum: $other")
@@ -319,6 +336,7 @@ object AuxiliaryData:
               * repeated label fails
               */
             def readMetadata(): scalus.cardano.ledger.Metadata =
+                given Decoder[Metadatum] = Decoder(Metadatum.given_Decoder_Metadatum.readAt(_))
                 LedgerMap.read[Word64, Metadatum](r)
 
             r.dataItem() match
