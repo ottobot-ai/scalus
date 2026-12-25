@@ -227,7 +227,12 @@ object GovAction {
                     val removedMembers = TaggedOrderedSet
                         .checkDuplicates(TaggedOrderedSet.readTagged[Credential](r))
                         .toSet
+                    // the term of a member ends at an `EpochNo`, a `Word64` in the ledger
                     val addedMembers = LedgerMap.readDistinct[Credential, Long](r)
+                    for (member, epoch) <- addedMembers if epoch < 0 do
+                        r.validationFailure(
+                          s"An epoch number must not be negative, got $epoch for $member"
+                        )
                     val threshold = r.read[UnitInterval]()
                     (
                       5,

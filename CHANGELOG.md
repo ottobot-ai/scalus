@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A committee update that adds a member whose term ends below 0 fails to decode, as in the ledger; with
+  `isValid` false it was accepted.
 - A pool retirement in an epoch below 0 fails to decode, as in the ledger; with `isValid` false it was
   accepted.
 - A transaction with an output to a reward account, or to an address whose header is that of no
