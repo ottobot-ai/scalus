@@ -799,8 +799,9 @@ object TransactionBody:
                     fee = Some(r.read[Coin]())
                     true
                 case 3 => // TTL
-                    if r.hasOverLong then ttl = Some(r.readOverLong())
-                    else ttl = Some(r.readLong())
+                    // a slot from 2^63 is kept as the negative `Long` of the same bits
+                    if r.hasOverLong && !r.overLongNegative then ttl = Some(r.readOverLong())
+                    else ttl = Some(LedgerBounds.readSlot(r, "The time to live"))
                     true
                 case 4 => // Certificates
                     certificates = r.read[TaggedOrderedStrictSet[Certificate]]()
@@ -812,7 +813,7 @@ object TransactionBody:
                     auxiliaryDataHash = Some(r.read[AuxiliaryDataHash]())
                     true
                 case 8 => // Validity start slot
-                    validityStartSlot = Some(r.readLong())
+                    validityStartSlot = Some(LedgerBounds.readSlot(r, "The validity start"))
                     true
                 case 9 => // Mint
                     val assets = MultiAsset.read(r)

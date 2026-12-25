@@ -274,10 +274,10 @@ object Timelock:
                 holding(Timelock.MOf(m, _))
 
             case 4 => // TimeStart
-                closed(r, size, Timelock.TimeStart(r.read[SlotNo]()))
+                closed(r, size, Timelock.TimeStart(LedgerBounds.readSlot(r, "A slot")))
 
             case 5 => // TimeExpire
-                closed(r, size, Timelock.TimeExpire(r.read[SlotNo]()))
+                closed(r, size, Timelock.TimeExpire(LedgerBounds.readSlot(r, "A slot")))
 
             case 6 if pv >= ProtocolVersion.dijkstraPV => // RequireGuard
                 closed(r, size, Timelock.RequireGuard(r.read[Credential]()))

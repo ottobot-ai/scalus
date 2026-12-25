@@ -314,14 +314,14 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
             assert(decoded == timelock)
 
     test("Timelock.TimeStart round-trip encode and decode"):
-        forAll: (slot: SlotNo) =>
+        forAll(Gen.choose(0L, Long.MaxValue)): slot =>
             val timelock = Timelock.TimeStart(slot)
             val encoded = encode(timelock)
             val decoded = decode[Timelock](encoded)
             assert(decoded == timelock)
 
     test("Timelock.TimeExpire round-trip encode and decode"):
-        forAll: (slot: SlotNo) =>
+        forAll(Gen.choose(0L, Long.MaxValue)): slot =>
             val timelock = Timelock.TimeExpire(slot)
             val encoded = encode(timelock)
             val decoded = decode[Timelock](encoded)
