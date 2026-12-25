@@ -14,6 +14,8 @@
   `Long` (#566): the deposits, the fee coefficients, `minPoolCost` and `utxoCostPerByte`. Write
   `txFeeFixed = Coin(155381)`, and read the amount with `toBigInt`. The constructor, `apply` and `copy`
   that take rho, a0 and tau as `Double` still take `Long`. Recompile code that uses them.
+- `ProtocolVersion.minor` is a `Long`, where it was an `Int` (#566), and `major` can be 0. Recompile code
+  that uses them.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -305,6 +307,8 @@
 
 ### Fixed
 
+- A protocol version in a hard fork proposal or a block header decodes with a minor version up to
+  2^32 - 1 and with the major version 0, as in the ledger.
 - Protocol parameters hold amounts of lovelace up to 2^64 - 1, as in the ledger, also when an enacted
   proposal sets them, and in the JSON of cardano-cli, Blockfrost and Ogmios.
 - A transaction with an amount of lovelace from 2^63 to 2^64 - 1 decodes, as in the ledger, and the

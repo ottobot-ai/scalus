@@ -11,11 +11,11 @@ case class ProtocolVersion(
     /** Major version */
     major: Int,
 
-    /** Minor version */
-    minor: Int
+    /** Minor version, a `Word32` in the ledger (cardano-ledger-core, BaseTypes.hs) */
+    minor: Long
 ) extends Ordered[ProtocolVersion] derives Codec, ReadWriter {
-    require(major >= 1, s"Major version must be positive, got $major")
-    require(minor >= 0, s"Minor version must be non-negative, got $minor")
+    require(major >= 0, s"Major version must be non-negative, got $major")
+    require(minor >= 0 && minor <= 0xffffffffL, s"Minor version must fit 32 bits, got $minor")
     def compare(that: ProtocolVersion): Int = {
         val majorComp = this.major.compareTo(that.major)
         if majorComp != 0 then majorComp else this.minor.compareTo(that.minor)

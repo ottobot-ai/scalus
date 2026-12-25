@@ -616,7 +616,7 @@ object ProtocolParams {
                 "pvtpp_security_group" -> params.poolVotingThresholds.ppSecurityGroup.toDouble,
                 "pvt_p_p_security_group" -> params.poolVotingThresholds.ppSecurityGroup.toDouble,
                 "protocol_major_ver" -> params.protocolVersion.major,
-                "protocol_minor_ver" -> params.protocolVersion.minor,
+                "protocol_minor_ver" -> ujson.Num(params.protocolVersion.minor.toDouble),
                 "key_deposit" -> params.stakeAddressDeposit.toBigInt.toString,
                 "pool_deposit" -> params.stakePoolDeposit.toBigInt.toString,
                 "n_opt" -> ujson.Num(params.stakePoolTargetNum.toDouble),
@@ -733,7 +733,7 @@ object ProtocolParams {
                 ),
                 protocolVersion = ProtocolVersion(
                   major = json("protocol_major_ver").num.toInt,
-                  minor = json("protocol_minor_ver").num.toInt
+                  minor = json("protocol_minor_ver").num.toLong
                 ),
                 stakeAddressDeposit = json("key_deposit").asCoin,
                 stakePoolDeposit = json("pool_deposit").asCoin,

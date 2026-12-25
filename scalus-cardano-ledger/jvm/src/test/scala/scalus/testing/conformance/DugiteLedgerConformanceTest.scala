@@ -28,13 +28,6 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
         val major13 = "a hard fork to 13.0 does not decode (D116)"
         val aboveMax = "Protocol version 13 exceeds the maximum expected version of 12"
         Map(
-          // D116: a hard fork to 11.2609581943. `ProtocolVersion.minor` is an Int; the ledger's
-          // `pvMinor` is a Natural (core BaseTypes.hs:209). GOV rejects it with
-          // ProposalCantFollow, since the minor is not the current one plus 1.
-          "test_5968" -> (
-            "a protocol version minor above Int.MaxValue does not decode (D116)",
-            "Expected Int but got Long"
-          ),
           "test_5970" -> (major13, aboveMax),
           "test_5974" -> (major13, aboveMax)
         )
@@ -100,7 +93,7 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
             "InvalidPrevGovActionId" -> 4,
             "MalformedProposal" -> 11,
             "MissingVKeyWitnessesUTXOW" -> 1,
-            "ProposalCantFollow" -> 1,
+            "ProposalCantFollow" -> 2,
             "ProposalDepositIncorrect" -> 1,
             "ProposalReturnAccountDoesNotExist" -> 2,
             "RefundIncorrectDELEG" -> 1,
@@ -149,7 +142,7 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
           counts.toMap == Map(
             "plutus" -> 60,
             "certificates" -> 498,
-            "proposals" -> 104,
+            "proposals" -> 105,
             "votes" -> 112,
             "withdrawals" -> 7,
             "treasury value" -> 2,

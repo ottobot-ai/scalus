@@ -365,7 +365,7 @@ private[ledger] object ProtocolParamsJson {
           ),
           protocolVersion = ProtocolVersion(
             major = int("protocol_major_ver", json("protocol_major_ver")),
-            minor = int("protocol_minor_ver", json("protocol_minor_ver"))
+            minor = long("protocol_minor_ver", json("protocol_minor_ver"))
           ),
           stakeAddressDeposit = coinAt(json, "key_deposit"),
           stakePoolDeposit = coinAt(json, "pool_deposit"),
@@ -434,7 +434,7 @@ private[ledger] object ProtocolParamsJson {
           "pvtpp_security_group" -> blockfrostFraction(pvt.ppSecurityGroup),
           "pvt_p_p_security_group" -> blockfrostFraction(pvt.ppSecurityGroup),
           "protocol_major_ver" -> num(params.protocolVersion.major.toLong),
-          "protocol_minor_ver" -> num(params.protocolVersion.minor.toLong),
+          "protocol_minor_ver" -> num(params.protocolVersion.minor),
           "key_deposit" -> lovelace(params.stakeAddressDeposit),
           "pool_deposit" -> lovelace(params.stakePoolDeposit),
           "n_opt" -> num(params.stakePoolTargetNum),
@@ -561,7 +561,7 @@ private[ledger] object ProtocolParamsJson {
           ),
           protocolVersion = ProtocolVersion(
             major = int("protocolVersion.major", member(version, "protocolVersion", "major")),
-            minor = int("protocolVersion.minor", member(version, "protocolVersion", "minor"))
+            minor = long("protocolVersion.minor", member(version, "protocolVersion", "minor"))
           ),
           stakeAddressDeposit = coinAt(json, "stakeAddressDeposit"),
           stakePoolDeposit = coinAt(json, "stakePoolDeposit"),
@@ -716,7 +716,7 @@ private[ledger] object ProtocolParamsJson {
           ),
           protocolVersion = ProtocolVersion(
             major = int("version.major", member(version, "version", "major")),
-            minor = int("version.minor", member(version, "version", "minor"))
+            minor = long("version.minor", member(version, "version", "minor"))
           ),
           stakeAddressDeposit = lovelaceAt(json, "", "stakeCredentialDeposit"),
           stakePoolDeposit = lovelaceAt(json, "", "stakePoolDeposit"),
@@ -782,7 +782,7 @@ private[ledger] object ProtocolParamsJson {
           ),
           "protocolVersion" -> obj(
             "major" -> num(params.protocolVersion.major.toLong),
-            "minor" -> num(params.protocolVersion.minor.toLong)
+            "minor" -> num(params.protocolVersion.minor)
           ),
           "stakeAddressDeposit" -> num(params.stakeAddressDeposit),
           "stakePoolDeposit" -> num(params.stakePoolDeposit),

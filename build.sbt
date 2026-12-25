@@ -535,6 +535,14 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
       // scalacOptions += "-Yretain-trees",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The minor version is a Long, for a Word32 (#566), a recorded break listed under Upgrading
+        // in CHANGELOG.md.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.ProtocolVersion.*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.ProtocolVersion.*"
+        ),
         // The lovelace amounts in ProtocolParams are `Coin` (#566), a recorded break listed under
         // Upgrading in CHANGELOG.md: the accessors, the constructor, `apply` and `copy` change type.
         // The overloads with rho, a0 and tau as `Double` keep `Long`.
