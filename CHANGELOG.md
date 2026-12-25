@@ -295,6 +295,10 @@
 
 ### Fixed
 
+- A transaction with a network id other than 0 and 1 in the header of an address or a reward account
+  fails to decode, as in the ledger. With `isValid` false, such a reward account of a pool or of a
+  proposal was accepted. `Address.fromBytes` and `fromBech32` still parse a `Network.Other`; the CBOR
+  decoders of `Address`, `RewardAccount` and `TransactionOutput` reject it.
 - `UnitInterval` compares by value, so 5/100 equals 1/20, as in the ledger; it compared the terms. Two
   certificates or two proposals of a transaction that differ only so are a repeat, and fail to decode.
   An interval still encodes with the terms it was given.

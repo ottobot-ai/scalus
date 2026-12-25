@@ -476,7 +476,7 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
             minor <- Gen.choose(0, Int.MaxValue)
         yield ProtocolVersion(major, minor)
     }
-    given Arbitrary[RewardAccount] = autoDerived
+    given Arbitrary[RewardAccount] = Arbitrary(genRewardAccountAddress.map(RewardAccount(_)))
 
     given Arbitrary[NonNegativeInterval] = Arbitrary {
         for

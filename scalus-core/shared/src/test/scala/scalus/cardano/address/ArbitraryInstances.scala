@@ -43,6 +43,15 @@ trait ArbitraryInstances extends scalus.uplc.test.ArbitraryInstances {
         yield StakeAddress(network, payload)
     }
 
+    /** The address of a reward account that the ledger decodes: never `Network.Other`, which
+      * `Arbitrary[StakeAddress]` includes.
+      */
+    def genRewardAccountAddress: Gen[StakeAddress] =
+        for
+            network <- Gen.oneOf(Network.Mainnet, Network.Testnet)
+            payload <- arbitrary[StakePayload]
+        yield StakeAddress(network, payload)
+
     given Arbitrary[ShelleyPaymentPart] = Arbitrary {
         val genKey = genByteStringOfN(28).map(byteStr => ShelleyPaymentPart.Key(Hash(byteStr)))
         val genScript =
@@ -114,7 +123,7 @@ trait ArbitraryInstances extends scalus.uplc.test.ArbitraryInstances {
       * % a stake address (a reward account). Before D5 each of the three kinds had 33 %.
       */
     def genAddress: Gen[Address] =
-        Gen.frequency(4 -> genPaymentAddress, 1 -> arbitrary[StakeAddress])
+        Gen.frequency(4 -> genPaymentAddress, 1 -> genRewardAccountAddress)
 
     given Arbitrary[Address] = Arbitrary(genAddress)
 }

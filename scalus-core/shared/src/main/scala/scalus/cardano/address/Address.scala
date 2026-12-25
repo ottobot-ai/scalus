@@ -1192,19 +1192,32 @@ object Address {
 
     /** CBOR decoder for Address, as at protocol version 9 and later. It takes both forms of a byte
       * string: the decoder of what holds the address refuses the indefinite one below version 12,
-      * see `LedgerStrings`.
+      * see `LedgerStrings`. It rejects a `Network.Other`, as the ledger does; `Address.fromBytes`
+      * parses one.
       */
     given Decoder[Address] with
         def read(r: Reader): Address = Address.read(r)(using ProtocolVersion.dijkstraPV)
 
     /** Reads an address as the ledger's `fromCborBothAddr` does at protocol version `pv`, see
       * `fromBytes(bytes, protocolVersion)`.
+      *
+      * Unlike `fromBytes`, it rejects a network id other than 0 and 1. The ledger does so at every
+      * protocol version: the upper three bits of the network id must be zero in a Shelley address
+      * (`headerNonShelleyBits`) and in a reward account (`headerIsAccountAddress`), both in
+      * cardano-ledger-core Address.hs. A Byron address has no network id in its header.
       */
     private[cardano] def read(r: Reader)(using pv: ProtocolVersion): Address = {
         LedgerStrings.requireDefinite(r)
         val addressBytes = r.read[AddressBytes]()
-        try Address.fromBytes(addressBytes.bytes, pv)
-        catch case NonFatal(exception) => r.validationFailure(exception.getMessage)
+        val address =
+            try Address.fromBytes(addressBytes.bytes, pv)
+            catch case NonFatal(exception) => r.validationFailure(exception.getMessage)
+        address match
+            case ShelleyAddress(Network.Other(id), _, _) =>
+                r.validationFailure(s"Unknown network id $id in the header of a Shelley address")
+            case StakeAddress(Network.Other(id), _) =>
+                r.validationFailure(s"Unknown network id $id in the header of a reward account")
+            case _ => address
     }
 
     // Internal helper functions for variable-length encoding per CIP-19
