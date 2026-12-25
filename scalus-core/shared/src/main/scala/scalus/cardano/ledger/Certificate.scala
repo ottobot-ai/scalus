@@ -630,10 +630,14 @@ object Certificate {
     object given_Decoder_Certificate extends Decoder[Certificate]:
         def read(r: Reader): Certificate = decoder(using ProtocolVersion.conwayPV).read(r)
 
-    /** Helper to read a Set from CBOR */
-    private def readSet[A](r: Reader)(using decoder: Decoder[A]): Set[A] =
+    /** Reads a set as the ledger's `decodeSet` does: from protocol version 9 it fails on a repeated
+      * element, before it merges repeats.
+      */
+    private def readSet[A](r: Reader)(using decoder: Decoder[A], pv: ProtocolVersion): Set[A] =
+        if pv >= ProtocolVersion.conwayPV then
+            TaggedOrderedSet.checkDuplicates(TaggedOrderedSet.readTagged[A](r)).toSet
         // Check for indefinite array tag (258)
-        if r.dataItem() == DataItem.Tag then
+        else if r.dataItem() == DataItem.Tag then
             val tag = r.readTag()
             if tag.code != 258 then
                 r.validationFailure(s"Expected tag 258 for definite Set, got $tag")

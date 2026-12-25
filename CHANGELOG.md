@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A pool registration that lists an owner twice fails to decode from protocol version 9, as in the
+  ledger; the repeat was merged.
 - A transaction whose voting procedures name a voter without votes fails to decode, as in the ledger;
   a known voter without votes was accepted, and with `isValid` false any voter.
 - A transaction with a network id other than 0 and 1 in the header of an address or a reward account
