@@ -466,7 +466,10 @@ object Language {
 
     /** CBOR decoder for Language */
     given Decoder[Language] = Decoder { r =>
-        fromId(r.readInt())
+        val id = r.readInt()
+        if id < 0 || id > PlutusV4.languageId then
+            r.validationFailure(s"Invalid Language value: $id")
+        fromId(id)
     }
 
     given Ordering[Language] = (x: Language, y: Language) => {

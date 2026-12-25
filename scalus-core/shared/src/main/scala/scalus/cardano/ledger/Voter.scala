@@ -24,7 +24,12 @@ object Vote {
 
     /** CBOR Decoder for Vote. Decodes from an unsigned integer (0, 1, or 2).
       */
-    given Decoder[Vote] = (r: Reader) => Vote.fromOrdinal(r.readInt())
+    given Decoder[Vote] = (r: Reader) => {
+        val ordinal = r.readInt()
+        if ordinal < 0 || ordinal > Abstain.ordinal then
+            r.validationFailure(s"Invalid Vote value: $ordinal")
+        Vote.fromOrdinal(ordinal)
+    }
 }
 
 /** Represents a voter in the Cardano blockchain governance system.
