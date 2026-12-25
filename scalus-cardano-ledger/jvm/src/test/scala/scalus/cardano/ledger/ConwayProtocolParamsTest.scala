@@ -43,7 +43,7 @@ class ConwayProtocolParamsTest extends AnyFunSuite {
           govActionDeposit = base.govActionDeposit,
           dRepDeposit = base.dRepDeposit,
           dRepActivity = base.dRepActivity,
-          minFeeRefScriptCostPerByte = NonNegativeInterval(base.minFeeRefScriptCostPerByte)
+          minFeeRefScriptCostPerByte = base.minFeeRefScriptCostPerByte
         )
 
     test("a0, rho and tau are in lowest terms, as the JSON readers give them") {

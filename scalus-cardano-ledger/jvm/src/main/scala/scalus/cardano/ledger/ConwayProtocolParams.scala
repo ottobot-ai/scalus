@@ -102,7 +102,7 @@ case class ConwayProtocolParams(
           maxTxExecutionUnits = maxTxExUnits,
           maxTxSize = maxTxSize,
           maxValueSize = maxValSize,
-          minFeeRefScriptCostPerByte = minFeeRefScriptCostPerByte.floor,
+          minFeeRefScriptCostPerByte = minFeeRefScriptCostPerByte.reduce,
           minPoolCost = minPoolCost,
           monetaryExpansion = rho.reduce,
           poolPledgeInfluence = a0.reduce,

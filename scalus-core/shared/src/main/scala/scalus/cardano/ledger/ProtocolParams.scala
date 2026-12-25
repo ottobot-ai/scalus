@@ -33,7 +33,7 @@ case class ProtocolParams(
     maxTxExecutionUnits: ExUnits,
     maxTxSize: Long,
     maxValueSize: Long,
-    minFeeRefScriptCostPerByte: Long,
+    minFeeRefScriptCostPerByte: NonNegativeInterval,
     minPoolCost: Coin,
     monetaryExpansion: UnitInterval,
     poolPledgeInfluence: NonNegativeInterval,
@@ -106,7 +106,7 @@ case class ProtocolParams(
       maxTxExecutionUnits,
       maxTxSize,
       maxValueSize,
-      minFeeRefScriptCostPerByte,
+      NonNegativeInterval(minFeeRefScriptCostPerByte),
       Coin(minPoolCost),
       ProtocolParams.unitIntervalOf("monetaryExpansion", monetaryExpansion),
       ProtocolParams.nonNegativeIntervalOf("poolPledgeInfluence", poolPledgeInfluence),
@@ -143,7 +143,7 @@ case class ProtocolParams(
         maxTxExecutionUnits: ExUnits = this.maxTxExecutionUnits,
         maxTxSize: Long = this.maxTxSize,
         maxValueSize: Long = this.maxValueSize,
-        minFeeRefScriptCostPerByte: Long = this.minFeeRefScriptCostPerByte,
+        minFeeRefScriptCostPerByte: NonNegativeInterval = this.minFeeRefScriptCostPerByte,
         minPoolCost: Coin = this.minPoolCost,
         monetaryExpansion: UnitInterval = this.monetaryExpansion,
         poolPledgeInfluence: NonNegativeInterval = this.poolPledgeInfluence,
@@ -706,7 +706,9 @@ object ProtocolParams {
                 ),
                 maxTxSize = json("max_tx_size").asLong,
                 maxValueSize = json("max_val_size").asLong,
-                minFeeRefScriptCostPerByte = json("min_fee_ref_script_cost_per_byte").asLongOr(0L),
+                minFeeRefScriptCostPerByte = json("min_fee_ref_script_cost_per_byte") match
+                    case ujson.Null => NonNegativeInterval.zero
+                    case _          => decimalFraction(json, "min_fee_ref_script_cost_per_byte"),
                 minPoolCost = json("min_pool_cost").asCoin,
                 monetaryExpansion = unitIntervalField(json, "rho"),
                 poolPledgeInfluence = decimalFraction(json, "a0"),
@@ -821,7 +823,7 @@ object ProtocolParams {
     /** The 1.4 `Double` form of a0: the shortest decimal that reads back as `value`, as
       * [[decimalFraction]] takes a JSON number. D119
       */
-    private def nonNegativeIntervalOf(field: String, value: Double): NonNegativeInterval =
+    private[scalus] def nonNegativeIntervalOf(field: String, value: Double): NonNegativeInterval =
         ProtocolParamsJson.fractionOf(field, BigDecimal.decimal(value))
 
     /** The 1.4 `Double` form of rho and tau, as [[nonNegativeIntervalOf]], in [0, 1]. D119 */

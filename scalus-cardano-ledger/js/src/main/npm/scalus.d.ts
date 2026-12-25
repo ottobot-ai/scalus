@@ -1160,7 +1160,8 @@ export class ProtocolParams {
  *
  * Every integer takes a `number` or a `bigint`: lovelace and execution units exceed 2^53 in
  * principle, but the values an SDK carries are usually plain numbers. The two prices are ratios,
- * so they are always `number`.
+ * so they are always `number`. `minFeeRefScriptCostPerByte` is a ratio too, on every network a
+ * whole number so far: a `number` may have a fraction.
  *
  * Fields absent from this record stay at zero inside Scalus. Balancing reads fees, min-ada,
  * collateral, the cost models and the protocol version, and never a governance, block or pool

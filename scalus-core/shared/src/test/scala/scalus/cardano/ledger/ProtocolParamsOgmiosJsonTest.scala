@@ -50,7 +50,7 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
       maxTxExecutionUnits = ExUnits(memory = 14000001, steps = 10000000001L),
       maxTxSize = 16385,
       maxValueSize = 5000,
-      minFeeRefScriptCostPerByte = 15,
+      minFeeRefScriptCostPerByte = NonNegativeInterval(15),
       minPoolCost = Coin(170000000),
       monetaryExpansion = u(3, 1000),
       poolPledgeInfluence = NonNegativeInterval(3, 10),

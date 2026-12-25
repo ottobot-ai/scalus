@@ -96,7 +96,7 @@ case class ProtocolParamUpdate(
           dRepDeposit = drepDeposit.getOrElse(params.dRepDeposit),
           dRepActivity = drepInactivityPeriod.getOrElse(params.dRepActivity),
           minFeeRefScriptCostPerByte =
-              minFeeRefScriptCoinsPerByte.fold(params.minFeeRefScriptCostPerByte)(_.floor)
+              minFeeRefScriptCoinsPerByte.fold(params.minFeeRefScriptCostPerByte)(_.reduce)
         )
 }
 

@@ -95,7 +95,7 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
         33,
         none.copy(minFeeRefScriptCoinsPerByte = Some(NonNegativeInterval(16, 1))),
         "minFeeRefScriptCostPerByte",
-        16L
+        NonNegativeInterval(16, 1)
       )
     )
 
@@ -144,9 +144,11 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
         assert(params.treasuryCut.denominator == 5)
     }
 
-    test("key 33 takes the floor of the interval") {
-        // spec [EN-2a] key 33, D89: 15/2 gives 7
-        val update = none.copy(minFeeRefScriptCoinsPerByte = Some(NonNegativeInterval(15, 2)))
-        assert(update.applyTo(base).minFeeRefScriptCostPerByte == 7L)
+    test("key 33 keeps the fraction, in lowest terms") {
+        // spec [EN-2a] key 33
+        val update = none.copy(minFeeRefScriptCoinsPerByte = Some(NonNegativeInterval(30, 4)))
+        val price = update.applyTo(base).minFeeRefScriptCostPerByte
+        assert(price == NonNegativeInterval(15, 2))
+        assert(price.denominator == 2)
     }
 }

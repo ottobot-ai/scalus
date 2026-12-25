@@ -295,7 +295,19 @@ object JBalancer {
               maxTxSize = long("maxTxSize", base.maxTxSize),
               maxValueSize = long("maxValueSize", base.maxValueSize),
               minFeeRefScriptCostPerByte =
-                  long("minFeeRefScriptCostPerByte", base.minFeeRefScriptCostPerByte),
+                  present("minFeeRefScriptCostPerByte").fold(base.minFeeRefScriptCostPerByte) { v =>
+                      if js.typeOf(v) == "bigint" then
+                          NonNegativeInterval(longOf(v, s"$name.minFeeRefScriptCostPerByte"))
+                      else
+                          ProtocolParams.nonNegativeIntervalOf(
+                            "minFeeRefScriptCostPerByte",
+                            priceOf(
+                              p,
+                              s"$name.minFeeRefScriptCostPerByte",
+                              "minFeeRefScriptCostPerByte"
+                            )
+                          )
+                  },
               protocolVersion = present("protocolMajorVersion").fold(base.protocolVersion)(v =>
                   base.protocolVersion.copy(major = longOf(v, s"$name.protocolMajorVersion").toInt)
               ),
@@ -323,7 +335,8 @@ object JBalancer {
   *
   * Every integer takes a `number` or a `bigint`: lovelace and execution units exceed 2^53 in
   * principle, but the values an SDK carries are usually plain numbers. The two prices are ratios,
-  * so they are always `number`.
+  * so they are always `number`. `minFeeRefScriptCostPerByte` is a ratio too, on every network a
+  * whole number so far: a `number` may have a fraction.
   *
   * Fields absent from this record stay at zero inside Scalus. Balancing reads fees, min-ada,
   * collateral, the cost models and the protocol version, and never a governance, block or pool

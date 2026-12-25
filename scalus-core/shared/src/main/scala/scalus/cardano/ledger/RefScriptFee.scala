@@ -26,9 +26,17 @@ object RefScriptFee {
     /** Fee for `sizeInBytes` total reference-script bytes at base price `costPerByte` */
     @static
     def fee(sizeInBytes: Int, costPerByte: Long): Coin = {
-        require(sizeInBytes >= 0, s"negative reference-script size: $sizeInBytes")
         require(costPerByte >= 0, s"negative reference-script base price: $costPerByte")
-        if sizeInBytes == 0 || costPerByte == 0 then return Coin(0)
+        fee(sizeInBytes, NonNegativeInterval(costPerByte))
+    }
+
+    /** Fee for `sizeInBytes` total reference-script bytes at base price `costPerByte`, a fraction
+      * in the ledger. The price is not rounded: only the total is.
+      */
+    @static
+    def fee(sizeInBytes: Int, costPerByte: NonNegativeInterval): Coin = {
+        require(sizeInBytes >= 0, s"negative reference-script size: $sizeInBytes")
+        if sizeInBytes == 0 || costPerByte.numerator == 0 then return Coin(0)
 
         val tiers = sizeInBytes / sizeIncrement
         val remainder = sizeInBytes % sizeIncrement
@@ -36,9 +44,9 @@ object RefScriptFee {
         val denominator = BigInt(5).pow(tiers)
         // Sum the full tiers as a geometric series: sum((6/5)^i) = 5 * ((6/5)^tiers - 1).
         // Keep the partial tier over the same denominator and floor only the final total.
-        val total = BigInt(costPerByte) * (
+        val total = BigInt(costPerByte.numerator) * (
           BigInt(sizeIncrement) * 5 * (numerator - denominator) + remainder * numerator
-        ) / denominator
+        ) / (denominator * costPerByte.denominator)
         Coin.fromBigInt(total)
     }
 }

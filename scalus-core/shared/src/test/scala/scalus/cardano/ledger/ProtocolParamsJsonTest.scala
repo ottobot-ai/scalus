@@ -364,15 +364,28 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
         assert(ProtocolParams.fromBlockfrostJson(ProtocolParams.toBlockfrostJson(params)) == params)
     }
 
-    test("minFeeRefScriptCostPerByte, a fraction in the ledger, reads as its whole part") {
+    test("minFeeRefScriptCostPerByte reads and writes as a fraction") {
         // cardano-ledger's golden parameters have 23896.4809186040265
-        val golden = cliWith(List("minFeeRefScriptCostPerByte"), "23896.4809186040265")
-        assert(ProtocolParams.fromCardanoCliJson(golden).minFeeRefScriptCostPerByte == 23896L)
-        val ratio =
+        val golden = ProtocolParams
+            .fromCardanoCliJson(cliWith(List("minFeeRefScriptCostPerByte"), "23896.4809186040265"))
+        val price = golden.minFeeRefScriptCostPerByte
+        assert(price.toBigDecimal == BigDecimal("23896.4809186040265"))
+        val half =
             cliWith(List("minFeeRefScriptCostPerByte"), """{"numerator":25,"denominator":2}""")
-        assert(ProtocolParams.fromCardanoCliJson(ratio).minFeeRefScriptCostPerByte == 12L)
+        val fromCli = ProtocolParams.fromCardanoCliJson(half)
+        assert(fromCli.minFeeRefScriptCostPerByte == NonNegativeInterval(25, 2))
         val blockfrost = blockfrostWithValue("min_fee_ref_script_cost_per_byte" -> "12.5")
-        assert(ProtocolParams.fromBlockfrostJson(blockfrost).minFeeRefScriptCostPerByte == 12L)
+        assert(
+          ProtocolParams.fromBlockfrostJson(blockfrost).minFeeRefScriptCostPerByte ==
+              NonNegativeInterval(25, 2)
+        )
+        for params <- Seq(golden, fromCli) do
+            assert(
+              ProtocolParams.fromCardanoCliJson(ProtocolParams.toCardanoCliJson(params)) == params
+            )
+            assert(
+              ProtocolParams.fromBlockfrostJson(ProtocolParams.toBlockfrostJson(params)) == params
+            )
     }
 
     test("Blockfrost reads an integer past 2^53 exactly, as a number or as a string") {

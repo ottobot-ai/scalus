@@ -23,7 +23,8 @@ class RefScriptFeeTest extends AnyFunSuite {
     }
 
     test("constructor uses the supplied protocol parameters") {
-        val params = CardanoInfo.mainnet.protocolParams.copy(minFeeRefScriptCostPerByte = 7L)
+        val params = CardanoInfo.mainnet.protocolParams
+            .copy(minFeeRefScriptCostPerByte = NonNegativeInterval(7))
         val calculator = new RefScriptFee(params)
         assert(calculator.calculate(1109) == Coin(7763))
         assert(calculator.calculate(25601) == Coin(179208))
@@ -59,5 +60,25 @@ class RefScriptFeeTest extends AnyFunSuite {
         intercept[IllegalArgumentException](RefScriptFee.fee(-1, 15L))
         intercept[IllegalArgumentException](RefScriptFee.fee(0, -1L))
         assert(RefScriptFee.fee(Int.MaxValue, 0L) == Coin(0))
+    }
+
+    test("a price with a fraction is not rounded, and the total is rounded down") {
+        // tierRefScriptFee, Conway/Tx.hs:122-142: go adds each full tier and floors at the end
+        def ledger(size: Int, price: BigDecimal): BigInt = {
+            def go(sum: BigDecimal, tier: BigDecimal, left: Int): BigInt =
+                if left < 25600 then (sum + tier * left).toBigInt
+                else go(sum + tier * 25600, tier * 1.2, left - 25600)
+            go(0, price, size)
+        }
+        assert(RefScriptFee.fee(1000, NonNegativeInterval(25, 2)) == Coin(12_500))
+        assert(RefScriptFee.fee(3, NonNegativeInterval(25, 2)) == Coin(37))
+        assert(RefScriptFee.fee(1, NonNegativeInterval(1, 2)) == Coin(0))
+        for size <- Seq(1, 7, 25599, 25600, 25601, 51201, 200_000) do
+            for (n, d) <- Seq((1L, 2L), (25L, 2L), (445L, 10L), (15L, 1L)) do
+                assert(
+                  RefScriptFee.fee(size, NonNegativeInterval(n, d)).toBigInt ==
+                      ledger(size, BigDecimal(n) / d),
+                  s"$size bytes at $n/$d"
+                )
     }
 }

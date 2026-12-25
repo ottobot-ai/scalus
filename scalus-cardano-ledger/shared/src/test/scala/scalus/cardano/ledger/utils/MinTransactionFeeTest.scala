@@ -57,4 +57,23 @@ class MinTransactionFeeTest extends AnyFunSuite {
           FeesOkValidator.validate(context, State(utxos = withScript), transaction) == Right(())
         )
     }
+
+    test("a price with a fraction that a proposal enacts counts in full in the min fee") {
+        val update = ProtocolParamUpdate(
+          minFeeRefScriptCoinsPerByte = Some(NonNegativeInterval(25, 2))
+        )
+        val enacted = update.applyTo(params)
+        def verdict(fee: Coin) = FeesOkValidator.validate(
+          Context(
+            env = UtxoEnv(0, enacted, CertState.empty, Network.Mainnet, Coin.zero),
+            slotConfig = CardanoInfo.mainnet.slotConfig
+          ),
+          State(utxos = withScript),
+          tx(fee)
+        )
+        // 10,000 bytes at 12.5 lovelace
+        val least = minFee(withoutScript) + Coin(125_000)
+        assert(verdict(least) == Right(()))
+        assert(verdict(least - Coin(1)).isLeft)
+    }
 }

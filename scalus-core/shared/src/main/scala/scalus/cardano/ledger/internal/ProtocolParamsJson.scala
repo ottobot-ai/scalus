@@ -179,13 +179,6 @@ private[ledger] object ProtocolParamsJson {
         else throw new IllegalArgumentException(s"$field: $n does not fit an Int")
     }
 
-    /** `minFeeRefScriptCostPerByte`, a fraction in the ledger and a `Long` here: its whole part, as
-      * the reader this replaces truncated it. cardano-ledger's golden parameters have
-      * `23896.4809186040265`.
-      */
-    private def wholePart(field: String, value: Json): Long =
-        roundedFraction(field, value).floor
-
     /** The fields of the object `value`, which is at `path`. */
     private def fieldsAt(path: String, value: Json): Map[String, Json] =
         value match
@@ -310,9 +303,11 @@ private[ledger] object ProtocolParamsJson {
             )
         }
         // As `longOr`: the key must be present, and `null` (pre-Conway) gives zero.
-        def minFeeRefScriptCostPerByte(): Long = json("min_fee_ref_script_cost_per_byte") match
-            case value @ (Num(_) | Str(_)) => wholePart("min_fee_ref_script_cost_per_byte", value)
-            case _                         => 0L
+        def minFeeRefScriptCostPerByte(): NonNegativeInterval =
+            json("min_fee_ref_script_cost_per_byte") match
+                case value @ (Num(_) | Str(_)) =>
+                    roundedFraction("min_fee_ref_script_cost_per_byte", value)
+                case _ => NonNegativeInterval.zero
         ProtocolParams(
           collateralPercentage = longAt(json, "collateral_percent"),
           committeeMaxTermLength = longOr(json, "committee_max_term_length", 0L),
@@ -420,7 +415,9 @@ private[ledger] object ProtocolParamsJson {
           "max_tx_ex_steps" -> str(params.maxTxExecutionUnits.steps),
           "max_tx_size" -> num(params.maxTxSize),
           "max_val_size" -> str(params.maxValueSize),
-          "min_fee_ref_script_cost_per_byte" -> num(params.minFeeRefScriptCostPerByte),
+          "min_fee_ref_script_cost_per_byte" -> blockfrostFraction(
+            params.minFeeRefScriptCostPerByte
+          ),
           "min_pool_cost" -> lovelace(params.minPoolCost),
           "rho" -> blockfrostFraction(params.monetaryExpansion),
           "a0" -> blockfrostFraction(params.poolPledgeInfluence),
@@ -547,7 +544,7 @@ private[ledger] object ProtocolParamsJson {
           maxTxSize = longField("maxTxSize"),
           maxValueSize = longField("maxValueSize"),
           minFeeRefScriptCostPerByte =
-              wholePart("minFeeRefScriptCostPerByte", json("minFeeRefScriptCostPerByte")),
+              fraction("minFeeRefScriptCostPerByte", json("minFeeRefScriptCostPerByte")),
           minPoolCost = coinAt(json, "minPoolCost"),
           monetaryExpansion = unitInterval("monetaryExpansion", json("monetaryExpansion")),
           poolPledgeInfluence = fraction("poolPledgeInfluence", json("poolPledgeInfluence")),
@@ -698,7 +695,7 @@ private[ledger] object ProtocolParamsJson {
           maxTxExecutionUnits = ogmiosExUnits(json, "maxExecutionUnitsPerTransaction"),
           maxTxSize = bytesAt(json, "", "maxTransactionSize"),
           maxValueSize = bytesAt(json, "", "maxValueSize"),
-          minFeeRefScriptCostPerByte = wholePart(
+          minFeeRefScriptCostPerByte = fraction(
             "minFeeReferenceScripts.base",
             member(json("minFeeReferenceScripts"), "minFeeReferenceScripts", "base")
           ),
@@ -768,7 +765,7 @@ private[ledger] object ProtocolParamsJson {
           "maxTxExecutionUnits" -> exUnits(params.maxTxExecutionUnits),
           "maxTxSize" -> num(params.maxTxSize),
           "maxValueSize" -> num(params.maxValueSize),
-          "minFeeRefScriptCostPerByte" -> num(params.minFeeRefScriptCostPerByte),
+          "minFeeRefScriptCostPerByte" -> cliFraction(params.minFeeRefScriptCostPerByte),
           "minPoolCost" -> num(params.minPoolCost),
           "monetaryExpansion" -> cliFraction(params.monetaryExpansion),
           "poolPledgeInfluence" -> cliFraction(params.poolPledgeInfluence),

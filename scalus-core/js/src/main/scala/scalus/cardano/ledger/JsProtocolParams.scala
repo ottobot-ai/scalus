@@ -203,7 +203,7 @@ object JsProtocolParams {
       maxTxExecutionUnits = ExUnits.zero,
       maxTxSize = 0,
       maxValueSize = 0,
-      minFeeRefScriptCostPerByte = 0,
+      minFeeRefScriptCostPerByte = NonNegativeInterval.zero,
       minPoolCost = Coin.zero,
       monetaryExpansion = UnitInterval.zero,
       poolPledgeInfluence = NonNegativeInterval.zero,
