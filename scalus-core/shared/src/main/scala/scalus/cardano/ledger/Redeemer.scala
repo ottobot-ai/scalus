@@ -192,6 +192,7 @@ object Redeemers:
                   "Redeemers in the map form decode only from protocol version 9"
                 )
             val distinct = pv >= ProtocolVersion.dijkstraPV
+            given Decoder[Int] = Decoder(LedgerBounds.readWord32(_, "The index of a redeemer"))
             var map = immutable.VectorMap.empty[(RedeemerTag, Int), (Data, ExUnits)]
             LedgerMap.readEntries(r) {
                 val key = r.read[(RedeemerTag, Int)]()

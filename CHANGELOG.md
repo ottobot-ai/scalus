@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A redeemer with a negative index in the map form of the redeemers fails to decode, as in the ledger
+  and as in the array form.
 - The balance of a transaction counts the current `govActionDeposit` for each proposal, as the ledger
   does, and not the deposit that the proposal states, so a phase-2-invalid transaction with a wrong
   one got the wrong verdict.
