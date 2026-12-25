@@ -231,7 +231,7 @@ class DijkstraScriptsTest
       )
     )
     private val guarding = Redeemers.Map(
-      Map((RedeemerTag.Guarding, 3) -> (guardingData, ExUnits(5000, 5000)))
+      Map((RedeemerTag.Guarding, 3L) -> (guardingData, ExUnits(5000, 5000)))
     )
 
     test("Guarding is redeemer tag 6") {

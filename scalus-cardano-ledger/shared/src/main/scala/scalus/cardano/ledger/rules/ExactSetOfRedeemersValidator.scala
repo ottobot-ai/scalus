@@ -43,7 +43,7 @@ object ExactSetOfRedeemersValidator extends STS.Validator {
         transaction: Transaction,
         utxo: Utxos,
         neededPlutusScriptHashes: Set[ScriptHash]
-    ): Set[(RedeemerTag, Int)] = {
+    ): Set[(RedeemerTag, Long)] = {
         val spendRedeemers = AllNeededScriptHashes
             .allNeededInputsScriptIndexHashesAndOutputs(transaction, utxo)
             .getOrElse(Set.empty)
@@ -87,8 +87,8 @@ object ExactSetOfRedeemersValidator extends STS.Validator {
             .filter { case (_, scriptHash) => neededPlutusScriptHashes.contains(scriptHash) }
             .map { case (index, _) => (RedeemerTag.Guarding, index) }
 
-        (
-          spendRedeemers ++ mintRedeemers ++ certRedeemers ++ rewardRedeemers ++ votingRedeemers ++ proposingRedeemers ++ guardingRedeemers
-        ).toSet
+        val needed =
+            spendRedeemers ++ mintRedeemers ++ certRedeemers ++ rewardRedeemers ++ votingRedeemers ++ proposingRedeemers ++ guardingRedeemers
+        needed.map((tag, index) => (tag, index.toLong)).toSet
     }
 }

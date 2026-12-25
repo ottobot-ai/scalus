@@ -215,7 +215,7 @@ object JEvaluator {
     ): Seq[JRedeemerBudget] = surfacingErrors {
         try
             for r <- evaluator.evalPlutusScripts(tx, utxo)
-            yield new JRedeemerBudget(r.tag.toString, r.index, JExUnits(r.exUnits))
+            yield new JRedeemerBudget(r.tag.toString, r.position, JExUnits(r.exUnits))
         catch
             case e: PlutusScriptEvaluationException =>
                 throw js.JavaScriptException(JPlutusScriptEvaluationError.fromException(e))

@@ -757,7 +757,7 @@ object LedgerToPlutusTranslation {
       */
     def getScriptPurposeV1(tx: Transaction, redeemer: Redeemer): v1.ScriptPurpose = {
         val body = tx.body.value
-        val index = redeemer.index
+        val index = redeemer.position
 
         redeemer.tag match
             case RedeemerTag.Spend =>
@@ -770,7 +770,7 @@ object LedgerToPlutusTranslation {
                         input.index
                       )
                     )
-                else throw pointsToNothing("Input", index)
+                else throw pointsToNothing("Input", redeemer.index)
 
             case RedeemerTag.Mint =>
                 val policyIds =
@@ -778,12 +778,12 @@ object LedgerToPlutusTranslation {
                         .map(_.assets.keys.toArray)
                         .getOrElse(Array.empty[ByteString])
                 if policyIds.isDefinedAt(index) then v1.ScriptPurpose.Minting(policyIds(index))
-                else throw pointsToNothing("Policy ID", index)
+                else throw pointsToNothing("Policy ID", redeemer.index)
 
             case RedeemerTag.Cert =>
                 val certs = body.certificates.toSeq
                 if certs.isDefinedAt(index) then v1.ScriptPurpose.Certifying(getDCert(certs(index)))
-                else throw pointsToNothing("Certificate", index)
+                else throw pointsToNothing("Certificate", redeemer.index)
 
             case RedeemerTag.Reward =>
                 // Index source: `Map.elemAt` on `Map AccountAddress Coin`, i.e. LEDGER order,
@@ -793,7 +793,7 @@ object LedgerToPlutusTranslation {
                     v1.ScriptPurpose.Rewarding(
                       v1.StakingCredential.StakingHash(withdrawals(index)._1)
                     )
-                else throw pointsToNothing("Withdrawal", index)
+                else throw pointsToNothing("Withdrawal", redeemer.index)
 
             case _ =>
                 throw new IllegalStateException(
@@ -802,7 +802,7 @@ object LedgerToPlutusTranslation {
     }
 
     /** `RedeemerPointerPointsToNothing`: the redeemer of `index` names no `what` of the tx. */
-    private def pointsToNothing(what: String, index: Int): IllegalStateException =
+    private def pointsToNothing(what: String, index: Long): IllegalStateException =
         new IllegalStateException(s"RedeemerPointerPointsToNothing: $what not found: $index")
 
     def getScriptPurposeV2(tx: Transaction, redeemer: Redeemer): v1.ScriptPurpose = {
@@ -816,7 +816,7 @@ object LedgerToPlutusTranslation {
       */
     def getScriptPurposeV3(tx: Transaction, redeemer: Redeemer): v3.ScriptPurpose = {
         val body = tx.body.value
-        val index = redeemer.index
+        val index = redeemer.position
 
         redeemer.tag match
             case RedeemerTag.Spend =>
@@ -824,7 +824,7 @@ object LedgerToPlutusTranslation {
                 if inputs.isDefinedAt(index) then
                     val input = inputs(index)
                     v3.ScriptPurpose.Spending(getTxOutRefV3(input))
-                else throw pointsToNothing("Input", index)
+                else throw pointsToNothing("Input", redeemer.index)
 
             case RedeemerTag.Mint =>
                 val policyIds =
@@ -832,26 +832,26 @@ object LedgerToPlutusTranslation {
                         .map(_.assets.keys.toArray[ByteString])
                         .getOrElse(Array.empty[ByteString])
                 if policyIds.isDefinedAt(index) then v3.ScriptPurpose.Minting(policyIds(index))
-                else throw pointsToNothing("Policy ID", index)
+                else throw pointsToNothing("Policy ID", redeemer.index)
 
             case RedeemerTag.Cert =>
                 val certs = body.certificates.toSeq
                 if certs.isDefinedAt(index) then
                     v3.ScriptPurpose.Certifying(index, getTxCertV3(certs(index)))
-                else throw pointsToNothing("Certificate", index)
+                else throw pointsToNothing("Certificate", redeemer.index)
 
             case RedeemerTag.Reward =>
                 // Index source: `Map.elemAt` on `Map AccountAddress Coin` (Conway/TxBody.hs:672).
                 val withdrawals = ledgerOrderedWithdrawals(body.withdrawals)
                 if withdrawals.isDefinedAt(index) then
                     v3.ScriptPurpose.Rewarding(withdrawals(index)._1)
-                else throw pointsToNothing("Withdrawal", index)
+                else throw pointsToNothing("Withdrawal", redeemer.index)
 
             case RedeemerTag.Proposing =>
                 val proposals = body.proposalProcedures.toSeq
                 if proposals.isDefinedAt(index) then
                     v3.ScriptPurpose.Proposing(index, getProposalProcedureV3(proposals(index)))
-                else throw pointsToNothing("Proposal", index)
+                else throw pointsToNothing("Proposal", redeemer.index)
 
             case RedeemerTag.Voting =>
                 // Index source: the ledger resolves a Voting index with `fromIndex` into
@@ -862,7 +862,7 @@ object LedgerToPlutusTranslation {
                 val voting = body.votingProcedures.map(_.procedures.toSeq).getOrElse(Seq.empty)
                 if voting.isDefinedAt(index) then
                     v3.ScriptPurpose.Voting(getVoterV3(voting(index)._1))
-                else throw pointsToNothing("Voter", index)
+                else throw pointsToNothing("Voter", redeemer.index)
 
             case RedeemerTag.Guarding =>
                 // `transPlutusPurposeV3` has no guarding purpose (Conway/TxInfo.hs)

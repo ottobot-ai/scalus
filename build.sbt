@@ -535,6 +535,10 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
       // scalacOptions += "-Yretain-trees",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The index of a redeemer is a Long, for a Word32 (#566), a recorded break listed under
+        // Upgrading in CHANGELOG.md.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem]("scalus.cardano.ledger.Redeemer.*"),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem]("scalus.cardano.ledger.Redeemer.*"),
         // The minor version is a Long, for a Word32 (#566), a recorded break listed under Upgrading
         // in CHANGELOG.md.
         ProblemFilters.exclude[IncompatibleResultTypeProblem](

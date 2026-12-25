@@ -698,7 +698,7 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
     given arbRedeemer(using units: RedeemerUnits): Arbitrary[Redeemer] = Arbitrary {
         for
             tag <- arbitrary[RedeemerTag]
-            index <- Gen.choose(0, Int.MaxValue)
+            index <- Gen.choose(0L, 0xffffffffL)
             data <- arbitrary[Data]
             exUnits <- units.gen
         yield Redeemer(tag, index, data, exUnits)
@@ -706,9 +706,9 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
 
     /** Redeemers in the map form, the only form that decodes from protocol version 12 */
     def genRedeemersMap(using units: RedeemerUnits): Gen[Redeemers] = {
-        given Arbitrary[Int] = Arbitrary(Gen.choose(0, Int.MaxValue))
+        given Arbitrary[Long] = Arbitrary(Gen.choose(0L, 0xffffffffL))
         given Arbitrary[ExUnits] = Arbitrary(units.gen)
-        genMapOfSizeFromArbitrary[(RedeemerTag, Int), (Data, ExUnits)](1, 3)
+        genMapOfSizeFromArbitrary[(RedeemerTag, Long), (Data, ExUnits)](1, 3)
             .map(Redeemers.Map.apply)
     }
 

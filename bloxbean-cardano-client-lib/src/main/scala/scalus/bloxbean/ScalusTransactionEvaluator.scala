@@ -209,7 +209,7 @@ class ScalusTransactionEvaluator(
     private def toEvaluationResult(redeemer: ledger.Redeemer): EvaluationResult = {
         EvaluationResult.builder
             .redeemerTag(toBloxbeanRedeemerTag(redeemer.tag))
-            .index(redeemer.index)
+            .index(redeemer.position)
             .exUnits(
               ExUnits.builder
                   .mem(BigInteger.valueOf(redeemer.exUnits.memory))

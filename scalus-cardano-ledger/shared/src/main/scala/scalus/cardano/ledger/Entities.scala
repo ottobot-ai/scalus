@@ -562,8 +562,8 @@ object TransactionException {
     // It's Alonzo.ExtraRedeemers and Alonzo.MissingRedeemers in cardano-ledger
     final case class ExactSetOfRedeemersException(
         transactionId: TransactionHash,
-        extraRedeemers: Set[(RedeemerTag, Int)],
-        missingRedeemers: Set[(RedeemerTag, Int)]
+        extraRedeemers: Set[(RedeemerTag, Long)],
+        missingRedeemers: Set[(RedeemerTag, Long)]
     ) extends TransactionException(
           s"Exact set of redeemers validation failed for transactionId $transactionId, extra redeemers: $extraRedeemers, missing redeemers: $missingRedeemers"
         )

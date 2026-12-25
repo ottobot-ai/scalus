@@ -75,7 +75,7 @@ object RedeemerManagement {
       */
     def detachRedeemer(tx: Transaction, redeemer: Redeemer): Option[DetachedRedeemer] = {
         val body = tx.body.value
-        val index = redeemer.index
+        val index = redeemer.position
         val purposeOpt = redeemer.tag match
             case RedeemerTag.Spend =>
                 body.inputs.toSeq.lift(index).map(RedeemerPurpose.ForSpend.apply)

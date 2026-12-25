@@ -20,6 +20,9 @@
   `maxBlockBodySize`, `maxTxSize`, `maxEpoch`, `maxValueSize`, `committeeTermLimit`,
   `governanceActionValidityPeriod` and `drepInactivityPeriod`. Recompile code that uses them: compiled
   code can fail with a `ClassCastException`.
+- `Redeemer.index` is a `Long`, where it was an `Int` (#566), and so is the index in the keys of
+  `Redeemers.Map` and `Redeemers.toMap` and in `ExactSetOfRedeemersException`. Recompile code that uses
+  them: compiled code can fail with a `ClassCastException`.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -311,6 +314,8 @@
 
 ### Fixed
 
+- A redeemer with an index from 2^31 to 2^32 - 1 decodes, as in the ledger, and fails as an extra
+  redeemer; it failed to decode.
 - A protocol-parameter update decodes with a value up to 2^32 - 1 for a size, a count of epochs or a
   lifetime, as in the ledger; from 2^31 it failed.
 - A protocol version in a hard fork proposal or a block header decodes with a minor version up to

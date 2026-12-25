@@ -62,8 +62,8 @@ case class Redeemer(
     /** The purpose of the redeemer */
     tag: RedeemerTag,
 
-    /** The index within the purpose group */
-    index: Int,
+    /** The index within the purpose group, `AsIx Word32` in the ledger (Conway/Scripts.hs) */
+    index: Long,
 
     /** The data passed to the script */
     data: Data,
@@ -71,7 +71,15 @@ case class Redeemer(
     /** The execution units allocated to the script */
     exUnits: ExUnits
 ) derives Codec:
-    require(index >= 0, s"Redeemer index must be non-negative, got $index")
+    require(
+      index >= 0 && index <= 0xffffffffL,
+      s"Redeemer index must be from 0 to 2^32 - 1, got $index"
+    )
+
+    /** The index as a position in a collection. An index past `Int.MaxValue`, which no collection
+      * holds, gives `Int.MaxValue`.
+      */
+    private[scalus] def position: Int = index.min(Int.MaxValue).toInt
 
 object Redeemer {
     import Doc.*
@@ -111,7 +119,7 @@ sealed trait Redeemers:
                 Redeemer(tag, index, data, exUnits)
             }.toIndexedSeq
 
-    def toMap: immutable.Map[(RedeemerTag, Int), (Data, ExUnits)] = this match
+    def toMap: immutable.Map[(RedeemerTag, Long), (Data, ExUnits)] = this match
         case Redeemers.Array(redeemers) =>
             immutable.TreeMap.from(
               redeemers.iterator.map(r => ((r.tag, r.index), (r.data, r.exUnits)))
@@ -136,7 +144,7 @@ object Redeemers:
 
     /** Map-based representation (new format) Maps (tag, index) pairs to (data, exUnits) pairs
       */
-    final case class Map(redeemers: immutable.Map[(RedeemerTag, Int), (Data, ExUnits)])
+    final case class Map(redeemers: immutable.Map[(RedeemerTag, Long), (Data, ExUnits)])
         extends Redeemers:
         require(redeemers.nonEmpty, "Must have at least one redeemer")
 
@@ -165,7 +173,7 @@ object Redeemers:
                     // Write key as [tag, index]
                     w.writeArrayHeader(2)
                     w.write(tag)
-                    w.writeInt(index)
+                    w.writeLong(index)
 
                     // Write value as [data, exUnits]
                     w.writeArrayHeader(2)
@@ -194,15 +202,10 @@ object Redeemers:
                 )
             val distinct = pv >= ProtocolVersion.dijkstraPV
             given Decoder[ExUnits] = LedgerDecoders.at(pv).exUnits
-            given Decoder[Int] = Decoder { r =>
-                val index = LedgerBounds.readWord32(r, "The index of a redeemer")
-                if !index.isValidInt then
-                    r.validationFailure(s"The index of a redeemer must fit in an Int, got $index")
-                index.toInt
-            }
-            var map = immutable.VectorMap.empty[(RedeemerTag, Int), (Data, ExUnits)]
+            given Decoder[Long] = Decoder(LedgerBounds.readWord32(_, "The index of a redeemer"))
+            var map = immutable.VectorMap.empty[(RedeemerTag, Long), (Data, ExUnits)]
             LedgerMap.readEntries(r, afterPeek = true) {
-                val key = r.read[(RedeemerTag, Int)]()
+                val key = r.read[(RedeemerTag, Long)]()
                 if distinct && map.contains(key) then r.validationFailure(s"Repeated redeemer $key")
                 // a tuple in the ledger, `decodeListLenOf 2`: definite at every version
                 LedgerRecord.requireDefinite(r)

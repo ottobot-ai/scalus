@@ -105,7 +105,7 @@ object JPlutusScriptEvaluationError {
         e: PlutusScriptEvaluationException
     ): JPlutusScriptEvaluationError = {
         val redeemer = e.redeemer
-            .map(r => new JRedeemerBudget(r.tag.toString, r.index, JExUnits(e.spentBudget)))
+            .map(r => new JRedeemerBudget(r.tag.toString, r.position, JExUnits(e.spentBudget)))
             .orUndefined
         new JPlutusScriptEvaluationError(
           e.getMessage,

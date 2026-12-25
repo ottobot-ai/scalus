@@ -265,7 +265,7 @@ object PlutusScriptEvaluator {
                         if tag == RedeemerTag.Spend && datum.isEmpty && strict =>
                         missing(s"Missing required datum for plutus script: $script")
                     case _ => Some(())
-                (data, exUnits) <- redeemers.get((tag, index)) match
+                (data, exUnits) <- redeemers.get((tag, index.toLong)) match
                     case None =>
                         missing(s"Redeemer not found for tag $tag and index $index")
                     case found => found
@@ -353,7 +353,7 @@ object PlutusScriptEvaluator {
                     scripts.get(hash) match
                         // Plutus V4 is not collected: its evaluation is not implemented
                         case Some(script: PlutusScript) if script.language != PlutusV4 =>
-                            redeemers.get((tag, index)) match
+                            redeemers.get((tag, index.toLong)) match
                                 case None => CollectError.NoRedeemer(tag, index) :: errors
                                 case Some((data, exUnits)) if errors.isEmpty =>
                                     apply(script, Redeemer(tag, index, data, exUnits), out).toList
@@ -662,7 +662,7 @@ object PlutusScriptEvaluator {
               scriptHash.toHex,
               language.toString,
               redeemer.tag.toString,
-              redeemer.index,
+              redeemer.position,
               log.info(_),
               Some(uplcTerm)
             )
