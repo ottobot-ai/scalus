@@ -192,7 +192,7 @@ object Metadatum:
             readItem(r) match
                 case metadatum: Metadatum => metadatum
                 case open: NestedCbor.Open[Metadatum @unchecked] =>
-                    NestedCbor.readNested(open, r)(_ => readItem(r))
+                    NestedCbor.readNested(open, r)(readItem(r))
         }
 
         private def checkSize(r: Reader, what: String, size: scala.Int)(using

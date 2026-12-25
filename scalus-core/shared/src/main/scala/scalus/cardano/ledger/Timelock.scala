@@ -3,12 +3,13 @@ package scalus.cardano.ledger
 import io.bullet.borer.*
 import org.typelevel.paiges.Doc
 import scalus.json.Json
-import scalus.serialization.cbor.NestedCbor
+import scalus.serialization.cbor.{Cbor as ScalusCbor, NestedCbor}
 import scalus.uplc.builtin.{platform, ByteString}
 import scalus.utils.Pretty.{ctr, inParens, lit}
 import scalus.utils.{Pretty, Style}
 
 import scala.annotation.tailrec
+import scala.util.hashing.MurmurHash3
 
 /** The slot of a chain, which stays far below 2^63. A slot that a transaction states, in its
   * validity interval or in a native script, can be any `Word64`, and is a [[Word64]].
@@ -56,25 +57,78 @@ enum Timelock:
 
     @transient lazy val scriptHash: ScriptHash = Hash(
       platform.blake2b_224(
-        ByteString.unsafeFromArray(0 +: Cbor.encode(this).toByteArray)
+        ByteString.unsafeFromArray(0 +: ScalusCbor.encode(this))
       )
     )
 
+    /** The scripts that this one holds */
+    private def held: IndexedSeq[Timelock] = this match
+        case AllOf(scripts)  => scripts
+        case AnyOf(scripts)  => scripts
+        case MOf(_, scripts) => scripts
+        case _               => IndexedSeq.empty
+
+    /** Whether the two scripts are equal but for the scripts they hold, and hold as many */
+    private def sameHead(other: Timelock): Boolean = (this, other) match
+        case (AllOf(ones), AllOf(others))               => ones.size == others.size
+        case (AnyOf(ones), AnyOf(others))               => ones.size == others.size
+        case (MOf(m, ones), MOf(n, others))             => m == n && ones.size == others.size
+        case (Signature(one), Signature(another))       => one == another
+        case (TimeStart(one), TimeStart(another))       => one == another
+        case (TimeExpire(one), TimeExpire(another))     => one == another
+        case (RequireGuard(one), RequireGuard(another)) => one == another
+        case _                                          => false
+
+    // Scripts nest as deep as a transaction allows, so equality, the hash code and the text visit
+    // what a script holds with `Timelock.inOrder` and `Timelock.print` rather than by recursion, as
+    // those of a case class would.
+
+    final override def equals(other: Any): Boolean = other match
+        case that: Timelock =>
+            // while the scripts so far have the same heads, both sides are at the same place
+            (this eq that) ||
+            Timelock.inOrder(this).zip(Timelock.inOrder(that)).forall(_.sameHead(_))
+        case _ => false
+
+    final override def hashCode: Int = {
+        val hash = Timelock.inOrder(this).foldLeft(Timelock.hashSeed) { (hash, script) =>
+            val head = script match
+                case Signature(keyHash)       => keyHash.hashCode
+                case MOf(m, scripts)          => 31 * m.hashCode + scripts.size
+                case TimeStart(slot)          => slot.hashCode
+                case TimeExpire(slot)         => slot.hashCode
+                case RequireGuard(credential) => credential.hashCode
+                case AllOf(scripts)           => scripts.size
+                case AnyOf(scripts)           => scripts.size
+            MurmurHash3.mix(MurmurHash3.mix(hash, script.ordinal), head)
+        }
+        MurmurHash3.finalizeHash(hash, 0)
+    }
+
+    /** The text of a case class */
+    final override def toString: String = {
+        def text(seq: IndexedSeq[Timelock]) = seq.empty.toString.stripSuffix(")")
+        Timelock.print(this, ", ") {
+            case AllOf(scripts)           => (s"AllOf(${text(scripts)}", "))")
+            case AnyOf(scripts)           => (s"AnyOf(${text(scripts)}", "))")
+            case MOf(m, scripts)          => (s"MOf($m,${text(scripts)}", "))")
+            case Signature(keyHash)       => (s"Signature($keyHash)", "")
+            case TimeStart(slot)          => (s"TimeStart($slot)", "")
+            case TimeExpire(slot)         => (s"TimeExpire($slot)", "")
+            case RequireGuard(credential) => (s"RequireGuard($credential)", "")
+        }
+    }
+
     // String representation of Timelock
-    lazy val show: String = this match
-        case Timelock.TimeStart(i)  => s"(Start >= $i)"
-        case Timelock.TimeExpire(i) => s"(Expire < $i)"
-        case Timelock.AllOf(xs) =>
-            val inner = xs.map(_.show).mkString(" ")
-            s"(AllOf $inner)"
-        case Timelock.AnyOf(xs) =>
-            val inner = xs.map(_.show).mkString(" ")
-            s"(AnyOf $inner)"
-        case Timelock.MOf(m, xs) =>
-            val inner = xs.map(_.show).mkString(" ")
-            s"(MOf $m $inner)"
-        case Timelock.Signature(hash)          => s"(Signature $hash)"
-        case Timelock.RequireGuard(credential) => s"(Guard $credential)"
+    lazy val show: String = Timelock.print(this, " ") {
+        case Timelock.TimeStart(i)             => (s"(Start >= $i)", "")
+        case Timelock.TimeExpire(i)            => (s"(Expire < $i)", "")
+        case Timelock.AllOf(_)                 => ("(AllOf ", ")")
+        case Timelock.AnyOf(_)                 => ("(AnyOf ", ")")
+        case Timelock.MOf(m, _)                => (s"(MOf $m ", ")")
+        case Timelock.Signature(hash)          => (s"(Signature $hash)", "")
+        case Timelock.RequireGuard(credential) => (s"(Guard $credential)", "")
+    }
 
     /** Evaluates a Timelock script against a set of validator keys and a validity interval, as in a
       * transaction without guards: a [[Timelock.RequireGuard]] does not hold.
@@ -109,44 +163,96 @@ enum Timelock:
         interval: ValidityInterval,
         guards: Set[Credential]
     ): Boolean = {
-        this match
-            case Timelock.Signature(keyHash) =>
-                validatorKeys.contains(keyHash)
-
-            case Timelock.AllOf(scripts) =>
-                scripts.forall(s => s.evaluate(validatorKeys, interval, guards))
-
-            case Timelock.AnyOf(scripts) =>
-                scripts.exists(s => s.evaluate(validatorKeys, interval, guards))
-
-            case Timelock.MOf(m, scripts) =>
-                // Using a recursive approach to validate M of N scripts
-                @tailrec
-                def isValidMOf(n: Long, remaining: Seq[Timelock]): Boolean =
-                    if n <= 0 then true
-                    else
-                        remaining match
-                            case Seq() => false
-                            case Seq(script, tail*) =>
-                                if script.evaluate(validatorKeys, interval, guards) then
-                                    isValidMOf(n - 1, tail)
-                                else isValidMOf(n, tail)
-
-                isValidMOf(m, scripts)
-
+        // As in the ledger, evaluation stops as soon as the result is known. The scripts that are
+        // open are on the heap, however deep they nest.
+        def check(script: Timelock): Boolean | Timelock.Counting = script match
+            case Timelock.Signature(keyHash) => validatorKeys.contains(keyHash)
+            case Timelock.AllOf(scripts)     => Timelock.Counting(scripts, scripts.size)
+            case Timelock.AnyOf(scripts)     => Timelock.Counting(scripts, 1)
+            // `m` may be negative, and then the script holds
+            case Timelock.MOf(m, scripts) => Timelock.Counting(scripts, m)
             case Timelock.TimeStart(lockStart) =>
                 Timelock.lteNegInfty(lockStart, interval.invalidBefore)
-
             case Timelock.TimeExpire(lockExpire) =>
                 Timelock.ltePosInfty(interval.invalidHereafter, lockExpire)
-
             case Timelock.RequireGuard(credential) => guards.contains(credential)
+
+        @tailrec
+        def loop(innermost: Timelock.Counting, outer: List[Timelock.Counting]): Boolean =
+            if innermost.isDone then
+                outer match
+                    case Nil => innermost.isValid
+                    case next :: rest =>
+                        next.add(innermost.isValid)
+                        loop(next, rest)
+            else
+                check(innermost.next()) match
+                    case valid: Boolean =>
+                        innermost.add(valid)
+                        loop(innermost, outer)
+                    case open: Timelock.Counting => loop(open, innermost :: outer)
+
+        check(this) match
+            case valid: Boolean          => valid
+            case open: Timelock.Counting => loop(open, Nil)
     }
 
-    def toCbor: Array[Byte] = Cbor.encode(this).toByteArray
+    def toCbor: Array[Byte] = ScalusCbor.encode(this)
 
 // Companion object with factory methods
 object Timelock:
+
+    /** A script that holds others, while it is evaluated. It asks for `needed` of `scripts` to
+      * hold: `AllOf` for all, `AnyOf` for one.
+      */
+    private final class Counting(scripts: IndexedSeq[Timelock], private var needed: Long) {
+        private var index = 0
+        def isValid: Boolean = needed <= 0
+        def isDone: Boolean = isValid || needed > scripts.size - index
+        def next(): Timelock = { index += 1; scripts(index - 1) }
+        def add(valid: Boolean): Unit = if valid then needed -= 1
+    }
+
+    /** `outermost` and all the scripts it holds, each before those that it holds. The scripts that
+      * are still to visit are on the heap.
+      */
+    private def inOrder(outermost: Timelock): Iterator[Timelock] = new Iterator[Timelock] {
+        private var remaining = outermost :: Nil
+        def hasNext: Boolean = remaining.nonEmpty
+        def next(): Timelock = remaining match
+            case script :: rest =>
+                remaining = script.held.foldRight(rest)(_ :: _)
+                script
+            case Nil => Iterator.empty.next()
+    }
+
+    /** The text of `outermost`: `around` gives what is before and after the scripts that a script
+      * holds, and `separator` is between them.
+      */
+    private def print(outermost: Timelock, separator: String)(
+        around: Timelock => (String, String)
+    ): String = {
+        val text = new StringBuilder
+        // what is still to print, the next part first
+        var parts: List[Timelock | String] = outermost :: Nil
+        while parts.nonEmpty do
+            val part = parts.head
+            parts = parts.tail
+            part match
+                case string: String => text ++= string
+                case script: Timelock =>
+                    val (before, after) = around(script)
+                    text ++= before
+                    val rest = if after.isEmpty then parts else after :: parts
+                    parts = script.held.indices.foldRight(rest) { (i, rest) =>
+                        val held = script.held(i) :: rest
+                        if i == 0 then held else separator :: held
+                    }
+        text.result()
+    }
+
+    private val hashSeed: Int = "Timelock".hashCode
+
     /** Timelock encoder, based on the Haskell code, which uses sum types with tags.
       *
       * It does not recurse over the scripts of `AllOf`, `AnyOf` and `MOf`: it keeps the lists of
@@ -213,9 +319,7 @@ object Timelock:
       *
       * The decoder does not recurse over the scripts of `AllOf`, `AnyOf` and `MOf`: it keeps those
       * it has opened on the heap (`NestedCbor`), so how deep it reads does not depend on the stack
-      * of the thread that reads. It reads at most
-      * [[scalus.serialization.cbor.Cbor.maxMetadataAndScriptNestingLevels]] levels of arrays: a
-      * deeper script fails to decode.
+      * of the thread that reads. As in the ledger, only the size of the input bounds the nesting.
       *
       * [[Timelock.RequireGuard]], tag 6, decodes only from protocol version 12, as the Dijkstra
       * native script; below 12 tag 6 fails, as in the `Timelock` of Allegra to Conway.
@@ -229,11 +333,9 @@ object Timelock:
     def given_Decoder_Timelock: Decoder[Timelock] = decoder(using ProtocolVersion.conwayPV)
 
     private def readTimelock(r: Reader)(using ProtocolVersion): Timelock = {
-        readScript(r, depth = 0) match
+        readScript(r) match
             case script: Timelock  => script
-            case open: OpenScripts =>
-                // each open script is two arrays deep: its own and its list's
-                NestedCbor.readNested(open, r)(opened => readScript(r, depth = 2 * opened))
+            case open: OpenScripts => NestedCbor.readNested(open, r)(readScript(r))
     }
 
     /** A script of scripts, `AllOf`, `AnyOf` or `MOf`, whose list of scripts is being read: the
@@ -259,14 +361,13 @@ object Timelock:
         def close(r: Reader): Timelock = closed(r, size, make(scripts.result()))
     }
 
-    /** Reads a script held in `depth` arrays that holds no other, or opens one that does. */
-    private def readScript(r: Reader, depth: Int)(using
+    /** Reads a script that holds no other, or opens one that does. */
+    private def readScript(r: Reader)(using
         pv: ProtocolVersion
     ): Timelock | OpenScripts = {
-        NestedCbor.checkDepth(r, depth, "a native script")
         val size = if r.tryReadArrayStart() then -1L else r.readArrayHeader()
         def holding(make: IndexedSeq[Timelock] => Timelock): OpenScripts =
-            openScripts(r, depth + 1, size, make)
+            openScripts(r, size, make)
 
         r.readInt() match {
             case 0 => // Signature
@@ -297,17 +398,14 @@ object Timelock:
         }
     }
 
-    /** Opens the list of scripts, held in `depth` arrays, of a script whose array has `size`
-      * fields, or -1 if indefinite. The list is read as borer reads an `IndexedSeq`, definite or
-      * indefinite.
+    /** Opens the list of scripts of a script whose array has `size` fields, or -1 if indefinite.
+      * The list is read as borer reads an `IndexedSeq`, definite or indefinite.
       */
     private def openScripts(
         r: Reader,
-        depth: Int,
         size: Long,
         make: IndexedSeq[Timelock] => Timelock
     ): OpenScripts = {
-        NestedCbor.checkDepth(r, depth, "a native script")
         if r.hasArrayHeader then
             OpenScripts(size, make, NestedCbor.definite(r, r.readArrayHeader(), "Iterable"))
         else if r.tryReadArrayStart() then OpenScripts(size, make, -1)
@@ -336,7 +434,7 @@ object Timelock:
       *   The Timelock script
       */
     def fromCbor(cbor: Array[Byte], protocolVersion: ProtocolVersion): Timelock =
-        scalus.serialization.cbor.Cbor.decode(cbor)(using decoder(using protocolVersion))
+        ScalusCbor.decode(cbor)(using decoder(using protocolVersion))
 
     /** Reads a Timelock script from a CBOR encoded byte array, as at protocol version 9. */
     @deprecated("use fromCbor(cbor, protocolVersion)", "1.5.0")
@@ -508,20 +606,36 @@ object Timelock:
 
     /** Pretty prints Timelock scripts in a readable format */
     given Pretty[Timelock] with
-        def pretty(a: Timelock, style: Style): Doc = a match
+        // paiges recurses over the documents it makes, so a script that nests deeper than any for a
+        // reader to see is on one line
+        def pretty(a: Timelock, style: Style): Doc =
+            if isShallow(a) then nested(a, style)
+            else
+                text(print(a, ", ") {
+                    case Timelock.AllOf(_)  => ("AllOf(", ")")
+                    case Timelock.AnyOf(_)  => ("AnyOf(", ")")
+                    case Timelock.MOf(m, _) => (s"MOf($m, ", ")")
+                    case other => (nested(other, Style.Normal).render(Int.MaxValue), "")
+                })
+
+        /** Whether the script nests at most 32 levels */
+        private def isShallow(script: Timelock): Boolean =
+            Iterator.iterate(IndexedSeq(script))(_.flatMap(_.held)).drop(32).next().isEmpty
+
+        private def nested(a: Timelock, style: Style): Doc = a match
             case Timelock.TimeStart(slot) =>
                 ctr("TimeStart", style) + inParens(lit(str(slot), style))
             case Timelock.TimeExpire(slot) =>
                 ctr("TimeExpire", style) + inParens(lit(str(slot), style))
-            case Timelock.AllOf(xs) =>
-                val inner = fill(comma + space, xs.map(pretty(_, style)).toList)
-                (ctr("AllOf", style) + inParens(inner)).grouped
-            case Timelock.AnyOf(xs) =>
-                val inner = fill(comma + space, xs.map(pretty(_, style)).toList)
-                (ctr("AnyOf", style) + inParens(inner)).grouped
-            case Timelock.MOf(m, xs) =>
-                val scriptsDoc = fill(comma + space, xs.map(pretty(_, style)).toList)
-                val inner = lit(str(m), style) + comma + space + scriptsDoc
+            case Timelock.AllOf(scripts) =>
+                val docs = scripts.map(s => nested(s, style)).toList
+                (ctr("AllOf", style) + inParens(fill(comma + space, docs))).grouped
+            case Timelock.AnyOf(scripts) =>
+                val docs = scripts.map(s => nested(s, style)).toList
+                (ctr("AnyOf", style) + inParens(fill(comma + space, docs))).grouped
+            case Timelock.MOf(m, scripts) =>
+                val docs = scripts.map(s => nested(s, style)).toList
+                val inner = lit(str(m), style) + comma + space + fill(comma + space, docs)
                 (ctr("MOf", style) + inParens(inner)).grouped
             case Timelock.Signature(hash) =>
                 ctr("Signature", style) + inParens(Pretty[AddrKeyHash].pretty(hash, style))

@@ -336,6 +336,10 @@
 - Input that a type refuses while it decodes, such as a hash of the wrong size, fails with borer's
   `ValidationFailure`. It was a `General` error around an `IllegalArgumentException`, as for a defect of
   the decoder. The message is the same.
+- A native script may nest as deep as a transaction or a reference script holds, as in the ledger. A
+  script of more than 500 levels failed to decode with borer's `Overflow`, or to encode or hash.
+  Reading, writing, `evaluate`, `scriptHash`, equality and printing do not depend on the stack of the
+  thread.
 - A fraction whose reduced terms are from 2^63 to 2^64 - 1 decodes, as in the ledger: a pool margin, the
   threshold of a committee and the parameters that are fractions. One in JSON parameters reads too.
 - The fee of reference scripts counts a `minFeeRefScriptCostPerByte` with a fraction in full, as the

@@ -8,9 +8,8 @@ import scalus.utils.Hex.hexToBytes
 import scalus.utils.Utils
 
 /** Transactions are read without borer's limit of 1000 nesting levels, which a datum may exceed
-  * (#423), and metadata too. The decoder of native scripts keeps that limit itself: a deeper script
-  * fails to decode with borer's `Overflow`. How deep they read and write does not depend on the
-  * stack (NestingStackTest and MetadatumNestingTest, on the JVM).
+  * (#423), and metadata and native scripts too. How deep they read and write does not depend on the
+  * stack (NestingStackTest, MetadatumNestingTest and TimelockNestingTest, on the JVM).
   */
 class RecursiveNestingTest extends AnyFunSuite {
 
@@ -18,10 +17,8 @@ class RecursiveNestingTest extends AnyFunSuite {
     private given ProtocolVersion = ProtocolVersion.conwayPV
     import RecursiveNestingTest.*
 
-    private val limit = Cbor.maxMetadataAndScriptNestingLevels
-
-    test("metadata nested deeper than the limit of native scripts decodes") {
-        for levels <- Seq(limit, limit + 1, 16_000) do
+    test("metadata nested deeper than borer's limit decodes") {
+        for levels <- Seq(1000, 1001, 16_000) do
             for hex <- Seq(nestedLists(levels), nestedMaps(levels)) do
                 assert(reencoded(Cbor.decode[Metadatum](hex.hexToBytes)) == hex)
     }
@@ -67,20 +64,14 @@ class RecursiveNestingTest extends AnyFunSuite {
         assert(Utils.bytesToHex(decoded.toCbor) == deep)
     }
 
-    test("a native script nested as deep as the limit decodes") {
-        // 2 * 499 + 1 = 999 levels; one more AllOf makes 1001
-        val levels = (limit - 1) / 2
-        val hex = nestedAllOf(levels)
-        assert(reencoded(Cbor.decode[Timelock](hex.hexToBytes)) == hex)
-    }
-
-    test("a native script nested deeper than the limit fails to decode") {
-        val levels = (limit - 1) / 2 + 1
-        val error = intercept[Borer.Error.Overflow[?]] {
-            Cbor.decode[Timelock](nestedAllOf(levels).hexToBytes)
-        }
-        assert(error.getMessage.contains(s"Exceeded $limit nesting levels of a native script"))
-        intercept[Borer.Error.Overflow[?]](Cbor.decode[Timelock](nestedAllOf(20000).hexToBytes))
+    test("a native script decodes and encodes however deep it nests") {
+        for levels <- Seq(499, 500, 501, 5_000, 20_000) do
+            val hex = nestedAllOf(levels)
+            assert(reencoded(Cbor.decode[Timelock](hex.hexToBytes)) == hex)
+            val version = ProtocolVersion.vanRossemPV
+            assert(Utils.bytesToHex(Timelock.fromCbor(hex.hexToBytes, version).toCbor) == hex)
+            val script = Script.fromCbor(s"8200$hex".hexToBytes, version)
+            assert(reencoded(script) == s"8200$hex")
     }
 }
 

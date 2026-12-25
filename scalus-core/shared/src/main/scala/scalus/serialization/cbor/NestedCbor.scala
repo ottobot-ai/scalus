@@ -51,11 +51,10 @@ private[scalus] object NestedCbor {
     }
 
     /** Reads the items of `outermost` and all they hold, and returns its value. `next` reads the
-      * next item, held in as many arrays and maps as its argument says are open: a value that holds
-      * no other, or one more array or map, opened. What is open is kept on the heap, innermost
-      * last.
+      * next item: a value that holds no other, or one more array or map, opened. What is open is
+      * kept on the heap, innermost last.
       */
-    def readNested[A](outermost: Open[A], r: Reader)(next: Int => A | Open[A]): A = {
+    def readNested[A](outermost: Open[A], r: Reader)(next: => A | Open[A]): A = {
         val open = ArrayBuffer[Open[A]](outermost)
         var result: Option[A] = None
         while result.isEmpty do
@@ -65,7 +64,7 @@ private[scalus] object NestedCbor {
                 val value = innermost.close(r)
                 if open.isEmpty then result = Some(value) else open.last.add(value)
             else
-                next(open.size) match
+                next match
                     case nested: Open[A @unchecked] => open += nested
                     case item                       => innermost.add(item.asInstanceOf[A])
         result.get
@@ -84,13 +83,5 @@ private[scalus] object NestedCbor {
     def definite(r: Reader, size: Long, what: String): Int = {
         if size <= Int.MaxValue then size.toInt
         else r.overflow(s"Cannot deserialize $what with size $size (> Int.MaxValue)")
-    }
-
-    /** Fails where an array or a map held in `depth` arrays and maps would be deeper than
-      * [[Cbor.maxMetadataAndScriptNestingLevels]]: `of` says what is read, as `a native script`.
-      */
-    def checkDepth(r: Reader, depth: Int, of: String): Unit = {
-        if depth >= Cbor.maxMetadataAndScriptNestingLevels then
-            r.overflow(s"Exceeded ${Cbor.maxMetadataAndScriptNestingLevels} nesting levels of $of")
     }
 }

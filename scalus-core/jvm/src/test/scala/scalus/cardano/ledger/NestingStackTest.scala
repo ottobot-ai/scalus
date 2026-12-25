@@ -1,16 +1,15 @@
 package scalus.cardano.ledger
 
-import io.bullet.borer.Borer
 import org.scalatest.funsuite.AnyFunSuite
 import scalus.cardano.ledger.RecursiveNestingTest.*
 import scalus.serialization.cbor.Cbor
 import scalus.uplc.test.SmallStack
 import scalus.utils.Hex.hexToBytes
 
-/** The decoders of metadata and of native scripts read as deep as the limit of native scripts on a
-  * thread with a small stack; their encoders write as deep. How deep a value nests does not depend
-  * on the stack of the thread that reads or writes it. RecursiveNestingTest has the limit, and
-  * MetadatumNestingTest reads deeper metadata.
+/** The decoders of metadata and of native scripts read 1000 levels, borer's own limit, on a thread
+  * with a small stack; their encoders write as deep. How deep a value nests does not depend on the
+  * stack of the thread that reads or writes it. MetadatumNestingTest and TimelockNestingTest have
+  * deeper values.
   *
   * The decoders that recursed once per level of nesting needed about the JVM's default stack of a
   * thread, 1 MiB on a 64-bit platform, to read as deep as the limit: in a suite run in parallel
@@ -27,7 +26,8 @@ class NestingStackTest extends AnyFunSuite {
     // the scripts and outputs here are those of protocol version 9
     private given ProtocolVersion = ProtocolVersion.conwayPV
 
-    private val limit = Cbor.maxMetadataAndScriptNestingLevels
+    /** borer's own limit, which the decoders once had */
+    private val limit = 1000
 
     /** How deep a recursion that does nothing else goes before it overflows the stack. */
     private def deepestRecursion(): Int = {
@@ -134,15 +134,5 @@ class NestingStackTest extends AnyFunSuite {
         val script = SmallStack.run(Cbor.decode[Timelock](hex.hexToBytes))
         assert(levels(script) == deepest)
         assert(SmallStack.run(reencoded(script)) == hex)
-    }
-
-    test("a native script deeper than the limit fails with Overflow on a small stack") {
-        requireSmallStack()
-        val error = SmallStack.run(
-          intercept[Borer.Error.Overflow[?]](
-            Cbor.decode[Timelock](nestedAllOf((limit - 1) / 2 + 1).hexToBytes)
-          )
-        )
-        assert(error.getMessage.contains(s"Exceeded $limit nesting levels of a native script"))
     }
 }

@@ -49,17 +49,6 @@ object Cbor {
     private[scalus] val decodingConfig: Cborer.DecodingConfig =
         Cborer.DecodingConfig(maxNestingLevels = Int.MaxValue)
 
-    /** The nesting levels of arrays that the decoder of native scripts reads. Metadata had the
-      * limit too, hence the name, and has none now.
-      *
-      * It is borer's default limit, which bounded every decoder before [[decodingConfig]] lifted
-      * it, and native scripts keep it: a script nested deeper fails to decode. The ledger has no
-      * such limit. The decoder and the encoder no longer recurse over the nesting ([[NestedCbor]]),
-      * but what is done with a script afterwards still may: its equality, its hash, its `toString`
-      * and its evaluation recurse over it as case classes do. The limit bounds them too.
-      */
-    private[scalus] val maxMetadataAndScriptNestingLevels: Int = 1000
-
     /** Decodes CBOR data back to a Scala object of the specified type, with [[decodingConfig]].
       *
       * @param data
