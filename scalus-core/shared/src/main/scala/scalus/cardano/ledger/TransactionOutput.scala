@@ -293,7 +293,7 @@ object TransactionOutput:
         if size != -1 && (size < 2 || size > 3) then
             r.validationFailure(s"Expected 2 or 3 elements for ShelleyTransactionOutput, got $size")
 
-        val address = Address.read(r)
+        val address = Address.readPaymentAddress(r)
         val value = Value.read(r, assetsVersion)
 
         val datumHash =
@@ -320,7 +320,7 @@ object TransactionOutput:
 
         LedgerMap.readFields(r, "BabbageTransactionOutput") {
             case 0 =>
-                address = Some(Address.read(r))
+                address = Some(Address.readPaymentAddress(r))
                 true
             case 1 =>
                 value = Some(Value.read(r, assetsVersion))

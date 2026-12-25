@@ -295,6 +295,10 @@
 
 ### Fixed
 
+- A transaction with an output to a reward account, or to an address whose header is that of no
+  address, fails to decode, as in the ledger; an output to a reward account was accepted. A Byron
+  address that the ledger cannot decode, such as one with a wrong checksum or bytes after it, fails to
+  decode too. The CBOR decoder of `Address` still reads a reward account.
 - A fraction with a tag other than 30 for `poolPledgeInfluence`, the script prices or
   `minFeeRefScriptCoinsPerByte` fails to decode, as in the ledger; the tag was not checked.
 - A protocol-parameter update with a cost model for a language outside 0 to 255 fails to decode, as in

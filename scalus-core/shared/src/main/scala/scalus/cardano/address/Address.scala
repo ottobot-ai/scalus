@@ -902,6 +902,116 @@ object ParsedByronAddress {
         }
     }
 
+    /** Fails unless the ledger decodes `address` as a Byron address.
+      *
+      * The ledger does so with the rules of protocol version 1 at every version
+      * (`decodeBootstrapAddress`, cardano-ledger-core Address.hs; Cardano/Chain/Common of the Byron
+      * ledger: Address.hs, CBOR.hs, Attributes.hs, AddrAttributes.hs, AddrSpendingData.hs):
+      *
+      *   - `[24(payload), crc32]`, nothing after it, and the checksum is that of the payload;
+      *   - the payload is `[root, attributes, type]`, nothing after it: a root of 28 bytes, and the
+      *     type 0 or 2 in its shortest form;
+      *   - the attributes are a map of a definite length from a `Word8` to bytes, whose keys
+      *     increase (`decodeMapSkel`). The value of 1 is a byte string and that of 2 a `Word32`,
+      *     each in its shortest form with nothing after it.
+      *
+      * The other heads may be longer than they need to be.
+      */
+    private[address] def requireDecodable(address: Array[Byte]): Unit = {
+        val outer = new ByronReader(address)
+        outer.expect(4, 2, "The array of a Byron address")
+        outer.expect(6, 24, "The tag of the payload of a Byron address")
+        val payload = outer.bytes()
+        val crc32 = outer.unsigned(0xffffffffL)
+        outer.end()
+        require(crc32 == computeCrc32(payload), "The CRC32 checksum of a Byron address is wrong")
+
+        val inner = new ByronReader(payload)
+        inner.expect(4, 3, "The payload of a Byron address")
+        val rootSize = inner.bytes().length
+        require(rootSize == 28, s"The root of a Byron address must have 28 bytes, got $rootSize")
+        val attributes = inner.head(5)
+        var previousKey = -1L
+        var i = 0L
+        while i < attributes do {
+            val key = inner.unsigned(0xff)
+            require(key > previousKey, "The keys of the Byron attributes must increase")
+            previousKey = key
+            val value = new ByronReader(inner.bytes())
+            if key == 1 then
+                value.bytes(shortest = true)
+                value.end()
+            else if key == 2 then
+                value.unsigned(0xffffffffL, shortest = true)
+                value.end()
+            i += 1
+        }
+        val addressType = inner.unsigned(0xff, shortest = true)
+        require(
+          addressType == 0 || addressType == 2,
+          s"The type of a Byron address must be 0 or 2, got $addressType"
+        )
+        inner.end()
+    }
+
+    /** Reads the CBOR of a Byron address from `data`: heads of a definite length, and their bytes.
+      */
+    private final class ByronReader(data: Array[Byte]) {
+        private var pos = 0
+
+        private def next(): Int = {
+            require(pos < data.length, "Byron address too short")
+            pos += 1
+            data(pos - 1) & 0xff
+        }
+
+        /** The argument of the next head, which must be of `major` type. */
+        def head(major: Int, shortest: Boolean = false): Long = {
+            val initial = next()
+            require(
+              initial >> 5 == major,
+              s"Byron address: expected the CBOR major type $major, got ${initial >> 5}"
+            )
+            val info = initial & 0x1f
+            require(info < 28, s"Byron address: unsupported CBOR length $info")
+            val size = if info < 24 then 0 else 1 << (info - 24)
+            var value = if size == 0 then info.toLong else 0L
+            for _ <- 0 until size do value = value << 8 | next()
+            require(value >= 0, "Byron address: CBOR number too large")
+            // the least number that needs an argument of `size` bytes
+            val least = size match
+                case 0 => 0L
+                case 1 => 24L
+                case _ => 1L << (size * 4)
+            require(
+              !shortest || value >= least,
+              "Byron address: CBOR head not in its shortest form"
+            )
+            value
+        }
+
+        def expect(major: Int, value: Long, what: String): Unit = {
+            val found = head(major)
+            require(found == value, s"$what: expected $value, got $found")
+        }
+
+        def unsigned(max: Long, shortest: Boolean = false): Long = {
+            val value = head(0, shortest)
+            require(value <= max, s"Byron address: number too large: $value")
+            value
+        }
+
+        def bytes(shortest: Boolean = false): Array[Byte] = {
+            val size = head(2, shortest)
+            require(size <= data.length - pos, "Byron address too short")
+            pos += size.toInt
+            data.slice(pos - size.toInt, pos)
+        }
+
+        def end(): Unit =
+            require(pos == data.length, s"Byron address: ${data.length - pos} bytes left over")
+    }
+
     /** Compute CRC32 checksum of byte array (cross-platform implementation) */
     private[address] def computeCrc32(data: Array[Byte]): Long = {
         var crc = 0xffffffffL
@@ -1205,12 +1315,20 @@ object Address {
       * protocol version: the upper three bits of the network id must be zero in a Shelley address
       * (`headerNonShelleyBits`) and in a reward account (`headerIsAccountAddress`), both in
       * cardano-ledger-core Address.hs. A Byron address has no network id in its header.
+      *
+      * It also rejects a Byron address that the ledger cannot decode, which `fromBytes` does not
+      * look into, see `ParsedByronAddress.requireDecodable`.
       */
     private[cardano] def read(r: Reader)(using pv: ProtocolVersion): Address = {
         LedgerStrings.requireDefinite(r)
         val addressBytes = r.read[AddressBytes]()
         val address =
-            try Address.fromBytes(addressBytes.bytes, pv)
+            try
+                val address = Address.fromBytes(addressBytes.bytes, pv)
+                address match
+                    case ByronAddress(bytes) => ParsedByronAddress.requireDecodable(bytes.bytes)
+                    case _                   => ()
+                address
             catch case NonFatal(exception) => r.validationFailure(exception.getMessage)
         address match
             case ShelleyAddress(Network.Other(id), _, _) =>
@@ -1219,6 +1337,15 @@ object Address {
                 r.validationFailure(s"Unknown network id $id in the header of a reward account")
             case _ => address
     }
+
+    /** Reads the address of an output, as [[read]]. It rejects a reward account, whose header has
+      * the high bit set, as the ledger's `decodeAddrStateLenientT` does at every protocol version.
+      */
+    private[cardano] def readPaymentAddress(r: Reader)(using ProtocolVersion): Address =
+        read(r) match
+            case _: StakeAddress =>
+                r.validationFailure("A reward account cannot be the address of an output")
+            case address => address
 
     // Internal helper functions for variable-length encoding per CIP-19
 
