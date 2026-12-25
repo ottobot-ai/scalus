@@ -103,6 +103,12 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
         )
     }
 
+    /** The builder takes the deposit of a proposal from the pparams, so it needs that of the
+      * emulator.
+      */
+    private val proposalEnv: CardanoInfo =
+        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit.value))
+
     /** A ParameterChange of `txFeePerByte`, voted Yes by the DRep and the committee. */
     private def votedFeeChange(e: Emulator): GovActionId = {
         submit(e, TxBuilder(testEnv).delegateVoteToDRep(aliceStake, DRep.KeyHash(Bob.addrKeyHash)))
@@ -115,7 +121,10 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
           Anchor("https://example.com", DataHash.fromHex("0" * 64))
         )
         val proposed =
-            submit(e, TxBuilder(testEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal)))
+            submit(
+              e,
+              TxBuilder(proposalEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal))
+            )
         val id = GovActionId(proposed.id, 0)
         vote(e, Voter.DRepKey(Bob.addrKeyHash), id, Bob)
         vote(e, Voter.ConstitutionalCommitteeHotKey(Dave.addrKeyHash), id, Dave)

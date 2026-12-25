@@ -101,6 +101,12 @@ class EmulatorEnactmentTest extends AnyFunSuite {
     private def txFeePerByte(e: Emulator): Long =
         EmulatorBase.stateOf(e).context.env.params.txFeePerByte
 
+    /** The builder takes the deposit of a proposal from the pparams, so it needs that of the
+      * emulator.
+      */
+    private val proposalEnv: CardanoInfo =
+        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit.value))
+
     /** A ParameterChange of `txFeePerByte` to `initialFee + 300`, voted Yes by the DRep and the
       * committee in the first epoch, with Alice's stake delegated to the DRep. Returns its id.
       */
@@ -114,7 +120,10 @@ class EmulatorEnactmentTest extends AnyFunSuite {
           Anchor("https://example.com", DataHash.fromHex("0" * 64))
         )
         val proposed =
-            submit(e, TxBuilder(testEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal)))
+            submit(
+              e,
+              TxBuilder(proposalEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal))
+            )
         val id = GovActionId(proposed.id, 0)
         vote(e, Voter.DRepKey(Bob.addrKeyHash), id, Bob)
         vote(e, Voter.ConstitutionalCommitteeHotKey(Dave.addrKeyHash), id, Dave)

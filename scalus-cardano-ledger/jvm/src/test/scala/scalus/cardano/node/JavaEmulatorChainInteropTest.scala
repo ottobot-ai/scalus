@@ -235,7 +235,11 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
           Anchor("https://example.com", DataHash.fromHex("0" * 64))
         )
         val proposed =
-            submit(TxBuilder(testEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal)))
+            submit(
+              // the builder takes the deposit from the pparams
+              TxBuilder(testEnv.copy(protocolParams = govParams))
+                  .addSteps(TransactionBuilderStep.SubmitProposal(proposal))
+            )
         val id = GovActionId(proposed.id, 0)
         val yes = Map(id -> VotingProcedure(Vote.Yes, None))
         for (voter, signer) <- Seq(

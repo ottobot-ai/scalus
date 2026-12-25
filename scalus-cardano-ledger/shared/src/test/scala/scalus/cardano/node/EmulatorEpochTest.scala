@@ -438,8 +438,10 @@ class EmulatorEpochTest extends AnyFunSuite {
               action,
               Anchor("https://example.com", DataHash.fromHex("0" * 64))
             )
-            val builder =
-                TxBuilder(testEnv).addSteps(TransactionBuilderStep.SubmitProposal(proposal))
+            // the builder takes the deposit from the pparams
+            val params = testEnv.protocolParams.copy(govActionDeposit = deposit.value)
+            val builder = TxBuilder(testEnv.copy(protocolParams = params))
+                .addSteps(TransactionBuilderStep.SubmitProposal(proposal))
             val tx = builder.complete(e.utxos, alice).sign(Alice.signer).transaction
             assert(e.submitSync(tx) == Right(tx.id))
             GovActionId(tx.id, 0)

@@ -47,10 +47,11 @@ final class GovImp(
 ) {
     import GovImp.*
 
-    val env: CardanoInfo = CardanoInfo.mainnet
-    private val slotConfig = env.slotConfig
+    val params: ProtocolParams = adjust(impParams(CardanoInfo.mainnet.protocolParams))
 
-    val params: ProtocolParams = adjust(impParams(env.protocolParams))
+    /** The builder takes the deposits from the pparams, so it needs those of the emulator. */
+    val env: CardanoInfo = CardanoInfo.mainnet.copy(protocolParams = params)
+    private val slotConfig = env.slotConfig
 
     val e: Emulator = {
         val dRepRegs = dRepStakes.indices.map { i =>

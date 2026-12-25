@@ -310,7 +310,12 @@ class LedgerFailuresImpTest extends AnyFunSuite {
           ),
           anchor
         )
-        val proposing = unevaluated
+        // the builder takes the deposit from the pparams
+        val params = env.protocolParams.copy(govActionDeposit = deposit)
+        val proposing = TxBuilder(
+          env.copy(protocolParams = params),
+          PlutusScriptEvaluator.const(ExUnits(100_000, 50_000_000))
+        )
             .addSteps(
               SubmitProposal(proposal, TwoArgumentPlutusScriptWitness.attached(alwaysOk, Data.unit))
             )
