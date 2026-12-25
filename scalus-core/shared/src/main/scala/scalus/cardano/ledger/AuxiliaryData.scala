@@ -19,8 +19,29 @@ object Metadatum:
     /** List metadata */
     final case class List(items: IndexedSeq[Metadatum]) extends Metadatum
 
-    /** Integer metadata */
+    /** Integer metadata, see [[LargeInt]] for an integer that is not a `Long` */
     final case class Int(value: Long) extends Metadatum
+
+    /** Integer metadata outside the range of a `Long`: from -2^64 to -2^63 - 1, or from 2^63 to
+      * 2^64 - 1. The ledger takes the integers that are not big numbers in CBOR.
+      *
+      * A smaller one is an [[Int]], so that each integer has one representation. [[integer]] makes
+      * the one for a number.
+      */
+    final case class LargeInt(value: BigInt) extends Metadatum:
+        require(!value.isValidLong, s"$value is in the range of Metadatum.Int")
+        require(
+          value >= LargeInt.min && value <= LargeInt.max,
+          s"An integer in metadata must be between -2^64 and 2^64 - 1, got $value"
+        )
+
+    object LargeInt:
+        private val min: BigInt = -(BigInt(1) << 64)
+        private val max: BigInt = (BigInt(1) << 64) - 1
+
+    /** The integer `value`, which must be between -2^64 and 2^64 - 1 */
+    def integer(value: BigInt): Metadatum =
+        if value.isValidLong then Int(value.toLong) else LargeInt(value)
 
     /** Bytes metadata */
     final case class Bytes(value: ByteString) extends Metadatum
@@ -52,6 +73,12 @@ object Metadatum:
 
                 case Metadatum.Int(value) =>
                     w.writeLong(value)
+                    null
+
+                case Metadatum.LargeInt(value) =>
+                    // a negative integer n is written as the unsigned -1 - n
+                    val negative = value < 0
+                    w.writeOverLong(negative, (if negative then -1 - value else value).toLong)
                     null
 
                 case Metadatum.Bytes(value) =>
@@ -159,8 +186,13 @@ object Metadatum:
                         r.readArrayStart()
                         OpenList(-1)
 
-                case DI.Int | DI.Long | DI.OverLong =>
+                case DI.Int | DI.Long =>
                     Metadatum.Int(r.readLong())
+
+                case DI.OverLong =>
+                    val negative = r.overLongNegative
+                    val unsigned = BigInt(java.lang.Long.toUnsignedString(r.readOverLong()))
+                    Metadatum.LargeInt(if negative then -1 - unsigned else unsigned)
 
                 case DI.Bytes | DI.BytesStart =>
                     val bytes = r.read[ByteString]()

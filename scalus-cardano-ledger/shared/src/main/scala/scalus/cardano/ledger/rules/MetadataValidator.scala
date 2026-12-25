@@ -82,6 +82,7 @@ object MetadataValidator extends STS.Validator {
     private def isValidMetadatum(metadatum: Metadatum): Boolean = {
         metadatum match {
             case Metadatum.Int(_)       => true
+            case Metadatum.LargeInt(_)  => true
             case Metadatum.Bytes(bytes) => bytes.length <= MaxSize
             case Metadatum.Text(str) =>
                 str.getBytes(StandardCharsets.UTF_8).length <= MaxSize

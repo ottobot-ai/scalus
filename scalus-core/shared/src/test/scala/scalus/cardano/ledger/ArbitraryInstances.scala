@@ -528,7 +528,15 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
 
     given Arbitrary[Metadatum] = {
         val genMetadatumInt =
-            Gen.choose(Long.MinValue, Long.MaxValue).map(Metadatum.Int.apply)
+            Gen.frequency(
+              4 -> Gen.choose(Long.MinValue, Long.MaxValue).map(Metadatum.Int.apply),
+              1 -> Gen
+                  .zip(Gen.choose(0L, Long.MaxValue), Gen.oneOf(true, false))
+                  .map { (distance, negative) =>
+                      val large = (BigInt(1) << 63) + distance
+                      Metadatum.integer(if negative then -1 - large else large)
+                  }
+            )
 
         val genMetadatumBytes =
             Gen.choose(0, 64).flatMap(genByteStringOfN).map(Metadatum.Bytes.apply)

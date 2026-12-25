@@ -89,7 +89,8 @@ class MetadataValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
           ),
           Word64(4L) -> Metadatum.Map(
             Map(Metadatum.Bytes(exactBytes) -> Metadatum.Text(exactText))
-          )
+          ),
+          Word64(5L) -> Metadatum.LargeInt(BigInt(1) << 63)
         )
         val auxiliaryData = AuxiliaryData.Metadata(metadata)
         val auxiliaryDataHash = AuxiliaryDataHash.fromByteString(

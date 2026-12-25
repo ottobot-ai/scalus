@@ -295,6 +295,9 @@
 
 ### Fixed
 
+- An integer in metadata decodes from -2^64 to 2^64 - 1, as in the ledger. Outside the range of a
+  `Long` it failed; it is the new `Metadatum.LargeInt`, and `Metadatum.integer` makes the case for a
+  number. A match on `Metadatum` needs the new case.
 - Anchors, governance action ids, votes, proposals, constitutions, execution units and prices, and
   auxiliary data in the array form decode from an array of an indefinite length from protocol
   version 12 only, as in the ledger. The data and units of a redeemer in the map form decode from a
