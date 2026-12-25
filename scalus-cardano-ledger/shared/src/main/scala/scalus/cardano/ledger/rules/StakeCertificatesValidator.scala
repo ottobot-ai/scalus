@@ -81,7 +81,7 @@ object StakeCertificatesValidator extends STS.Validator {
                 case Some(expectedRefund) =>
                     val rewards = accounts.get(credential).fold(Coin.zero)(_.balance)
                     val withRewardsCheck =
-                        if rewards.value > 0 then
+                        if rewards.signum > 0 then
                             copy(nonZeroRewards = nonZeroRewards.updated(credential, rewards))
                         else this
 

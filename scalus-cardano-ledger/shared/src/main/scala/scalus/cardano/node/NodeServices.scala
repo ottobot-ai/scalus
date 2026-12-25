@@ -37,8 +37,11 @@ private[node] object NodeServices {
         Option
             .when(n >= 0 && n <= BigDecimal(MultiAsset.MaxOutputQuantity))(n)
             .flatMap(_.toBigIntExact)
-            .getOrElse(throw ArithmeticException(s"Not an asset quantity: $n"))
+            .getOrElse(throw ArithmeticException(s"Not a quantity: $n"))
     }
+
+    /** The lovelace of an output, which has the range of a quantity. */
+    def readCoin(json: Json): Coin = Coin.fromBigInt(readQuantity(json))
 
     /** The text of a failure, for an error message. */
     def describe(e: Throwable): String = Option(e.getMessage).getOrElse(e.toString)

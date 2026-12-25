@@ -4,6 +4,7 @@ import org.typelevel.paiges
 import org.typelevel.paiges.Doc
 import org.typelevel.paiges.Doc.*
 import org.typelevel.paiges.Style.XTerm.Fg
+import scalus.cardano.ledger.Coin
 import scalus.uplc.builtin.ByteString
 
 import scala.compiletime.{constValue, erasedValue, summonInline}
@@ -236,11 +237,14 @@ object Pretty extends LowPriorityPrettyInstances:
     // === Formatting Helpers ===
 
     /** Format lovelace as ADA with 6 decimal places */
-    def formatAda(lovelace: Long): String =
-        val ada = lovelace / 1000000L
-        val remainder = math.abs(lovelace % 1000000L)
-        if lovelace < 0 && ada == 0 then s"-0.${"%06d".format(remainder)}"
-        else s"$ada.${"%06d".format(remainder)}"
+    def formatAda(lovelace: Long): String = formatAda(BigInt(lovelace))
+
+    /** Format an amount as ADA with 6 decimal places */
+    def formatAda(coin: Coin): String = formatAda(coin.toBigInt)
+
+    private def formatAda(lovelace: BigInt): String =
+        val (ada, remainder) = lovelace.abs /% BigInt(1000000)
+        s"${if lovelace < 0 then "-" else ""}$ada.${"%06d".format(remainder)}"
 
     /** Format bytes as hex string */
     def formatHex(bytes: Array[Byte]): String =

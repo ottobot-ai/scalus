@@ -32,7 +32,7 @@ case class VaultTransactions(
           credentialHash(owner),
           credentialHash(recovery),
           Status.Idle,
-          BigInt(ada.value),
+          ada.toBigInt,
           waitTime,
           BigInt(0)
         )
@@ -127,7 +127,7 @@ case class VaultTransactions(
 
         val currentValue = vaultUtxo.output.value
         val newValue = currentValue + additionalValue
-        val newAmount = BigInt(newValue.coin.value)
+        val newAmount = newValue.coin.toBigInt
 
         val newDatum = currentDatum.copy(
           amount = newAmount,

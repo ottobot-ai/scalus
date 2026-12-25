@@ -66,7 +66,9 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
         val context = new Context(env = env, slotConfig = slotConfig.underlying)
         val rewardsMap: Map[Credential, Coin] = initialStakeRewards.toMap.map {
             case (hashHex, lovelace) =>
-                Credential.ScriptHash(ScriptHash.fromHex(hashHex)) -> Coin(lovelace.toLong)
+                Credential.ScriptHash(ScriptHash.fromHex(hashHex)) -> Coin.fromBigInt(
+                  BigInt(lovelace.toString)
+                )
         }
         if rewardsMap.isEmpty then
             new Emulator(
@@ -408,7 +410,9 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
 
         val withSource: UtxoQuery = UtxoQuery(source)
         val withMinLovelace: UtxoQuery = filter.minLovelace.toOption
-            .map(min => withSource && UtxoFilter.MinLovelace(Coin(longOf(min, "minLovelace"))))
+            .map(min =>
+                withSource && UtxoFilter.MinLovelace(Coin.fromBigInt(bigIntOf(min, "minLovelace")))
+            )
             .getOrElse(withSource)
 
         // Applied last, after every source and filter above - not before.
@@ -432,7 +436,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
         val cred = rewardAddressCredential(rewardAddressBech32)
         emulator.certState.dstate.accounts
             .get(cred)
-            .map(_.balance.value.toJsBigInt)
+            .map(_.balance.toBigInt.toJsBigInt)
             .orUndefined
     }
 
@@ -450,10 +454,10 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
       * state as its `currentTreasuryValue`. An epoch boundary changes it as the epoch rules do:
       * donations, the treasury cut of the rewards and enacted withdrawals.
       */
-    def getTreasury(): js.BigInt = emulator.treasury.value.toJsBigInt
+    def getTreasury(): js.BigInt = emulator.treasury.toBigInt.toJsBigInt
 
     /** The reserves in lovelace. They start as the `reserves` option. */
-    def getReserves(): js.BigInt = emulator.reserves.value.toJsBigInt
+    def getReserves(): js.BigInt = emulator.reserves.toBigInt.toJsBigInt
 
     /** The gov state: the proposals in the order they were submitted, with their votes, the
       * committee and the constitution. A committee member's hot key is not here: a tx authorizes it
@@ -627,7 +631,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
         js.Dynamic
             .literal(
               poolId = info.poolId.map(_.toHex).orUndefined,
-              rewards = info.rewards.value.toJsBigInt
+              rewards = info.rewards.toBigInt.toJsBigInt
             )
             .asInstanceOf[JDelegationInfo]
     }
@@ -643,7 +647,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
     def addRewards(rewardAddressBech32: String, lovelace: js.BigInt): Unit =
         emulator.addRewards(
           rewardAddressCredential(rewardAddressBech32),
-          Coin(longOf(lovelace, "lovelace"))
+          Coin.fromBigInt(bigIntOf(lovelace, "lovelace"))
         )
 
     /** The reward account of a reward address.
@@ -659,8 +663,8 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
             .map { account =>
                 js.Dynamic
                     .literal(
-                      balance = account.balance.value.toJsBigInt,
-                      deposit = account.deposit.value.toJsBigInt,
+                      balance = account.balance.toBigInt.toJsBigInt,
+                      deposit = account.deposit.toBigInt.toJsBigInt,
                       poolId = account.stakePoolDelegation.map(_.toHex).orUndefined,
                       drep = account.dRepDelegation.map(JEmulator.drepOf).orUndefined
                     )
@@ -708,8 +712,8 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
                     credential = credentialHex(entry.credential),
                     rewardAddress = rewardAddressOf(entry.credential),
                     pool = entry.pool.map(_.toHex).orUndefined,
-                    stake = entry.stake.value.toJsBigInt,
-                    rewards = entry.rewards.value.toJsBigInt
+                    stake = entry.stake.toBigInt.toJsBigInt,
+                    rewards = entry.rewards.toBigInt.toJsBigInt
                   )
                   .asInstanceOf[JsStakeDistributionEntry]
             )
@@ -744,7 +748,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
               mark = stakeRows(snapshots.mark),
               set = stakeRows(snapshots.set),
               go = stakeRows(snapshots.go),
-              fee = snapshots.fee.value.toJsBigInt
+              fee = snapshots.fee.toBigInt.toJsBigInt
             )
             .asInstanceOf[JsStakeSnapshots]
     }
@@ -756,7 +760,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
                   credential = credentialHex(credential),
                   rewardAddress = rewardAddressOf(credential),
                   pool = snapshot.delegations(credential).toHex,
-                  stake = stake.value.toJsBigInt
+                  stake = stake.toBigInt.toJsBigInt
                 )
                 .asInstanceOf[JsStakeSnapshotEntry]
         }.toJSArray
@@ -774,15 +778,15 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
                 .literal(
                   credential = credentialHex(credential),
                   rewardAddress = rewardAddressOf(credential),
-                  amount = amount.value.toJsBigInt
+                  amount = amount.toBigInt.toJsBigInt
                 )
                 .asInstanceOf[JsRewardEntry]
         }.toJSArray
         js.Dynamic
             .literal(
-              deltaT = update.deltaT.value.toJsBigInt,
-              deltaR = update.deltaR.value.toJsBigInt,
-              deltaF = update.deltaF.value.toJsBigInt,
+              deltaT = update.deltaT.toBigInt.toJsBigInt,
+              deltaR = update.deltaR.toBigInt.toJsBigInt,
+              deltaF = update.deltaF.toBigInt.toJsBigInt,
               rewards = rewards
             )
             .asInstanceOf[JsRewardUpdate]
@@ -836,7 +840,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
                   pool = pool.toHex,
                   stakeShareNumerator = stake.stakeShare.numerator.toJsBigInt,
                   stakeShareDenominator = stake.stakeShare.denominator.toJsBigInt,
-                  totalStake = stake.totalStake.value.toJsBigInt,
+                  totalStake = stake.totalStake.toBigInt.toJsBigInt,
                   vrfKeyHash = stake.vrfKeyHash.toHex
                 )
                 .asInstanceOf[JsPoolStake]
@@ -844,7 +848,7 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
         val poolDistr = js.Dynamic
             .literal(
               pools = pools.toJSArray,
-              totalActiveStake = state.poolDistr.totalActiveStake.value.toJsBigInt
+              totalActiveStake = state.poolDistr.totalActiveStake.toBigInt.toJsBigInt
             )
             .asInstanceOf[JsPoolDistr]
         val future: js.UndefOr[JsProtocolParams] = es.futureParams match
@@ -855,12 +859,12 @@ class JEmulator @deprecated("use Emulator.create", "1.2.0") (
               lastEpoch = state.lastEpoch.toDouble,
               blocksMadePrev = blocks(state.blocksMadePrev),
               blocksMadeCur = blocks(state.blocksMadeCur),
-              treasury = es.accountState.treasury.value.toJsBigInt,
-              reserves = es.accountState.reserves.value.toJsBigInt,
+              treasury = es.accountState.treasury.toBigInt.toJsBigInt,
+              reserves = es.accountState.reserves.toBigInt.toJsBigInt,
               utxos = wrapAll(utxoState.utxo),
-              deposited = utxoState.deposited.value.toJsBigInt,
-              fees = utxoState.fees.value.toJsBigInt,
-              donation = utxoState.donation.value.toJsBigInt,
+              deposited = utxoState.deposited.toBigInt.toJsBigInt,
+              fees = utxoState.fees.toBigInt.toJsBigInt,
+              donation = utxoState.donation.toBigInt.toJsBigInt,
               govState = JEmulator.govStateOf(utxoState.govState),
               stakeSnapshots = stakeSnapshotsOf(es.snapshots),
               pendingRewards = state.pendingRewards.map(rewardUpdateOf).orUndefined,
@@ -1813,7 +1817,7 @@ object JEmulator {
         regs.toOption.toSeq.flatten.map { s =>
             EmulatorStakeRegistration(
               credential = parseCredential(s.credentialType, s.credentialHash),
-              rewards = Coin(longOf(s.rewards, "stakeRegistrations.rewards")),
+              rewards = Coin.fromBigInt(bigIntOf(s.rewards, "stakeRegistrations.rewards")),
               delegatedTo = s.delegatedTo.toOption.map { hex =>
                   PoolKeyHash.fromHex(hex)
               }
@@ -1864,7 +1868,7 @@ object JEmulator {
         regs.toOption.toSeq.flatten.map { d =>
             EmulatorDRepRegistration(
               credential = parseCredential(d.credentialType, d.credentialHash),
-              deposit = Coin(longOf(d.deposit, "drepRegistrations.deposit")),
+              deposit = Coin.fromBigInt(bigIntOf(d.deposit, "drepRegistrations.deposit")),
               anchor = d.anchor.toOption.map(JsCbor.decode[Anchor])
             )
         }
@@ -2141,11 +2145,11 @@ object JEmulator {
             .getOrElse(cardanoInfo.slotConfig.timeToSlot(now().toLong))
         // ledger-rules spec [ES-7a]: the mainnet treasury when not given
         val treasury = options.treasury.toOption
-            .fold(AccountState.mainnet.treasury)(t => Coin(longOf(t, "treasury")))
-        if treasury.value < 0 then typeError("treasury must not be negative")
+            .fold(AccountState.mainnet.treasury)(t => Coin.fromBigInt(bigIntOf(t, "treasury")))
+        if treasury.signum < 0 then typeError("treasury must not be negative")
         val reserves = options.reserves.toOption
-            .fold(AccountState.mainnet.reserves)(r => Coin(longOf(r, "reserves")))
-        if reserves.value < 0 then typeError("reserves must not be negative")
+            .fold(AccountState.mainnet.reserves)(r => Coin.fromBigInt(bigIntOf(r, "reserves")))
+        if reserves.signum < 0 then typeError("reserves must not be negative")
         val env = UtxoEnv(
           slot,
           cardanoInfo.protocolParams,

@@ -119,7 +119,7 @@ object StandardTxVariations {
             val env = reader.cardanoInfo
 
             Gen.choose(1, 99).map { percentage =>
-                val partialCoin = Coin((expectedValue.coin.value * percentage) / 100)
+                val partialCoin = Coin.fromBigInt(expectedValue.coin.toBigInt * percentage / 100)
                 val partialValue = Value(partialCoin, expectedValue.assets)
 
                 TxBuilder(env)
@@ -204,7 +204,7 @@ object StandardTxVariations {
             val red = redeemer(state)
             val env = reader.cardanoInfo
 
-            val halfCoin = Coin(utxo.output.value.coin.value / 2)
+            val halfCoin = Coin.fromBigInt(utxo.output.value.coin.toBigInt / 2)
             val halfValue = Value(halfCoin, utxo.output.value.assets)
 
             TxBuilder(env)
@@ -457,17 +457,14 @@ object StandardTxVariations {
 
     /** Generate values around a threshold. */
     def valuesAround(threshold: Coin): Gen[Coin] = {
-        val below = math.max(0L, threshold.value - 1)
-        val above = threshold.value + 1
-        val tenPercentBelow = math.max(0L, (threshold.value * 9) / 10)
-        val tenPercentAbove = (threshold.value * 11) / 10
+        def tenths(n: Int): Coin = Coin.fromBigInt(threshold.toBigInt * n / 10)
 
         Gen.oneOf(
-          Coin(threshold.value),
-          Coin(below),
-          Coin(above),
-          Coin(tenPercentBelow),
-          Coin(tenPercentAbove)
+          threshold,
+          Coin.zero max (threshold - Coin(1)),
+          threshold + Coin(1),
+          Coin.zero max tenths(9),
+          tenths(11)
         )
     }
 

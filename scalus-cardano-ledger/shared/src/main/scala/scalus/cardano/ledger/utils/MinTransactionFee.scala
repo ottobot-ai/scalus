@@ -8,11 +8,7 @@ import scala.annotation.tailrec
 
 object MinTransactionFee {
 
-    /** The minimum fee of `transaction`.
-      *
-      * @throws java.lang.ArithmeticException
-      *   if the minimum fee exceeds the range of Coin
-      */
+    /** The minimum fee of `transaction` */
     def computeMinFee(
         transaction: Transaction,
         utxo: Utxos,
@@ -21,20 +17,6 @@ object MinTransactionFee {
       TransactionException.BadInputsUTxOException |
           TransactionException.BadReferenceInputsUTxOException,
       Coin
-    ] = computeExactMinFee(transaction, utxo, protocolParams).map(Coin.exact)
-
-    /** The minimum fee of `transaction`, computed exactly as cardano-ledger does with `Integer`.
-      * The script fee of redeemers with units far above the protocol limit can exceed the range of
-      * Coin.
-      */
-    private[ledger] def computeExactMinFee(
-        transaction: Transaction,
-        utxo: Utxos,
-        protocolParams: ProtocolParams
-    ): Either[
-      TransactionException.BadInputsUTxOException |
-          TransactionException.BadReferenceInputsUTxOException,
-      BigInt
     ] = {
         AllResolvedScripts.allProvidedReferenceScriptsNonDistinctSeq(transaction, utxo) match {
             case Left(e) => Left(e)
@@ -43,7 +25,7 @@ object MinTransactionFee {
                 val transactionSizeFee = calculateTransactionSizeFee(transaction, protocolParams)
                 val exUnitsFee = calculateExUnitsFee(transaction, protocolParams)
 
-                Right(BigInt(refScriptsFee.value) + transactionSizeFee.value + exUnitsFee)
+                Right(refScriptsFee + transactionSizeFee + exUnitsFee)
         }
     }
 
@@ -60,7 +42,7 @@ object MinTransactionFee {
             case Left(e) => Left(e)
             case Right(scripts) =>
                 val refScriptsFee = RefScriptsFeeCalculator(scripts, protocolParams)
-                val exUnitsFee = Coin.exact(calculateExUnitsFee(transaction, protocolParams))
+                val exUnitsFee = calculateExUnitsFee(transaction, protocolParams)
 
                 @tailrec
                 def go(transaction: Transaction): Coin = {
@@ -93,7 +75,7 @@ object MinTransactionFee {
         val txFeePerByte = protocolParams.txFeePerByte
         val transactionSize = transaction.toCborForFeeCalculation.length
 
-        Coin(transactionSize * txFeePerByte + txFeeFixed)
+        Coin(txFeePerByte) * transactionSize + Coin(txFeeFixed)
     }
 
     /** The script fee of all redeemers. Like cardano-ledger `totExUnits`, it sums the units without
@@ -102,11 +84,11 @@ object MinTransactionFee {
     private def calculateExUnitsFee(
         transaction: Transaction,
         protocolParams: ProtocolParams
-    ): BigInt = {
+    ): Coin = {
         val redeemers = transaction.witnessSet.redeemers.map(_.value.toSeq).getOrElse(Seq.empty)
         val memory = redeemers.foldLeft(BigInt(0))(_ + _.exUnits.memory)
         val steps = redeemers.foldLeft(BigInt(0))(_ + _.exUnits.steps)
-        ExUnits.exactFee(protocolParams.executionUnitPrices, memory, steps)
+        Coin.fromBigInt(ExUnits.exactFee(protocolParams.executionUnitPrices, memory, steps))
     }
 
     // Cache the lens at object level

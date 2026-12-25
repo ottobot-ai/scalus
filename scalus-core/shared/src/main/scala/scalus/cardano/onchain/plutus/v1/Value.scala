@@ -1214,8 +1214,6 @@ private trait ValueOffchainOps { self: Value.type =>
         /** Converts this `Value` to a [[scalus.cardano.ledger.Value]]
           *
           * @throws IllegalArgumentException
-          *   if lovelace amount exceeds Long range
-          * @throws IllegalArgumentException
           *   if any asset amount is below -2^63 or above 2^64 - 1
           * @throws IllegalArgumentException
           *   if PolicyId is not exactly 28 bytes (thrown by Hash.scriptHash)
@@ -1225,9 +1223,7 @@ private trait ValueOffchainOps { self: Value.type =>
         def toLedgerValue: ledger.Value = {
             import scala.collection.immutable
 
-            val lovelace = v.getLovelace
-            require(lovelace.isValidLong, s"Lovelace amount $lovelace exceeds Long range")
-            val coins = Coin(lovelace.toLong)
+            val coins = Coin.fromBigInt(v.getLovelace)
 
             val assets = v.toSortedMap.toList.asScala.collect {
                 case (cs, tokens) if cs != adaPolicyId => // Skip ADA policy id

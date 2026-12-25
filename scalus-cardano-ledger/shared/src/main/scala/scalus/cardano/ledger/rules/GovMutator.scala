@@ -141,7 +141,7 @@ object GovMutator extends STS.Mutator {
                         ) ++
                             checkGuardrails(guardrails, policy) ++
                             check(
-                              bootstrap || withdrawals.values.exists(_.value != 0),
+                              bootstrap || withdrawals.values.exists(_.nonZero),
                               ZeroTreasuryWithdrawals(action)
                             )
                     case GovAction.UpdateCommittee(_, removed, added, _) =>
@@ -213,7 +213,7 @@ object GovMutator extends STS.Mutator {
       */
     private def ppuWellFormed(major: Int, u: ProtocolParamUpdate): Boolean = {
         def nonZero(field: Option[Int]) = !field.contains(0)
-        def nonZeroCoin(field: Option[Coin]) = !field.exists(_.value == 0)
+        def nonZeroCoin(field: Option[Coin]) = !field.exists(_.isZero)
         nonZero(u.maxBlockBodySize) && nonZero(u.maxTxSize) && nonZero(u.maxBlockHeaderSize) &&
         nonZero(u.maxValueSize) && nonZero(u.collateralPercentage) &&
         nonZero(u.committeeTermLimit) && nonZero(u.governanceActionValidityPeriod) &&

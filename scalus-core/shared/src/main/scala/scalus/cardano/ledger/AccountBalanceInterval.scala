@@ -85,7 +85,7 @@ object AccountBalanceInterval {
       */
     given Pretty[AccountBalanceInterval] with
         def pretty(a: AccountBalanceInterval, style: Style): Doc =
-            def ada(coin: Coin) = Pretty.lit(text(formatAda(coin.value)), style)
+            def ada(coin: Coin) = Pretty.lit(text(formatAda(coin)), style)
             a match
                 case LowerBound(lower) => text(">=") & ada(lower)
                 case UpperBound(upper) => text("<") & ada(upper)

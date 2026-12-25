@@ -79,7 +79,7 @@ object UtxoCellBuilder {
 
     /** Convert an off-chain ledger Value to an on-chain Plutus Value. */
     def fromLedgerValue(v: Value): OnchainValue = {
-        var result = OnchainValue.lovelace(BigInt(v.coin.value))
+        var result = OnchainValue.lovelace(v.coin.toBigInt)
         for (policyId, tokens) <- v.assets.assets do
             for (assetName, amount) <- tokens do
                 result = OnchainValue.plus(

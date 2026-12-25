@@ -36,27 +36,22 @@ object FeesOkValidator extends STS.Validator {
             case Right(utxos) => utxos
             case Left(error)  => return failure(error)
 
-        // What the collateral inputs hold less the collateral return, summed exactly as the
-        // ledger's `Integer` does: the amounts of a token in several inputs can add up past
-        // `Long.MaxValue`. The error report clamps them to the `Long` range.
+        // What the collateral inputs hold less the collateral return
         val collateralBalance =
             calculateTotalSumOfCollateralValues(collateralUtxos) -
                 ExactValue(collateralReturnOutput.map(_.value).getOrElse(Value.zero))
-        val reportedCollateralBalance = collateralBalance.toClampedValue
+        val reportedCollateralBalance = collateralBalance.toValue
 
         val actualTotalSumOfCollateralCoins = collateralBalance.coin
 
-        // Exact, as the ledger's `Integer`: redeemer units far above the protocol limit can give
-        // a minimum fee past `Long.MaxValue`. The error report clamps it to the `Long` range.
-        val exactMinRequiredFee =
-            MinTransactionFee.computeExactMinFee(event, utxos, protocolParams) match
+        val minRequiredFee =
+            MinTransactionFee.computeMinFee(event, utxos, protocolParams) match
                 case Right(fee)  => fee
                 case Left(error) => return failure(error)
-        val minRequiredFee = Coin(exactMinRequiredFee.min(Long.MaxValue).toLong)
 
         // 1) The fee paid is >= the minimum fee
         val isTransactionFeeGreaterOrEqualThanMinRequiredFee =
-            BigInt(transactionFee.value) >= exactMinRequiredFee
+            transactionFee >= minRequiredFee
 
         // 2) If the total ExUnits are 0 in both Memory and Steps, no further part needs to be checked.
         // The total ExUnits are zero if there are no redeemers in the witness set
@@ -101,7 +96,7 @@ object FeesOkValidator extends STS.Validator {
         // 6) The collateral is equivalent to total collateral asserted by the transaction
         val isCollateralEqualToExpected =
             expectedTotalSumOfCollateralCoins.forall { expected =>
-                actualTotalSumOfCollateralCoins == BigInt(expected.value)
+                actualTotalSumOfCollateralCoins == expected.toBigInt
             } // True when expectedTotalSumOfCollateralCoins is None
 
         // 7) There is at least one collateral input

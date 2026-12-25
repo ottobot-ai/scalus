@@ -8,7 +8,7 @@ object BloxbeanToLedgerTranslation {
     extension (self: com.bloxbean.cardano.client.transaction.spec.Value)
         def toLedgerValue: Value = {
             Value(
-              Coin(self.getCoin.longValue()),
+              Coin.fromBigInt(BigInt(self.getCoin)),
               MultiAsset.fromAssets(
                 self.getMultiAssets.asScala.map { ma =>
                     Hash.scriptHash(

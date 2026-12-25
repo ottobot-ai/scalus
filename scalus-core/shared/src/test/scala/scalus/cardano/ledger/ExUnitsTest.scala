@@ -43,9 +43,9 @@ class ExUnitsTest extends AnyFunSuite {
         assert(ExUnits.enormous.fee(mainnetPrices) == Coin(532_853_571_650_377_794L))
     }
 
-    test("fee that does not fit in a Long throws ArithmeticException") {
+    test("fee that does not fit in a Long is exact") {
         val prices = ExUnitPrices(NonNegativeInterval(2, 1), NonNegativeInterval.zero)
-        assertThrows[ArithmeticException](ExUnits(Long.MaxValue, 0).fee(prices))
+        assert(ExUnits(Long.MaxValue, 0).fee(prices) == Coin(Long.MaxValue) * 2)
     }
 
     test("fee of negative units is the ceiling too") {

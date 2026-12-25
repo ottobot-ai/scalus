@@ -38,7 +38,7 @@ case class VestingTransactions(
           PubKeyHash(beneficiary),
           BigInt(startTimestamp),
           BigInt(duration),
-          BigInt(value.coin.value)
+          value.coin.toBigInt
         )
 
         builder

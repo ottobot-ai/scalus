@@ -452,13 +452,13 @@ object EpochTransition {
         val rho = Rational.of(pp.monetaryExpansion)
         val tau = Rational.of(pp.treasuryCut)
         // :121-141
-        val deltaR1 = (eta * rho * Rational(reserves.value)).floor
-        val rPot = BigInt(fee.value) + deltaR1
+        val deltaR1 = (eta * rho * Rational(reserves.toBigInt)).floor
+        val rPot = fee.toBigInt + deltaR1
         val deltaT1 = (tau * Rational(rPot)).floor
         val r = rPot - deltaT1
         // circulation, :144, 304-306
-        val totalStake = maxLovelaceSupply - reserves.value
-        val totalActiveStake = BigInt(go.totalActiveStake.value)
+        val totalStake = maxLovelaceSupply - reserves.toBigInt
+        val totalActiveStake = go.totalActiveStake.toBigInt
         val a0 = Rational.of(pp.poolPledgeInfluence)
         // [RW-17]: maxPool takes nOpt = 0 as 1 (K/State/SnapShots.hs:148-151)
         val z0 = Rational(1, BigInt(pp.stakePoolTargetNum.max(1L)))
@@ -468,7 +468,7 @@ object EpochTransition {
                 if measured then
                     blocksMadePrev.get(id).map { n =>
                         // mkApparentPerformance, S/Rewards.hs:86-97: 0 when sigmaA = 0
-                        val sigmaA = Rational(BigInt(pool.stake.value), totalActiveStake)
+                        val sigmaA = Rational(pool.stake.toBigInt, totalActiveStake)
                         val appPerf =
                             if pool.stake == Coin.zero then Rational.zero
                             else Rational(BigInt(n), blocksTotal.max(1)) / sigmaA
@@ -480,9 +480,9 @@ object EpochTransition {
         // mkPoolRewardInfo, S/Rewards.hs:349-393: per pool, its poolR and its leader reward
         val poolRewards: Map[PoolKeyHash, PoolReward] =
             earning.map { case (id, (pool, appPerf)) =>
-                val sigma = Rational.ratio(BigInt(pool.stake.value), totalStake)
-                val p = Rational.ratio(BigInt(pool.pledge.value), totalStake)
-                val s = Rational.ratio(BigInt(pool.selfDelegatedOwnersStake.value), totalStake)
+                val sigma = Rational.ratio(pool.stake.toBigInt, totalStake)
+                val p = Rational.ratio(pool.pledge.toBigInt, totalStake)
+                val s = Rational.ratio(pool.selfDelegatedOwnersStake.toBigInt, totalStake)
                 val maxP =
                     if pool.pledge <= pool.selfDelegatedOwnersStake then
                         maxPool(r, a0, z0, sigma, p)
@@ -491,7 +491,7 @@ object EpochTransition {
                 // calcStakePoolOperatorReward, S/Rewards.hs:110-127. Here and in the member reward,
                 // `/ sigma` runs only when poolR > cost >= 0, so maxP > 0 and sigma > 0: SNAP keeps
                 // pledge <= selfDelegatedOwnersStake <= stake, so sigma = 0 gives p = 0 and maxP = 0
-                val cost = BigInt(pool.cost.value)
+                val cost = pool.cost.toBigInt
                 val m = Rational.of(pool.margin)
                 val leader =
                     if poolR <= cost then poolR
@@ -507,11 +507,11 @@ object EpochTransition {
                     val owner = cred match
                         case Credential.KeyHash(hash) => pool.selfDelegatedOwners.contains(hash)
                         case Credential.ScriptHash(_) => false
-                    val cost = BigInt(pool.cost.value)
+                    val cost = pool.cost.toBigInt
                     // calcStakePoolMemberReward, S/Rewards.hs:140-157; [RW-8]: no zero entry
                     if owner || info.poolR <= cost then None
                     else
-                        val t = Rational.ratio(BigInt(stake.value), totalStake)
+                        val t = Rational.ratio(stake.toBigInt, totalStake)
                         val reward =
                             (Rational(info.poolR - cost) * (Rational.one - info.margin) * t
                                 / info.sigma).floor
@@ -527,9 +527,9 @@ object EpochTransition {
         // completeRupd, :265-280: deltaR = deltaR2 - deltaR1, deltaR2 = R - Σ rewards
         val deltaR2 = r - rewards.valuesIterator.sum
         RewardUpdate(
-          deltaT = Coin.exact(deltaT1),
-          deltaR = Coin.exact(deltaR2 - deltaR1),
-          rewards = rewards.view.mapValues(Coin.exact).toMap,
+          deltaT = Coin.fromBigInt(deltaT1),
+          deltaR = Coin.fromBigInt(deltaR2 - deltaR1),
+          rewards = rewards.view.mapValues(Coin.fromBigInt).toMap,
           deltaF = -fee
         )
     }
@@ -572,10 +572,8 @@ object EpochTransition {
       * with it too, D52.
       */
     def totalObligation(certState: CertState, govState: GovState): Coin =
-        Coin(
-          certState.dstate.accounts.valuesIterator.map(_.deposit.value).sum
-              + certState.pstate.deposits.valuesIterator.map(_.value).sum
-              + certState.vstate.dreps.valuesIterator.map(_.deposit.value).sum
-              + govState.proposals.iterator.map(_.procedure.deposit.value).sum
-        )
+        (certState.dstate.accounts.valuesIterator.map(_.deposit)
+            ++ certState.pstate.deposits.valuesIterator
+            ++ certState.vstate.dreps.valuesIterator.map(_.deposit)
+            ++ govState.proposals.iterator.map(_.procedure.deposit)).foldLeft(Coin.zero)(_ + _)
 }

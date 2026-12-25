@@ -226,9 +226,9 @@ object StepError {
             "An error was returned when trying to resolve scripts for the transaction."
     }
 
-    case class FeeAlreadySet(currentFee: Long, step: TransactionBuilderStep) extends StepError {
+    case class FeeAlreadySet(currentFee: Coin, step: TransactionBuilderStep) extends StepError {
         override def explain: String =
-            s"The fee ($currentFee) is already set. You cannot set the fee more than once."
+            s"The fee (${currentFee.toBigInt}) is already set. You cannot set the fee more than once."
     }
 
     case class ValidityStartSlotAlreadySet(slot: Long, step: TransactionBuilderStep)
@@ -245,14 +245,14 @@ object StepError {
 
     case class DonationAlreadySet(current: Coin, step: TransactionBuilderStep) extends StepError {
         override def explain: String =
-            s"A treasury donation (${current.value}) is already set. " +
+            s"A treasury donation (${current.toBigInt}) is already set. " +
                 "You cannot set the donation more than once."
     }
 
     case class CurrentTreasuryValueAlreadySet(current: Coin, step: TransactionBuilderStep)
         extends StepError {
         override def explain: String =
-            s"The current treasury value (${current.value}) is already set. " +
+            s"The current treasury value (${current.toBigInt}) is already set. " +
                 "You cannot set it more than once."
     }
 

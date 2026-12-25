@@ -64,7 +64,7 @@ trait JsPlainValue extends js.Object {
 @JSExportTopLevel("Value")
 class JsValue(lovelace: js.BigInt) extends js.Object {
 
-    private var value: Value = Value(Coin(longOf(lovelace, "lovelace")))
+    private var value: Value = Value(Coin.fromBigInt(bigIntOf(lovelace, "lovelace")))
 
     /** Lovelace plus native assets. Arity tells this apart from the lovelace-only constructor. */
     def this(lovelace: js.BigInt, assets: js.Array[JsAsset]) = {
@@ -73,7 +73,7 @@ class JsValue(lovelace: js.BigInt) extends js.Object {
     }
 
     /** Lovelace. A `bigint` because the ada supply exceeds `Number.MAX_SAFE_INTEGER`. */
-    def coin: js.BigInt = value.coin.value.toJsBigInt
+    def coin: js.BigInt = value.coin.toBigInt.toJsBigInt
 
     /** The native assets, in ledger order. Empty for pure ada. */
     def assets: js.Array[JsAsset] = {

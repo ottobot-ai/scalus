@@ -1097,7 +1097,7 @@ object BlockfrostProvider {
       * Handles both Blockfrost (string quantity) and Yaci (number quantity) formats.
       */
     private def parseValue(amountArray: ujson.Arr): Value = {
-        var lovelace = 0L
+        var lovelace = Coin.zero
         val multiAssetBuilder =
             scala.collection.mutable
                 .Map[ScriptHash, scala.collection.mutable.Map[AssetName, BigInt]]()
@@ -1114,7 +1114,7 @@ object BlockfrostProvider {
                 case other => BigInt(other.toString)
 
             if unit == "lovelace" then {
-                lovelace = quantity.bigInteger.longValueExact
+                lovelace = Coin.fromBigInt(quantity)
             } else {
                 // Parse multi-asset: first 56 chars = policy ID (28 bytes hex), rest = asset name
                 val policyId = ScriptHash.fromHex(unit.take(56))
@@ -1127,11 +1127,11 @@ object BlockfrostProvider {
             }
         }
 
-        if multiAssetBuilder.isEmpty then Value.lovelace(lovelace)
+        if multiAssetBuilder.isEmpty then Value(lovelace)
         else {
             val immutableAssets: SortedMap[ScriptHash, SortedMap[AssetName, BigInt]] =
                 SortedMap.from(multiAssetBuilder.view.mapValues(m => SortedMap.from(m)))
-            Value(Coin(lovelace), MultiAsset(immutableAssets))
+            Value(lovelace, MultiAsset(immutableAssets))
         }
     }
 

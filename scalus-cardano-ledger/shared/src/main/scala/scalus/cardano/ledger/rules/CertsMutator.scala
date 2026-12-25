@@ -50,7 +50,7 @@ object CertsMutator extends STS.Mutator {
                         vstate = vstate,
                         dstate = DelegationState(accounts)
                       ),
-                      deposited = Coin((BigInt(state.deposited.value) + depositChange).toLong)
+                      deposited = state.deposited + Coin.fromBigInt(depositChange)
                     )
                     applyCertificates(context, drained, event)
     }

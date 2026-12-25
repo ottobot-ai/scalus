@@ -68,8 +68,11 @@ final class StakeStateResolver(
     def treasuryAt(epoch: Int): Coin = {
         val json = koios(s"koios-totals-$epoch.json", s"/totals?_epoch_no=$epoch", None)
             .getOrElse(sys.error(s"Koios has no totals for epoch $epoch"))
-        Coin(readFromArray[List[KoiosTotals]](json).head.treasury.toLong)
+        Coin.fromBigInt(BigInt(readFromArray[List[KoiosTotals]](json).head.treasury))
     }
+
+    private def lovelace(amount: Option[String]): Coin =
+        amount.fold(Coin.zero)(a => Coin.fromBigInt(BigInt(a)))
 
     private def accountAt(
         credential: Credential,
@@ -102,7 +105,7 @@ final class StakeStateResolver(
                 // updates of a withdraw-zero script account, which withdraws in every batch
                 case Credential.ScriptHash(_) => None
             val balance = rewardBalanceAt(credential, stakeAddress, slot, epoch)
-            ConwayAccountState(Coin(balance), Coin(reg.deposit.fold(0L)(_.toLong)), pool, drep)
+            ConwayAccountState(balance, lovelace(reg.deposit), pool, drep)
         }
     }
 
@@ -119,18 +122,20 @@ final class StakeStateResolver(
         stakeAddress: String,
         slot: SlotNo,
         epoch: Int
-    ): Long = {
+    ): Coin = {
         val rewards = koiosPages[KoiosReward](
           s"koios-account-rewards-${credentialId(credential)}",
           "/account_reward_history",
           s"""{"_stake_addresses":["$stakeAddress"]}"""
-        ).filter(_.spendable_epoch <= epoch).map(_.amount.toLong).sum
-        if rewards == 0 then 0
+        ).filter(_.spendable_epoch <= epoch)
+            .map(r => lovelace(Some(r.amount)))
+            .foldLeft(Coin.zero)(_ + _)
+        if rewards.isZero then Coin.zero
         else
             val withdrawn = blockfrostPages[BlockfrostWithdrawal](
               s"blockfrost-account-withdrawals-${credentialId(credential)}",
               s"/accounts/$stakeAddress/withdrawals"
-            ).filter(_.tx_slot < slot).map(_.amount.toLong).sum
+            ).filter(_.tx_slot < slot).map(r => lovelace(Some(r.amount))).foldLeft(Coin.zero)(_ + _)
             rewards - withdrawn
     }
 
@@ -216,7 +221,7 @@ final class StakeStateResolver(
             DRepState(
               expiry = 0,
               anchor = anchor.lastOption,
-              deposit = Coin(updates(lastRegistration).deposit.fold(0L)(_.toLong)),
+              deposit = lovelace(updates(lastRegistration).deposit),
               delegates = Set.empty
             )
         }
@@ -459,8 +464,8 @@ object StakeStateResolver {
         Certificate.PoolRegistration(
           operator = AddrKeyHash.fromArray(pool.bytes),
           vrfKeyHash = VrfKeyHash.fromHex(update.vrf_key_hash.get),
-          pledge = Coin(update.pledge.get.toLong),
-          cost = Coin(update.fixed_cost.get.toLong),
+          pledge = Coin.fromBigInt(BigInt(update.pledge.get)),
+          cost = Coin.fromBigInt(BigInt(update.fixed_cost.get)),
           margin = UnitInterval(
             margin.bigDecimal.unscaledValue.longValueExact,
             BigInt(10).pow(margin.scale).toLong

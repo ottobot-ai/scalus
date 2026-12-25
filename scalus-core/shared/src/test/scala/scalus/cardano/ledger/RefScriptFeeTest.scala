@@ -42,7 +42,7 @@ class RefScriptFeeTest extends AnyFunSuite {
         assert(RefScriptFee.fee(512000, 15L) == Coin(71688191))
     }
 
-    test("large base prices remain valid when the final fee fits Coin") {
+    test("large base prices remain valid when the final fee fits a Long") {
         assert(RefScriptFee.fee(1, Long.MaxValue) == Coin(Long.MaxValue))
         // The unused next tier must not overflow at an exact boundary.
         assert(
@@ -51,9 +51,8 @@ class RefScriptFeeTest extends AnyFunSuite {
         )
     }
 
-    test("fees outside Coin range fail explicitly") {
-        val error = intercept[ArithmeticException](RefScriptFee.fee(2, Long.MaxValue))
-        assert(error.getMessage.contains("Coin range"))
+    test("fees that do not fit in a Long are exact") {
+        assert(RefScriptFee.fee(2, Long.MaxValue) == Coin(Long.MaxValue) * 2)
     }
 
     test("negative arguments are rejected and zero price is free") {

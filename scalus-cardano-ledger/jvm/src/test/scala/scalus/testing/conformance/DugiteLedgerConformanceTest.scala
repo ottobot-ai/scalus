@@ -20,13 +20,6 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
       * that cause, so a fix must remove it.
       */
     private val expectedFailures: Map[String, (String, String)] = {
-        // spec section 20 Q9, D44: `Coin(value: Long)` cannot hold a withdrawal of a
-        // TreasuryWithdrawals above Long.MaxValue. The Imp scenario is "Withdrawals exceeding
-        // maxBound Word64 submitted in a single proposal" (conway Imp/EnactSpec.hs:129-137): the
-        // tx of test_5222 proposes it, and the state of the next three holds it. The sample holds
-        // the next three only; test_5222 is in the full corpus.
-        val bigWithdrawal = "a treasury withdrawal above Long.MaxValue (Q9, D44)"
-        val overLong = "Expected Long but got OverLong"
         // D116: the tx proposes a hard fork to 13.0. Scalus decodes the major with the bound 12 of
         // the conway master `decodeProtVer`; conway 1.22.1.0 decodes it with `decCBOR` up to
         // `MaxVersion = 13` (Conway/Governance/Procedures.hs:863, binary Version.hs:63,
@@ -35,10 +28,6 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
         val major13 = "a hard fork to 13.0 does not decode (D116)"
         val aboveMax = "Protocol version 13 exceeds the maximum expected version of 12"
         Map(
-          "test_5222" -> (bigWithdrawal, overLong),
-          "test_5223" -> (bigWithdrawal, overLong),
-          "test_5224" -> (bigWithdrawal, overLong),
-          "test_5225" -> (bigWithdrawal, overLong),
           // D116: a hard fork to 11.2609581943. `ProtocolVersion.minor` is an Int; the ledger's
           // `pvMinor` is a Natural (core BaseTypes.hs:209). GOV rejects it with
           // ProposalCantFollow, since the minor is not the current one plus 1.
@@ -165,8 +154,8 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
             "withdrawals" -> 7,
             "treasury value" -> 2,
             "donation" -> 7,
-            // every accepted case that decodes: 839 less the three of Q9
-            "state changes" -> 836
+            // every accepted case
+            "state changes" -> 839
           ),
           counts.toList.sorted
         )

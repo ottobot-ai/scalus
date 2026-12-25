@@ -19,13 +19,10 @@ class GovStateDecoderTest extends AnyFunSuite {
             )
         }
 
-    // Vectors whose stored proposal holds a Word64 above Long.MaxValue, which the Long-based
-    // Scalus types cannot hold: withdrawal amounts in a TreasuryWithdrawals
-    // (EnactSpec.hs:129-137), for `Coin(value: Long)`, and an arbitrary threshold with a
-    // denominator of 10^19 in an UpdateCommittee (GovSpec.hs:807-820), for
-    // `UnitInterval(numerator: Long, denominator: Long)`.
+    // Vectors whose stored proposal holds a Word64 above Long.MaxValue, which
+    // `UnitInterval(numerator: Long, denominator: Long)` cannot hold: an arbitrary threshold with a
+    // denominator of 10^19 in an UpdateCommittee (GovSpec.hs:807-820).
     private val aboveLong = List(
-      "ENACT.Treasury withdrawals.Withdrawals exceeding maxBound Word64 submitted in a single proposal",
       "GOV.Voting.committee member can not vote on UpdateCommittee action"
     )
 

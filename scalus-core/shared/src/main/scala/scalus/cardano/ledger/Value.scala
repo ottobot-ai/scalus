@@ -22,9 +22,9 @@ case class Value(coin: Coin, assets: MultiAsset = MultiAsset.empty) {
     @targetName("negate")
     def unary_- : Value = Value(-coin, -assets)
 
-    def isPositive: Boolean = coin.value > 0 && assets.isPositive
+    def isPositive: Boolean = coin.signum > 0 && assets.isPositive
 
-    def isNegative: Boolean = coin.value < 0 && assets.isNegative
+    def isNegative: Boolean = coin.signum < 0 && assets.isNegative
 
     def isZeroAda: Boolean = coin.isZero
     def nonZeroAda: Boolean = coin.nonZero
@@ -36,7 +36,7 @@ case class Value(coin: Coin, assets: MultiAsset = MultiAsset.empty) {
     def nonZero: Boolean = nonZeroAda || nonEmptyAssets
 
     override def toString: String = {
-        val adaStr = s"${coin.value / 1000000}.${"%06d".format(coin.value % 1000000)} ADA"
+        val adaStr = s"${Pretty.formatAda(coin)} ADA"
         if assets.isEmpty then s"Value($adaStr)"
         else s"Value($adaStr, $assets)"
     }
@@ -159,7 +159,7 @@ object Value:
     given Pretty[Value] with
         def pretty(a: Value, style: Style): Doc =
             val adaEntry =
-                Doc.text("ada:") & Pretty.lit(text(Pretty.formatAda(a.coin.value)), style)
+                Doc.text("ada:") & Pretty.lit(text(Pretty.formatAda(a.coin)), style)
             Pretty.braceList(adaEntry :: MultiAsset.formatAssetEntries(a.assets, style))
 
     extension (v: Value) {

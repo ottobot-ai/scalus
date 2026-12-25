@@ -690,7 +690,7 @@ case class EmulatorState private (
 
     /** The state with `amount` added to the reward balance of the account of `credential`. */
     def withRewards(credential: Credential, amount: Coin): EmulatorState = {
-        require(amount.value >= 0, s"rewards must not be negative, got ${amount.value}")
+        require(amount.signum >= 0, s"rewards must not be negative, got ${amount.toBigInt}")
         withTipSnapshot { s =>
             val dstate = s.ledger.certState.dstate
             val account = dstate.accounts.getOrElse(

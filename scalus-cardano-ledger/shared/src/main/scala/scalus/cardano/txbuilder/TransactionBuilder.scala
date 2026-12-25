@@ -378,7 +378,7 @@ object TransactionBuilder {
       *
       * Value: 5 ADA (5,000,000 lovelace)
       */
-    private val CollateralReturnThreshold: Long = 5_000_000L
+    private val CollateralReturnThreshold: Coin = Coin.ada(5)
 
     /** Represents different types of authorized operations (except the spending, which goes
       * separately).
@@ -998,14 +998,13 @@ object TransactionBuilder {
         val hasTokens = totalCollateralVal.assets.nonEmpty
 
         // Calculate potential return value
-        val potentialReturnAda = totalCollateralVal.coin.value - requiredCollateral.value
-        val potentialReturnValue = Value(Coin(potentialReturnAda), totalCollateralVal.assets)
+        val potentialReturnAda = totalCollateralVal.coin - requiredCollateral
+        val potentialReturnValue = Value(potentialReturnAda, totalCollateralVal.assets)
         val minAdaForReturn = MinCoinSizedTransactionOutput
             .computeMinAda(
               Sized(Output(returnAddr, potentialReturnValue)),
               protocolParams
             )
-            .value
 
         // Decide whether to create return output:
         // 1. If tokens present: MUST create return output (error if insufficient ADA)
@@ -1016,20 +1015,20 @@ object TransactionBuilder {
               TxBalancingError.InsufficientCollateralForReturn(
                 totalCollateralAda = totalCollateralVal.coin,
                 requiredCollateral = requiredCollateral,
-                minAdaForReturn = Coin(minAdaForReturn)
+                minAdaForReturn = minAdaForReturn
               )
             )
 
         val shouldCreateReturn = hasTokens ||
-            (potentialReturnAda >= minAdaForReturn && requiredCollateral.value > CollateralReturnThreshold)
+            (potentialReturnAda >= minAdaForReturn && requiredCollateral > CollateralReturnThreshold)
 
         if !shouldCreateReturn then return Right(tx)
 
         // Create return output with the available ADA (already validated sufficient if tokens present)
         val returnAda = potentialReturnAda
-        val actualTotalCollateral = Coin(totalCollateralVal.coin.value - returnAda)
+        val actualTotalCollateral = totalCollateralVal.coin - returnAda
 
-        val returnValue = Value(Coin(returnAda), totalCollateralVal.assets)
+        val returnValue = Value(returnAda, totalCollateralVal.assets)
         val returnOutput = Output(returnAddr, returnValue)
 
         val newTx = tx.withBody(
@@ -1056,8 +1055,6 @@ object TransactionBuilder {
         params: ProtocolParams,
         certState: CertState
     ): Value = {
-        // Both totals are exact: a token's total on each side can pass `Long.MaxValue` while the
-        // change, their difference, still fits.
         val produced = TxBalance.producedExact(tx, certState, params)
         // The ledger refunds the deposit held for a stake key, which `certState` need not hold.
         val assumed = withAssumedStakeDeposits(tx, certState, params)
@@ -1205,7 +1202,7 @@ object TransactionBuilder {
                     .left
                     .map(TxBalancingError.Failed(_))
                 // Don't go below initial fee
-                fee = Coin(math.max(minFee.value, initial.body.value.fee.value))
+                fee = minFee max initial.body.value.fee
                 txWithFees = txWithExUnits.withBody(_.copy(fee = fee))
                 diff = calculateChangeValue(txWithFees, resolvedUtxo, protocolParams, certState)
                 // try to balance it
@@ -1314,7 +1311,7 @@ enum TxBalancingError {
       * @param minRequired
       *   minimum additional lovelace needed, accounting for minAda requirements on change outputs
       */
-    case InsufficientFunds(valueDiff: Value, minRequired: Long)
+    case InsufficientFunds(valueDiff: Value, minRequired: Coin)
 
     /** Error when collateral contains tokens but there's insufficient ADA to create a valid
       * collateral return output.
@@ -1385,7 +1382,7 @@ enum SomeBuildError:
                             if valueDiff.assets.nonEmpty then s", tokens=${valueDiff.assets}"
                             else ""
                         new RuntimeException(
-                          s"Balancing failure: insufficient funds: adaDiff=${valueDiff.coin.value}$tokenInfo, minRequired=$minRequired"
+                          s"Balancing failure: insufficient funds: adaDiff=${valueDiff.coin.toBigInt}$tokenInfo, minRequired=${minRequired.toBigInt}"
                         )
                     case TxBalancingError.InsufficientCollateralForReturn(
                           totalAda,
@@ -1394,7 +1391,7 @@ enum SomeBuildError:
                         ) =>
                         new RuntimeException(
                           s"Collateral contains tokens but insufficient ADA for return output. " +
-                              s"Total: ${totalAda.value}, required: ${required.value}, minAda: ${minAda.value}"
+                              s"Total: ${totalAda.toBigInt}, required: ${required.toBigInt}, minAda: ${minAda.toBigInt}"
                         )
                 }
             case SomeBuildError.ValidationError(e, context) => e
@@ -1415,13 +1412,13 @@ enum SomeBuildError:
         case BalancingError(TxBalancingError.InsufficientFunds(valueDiff, required), _) =>
             val tokenInfo =
                 if valueDiff.assets.nonEmpty then s", tokens=${valueDiff.assets}" else ""
-            s"Insufficient funds: adaDiff=${valueDiff.coin.value}$tokenInfo, need $required more"
+            s"Insufficient funds: adaDiff=${valueDiff.coin.toBigInt}$tokenInfo, need ${required.toBigInt} more"
         case BalancingError(
               TxBalancingError.InsufficientCollateralForReturn(totalAda, required, minAda),
               _
             ) =>
             s"Collateral contains tokens but insufficient ADA for return output. " +
-                s"Total: ${totalAda.value}, required: ${required.value}, minAda: ${minAda.value}"
+                s"Total: ${totalAda.toBigInt}, required: ${required.toBigInt}, minAda: ${minAda.toBigInt}"
         case ValidationError(e, _) =>
             s"Transaction validation failed: ${e.getClass.getSimpleName} - ${e.getMessage}"
     }

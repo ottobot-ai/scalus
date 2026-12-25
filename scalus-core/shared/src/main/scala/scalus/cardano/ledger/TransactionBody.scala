@@ -140,7 +140,7 @@ case class TransactionBody private[ledger] (
 
     /** The ledger's donation is a `Coin` where zero means none, and key 22 is a positive coin */
     require(
-      donation.forall(_.value > 0),
+      donation.forall(_.signum > 0),
       "A treasury donation must be positive; use None for no donation"
     )
 
@@ -1023,7 +1023,7 @@ object TransactionBody:
             val withdrawalsDoc = a.withdrawals.fold(empty) { w =>
                 val entries = w.withdrawals.toList.map { case (ra, coin) =>
                     val addrStr = ra.address.toBech32.getOrElse(ra.address.toHex)
-                    text(addrStr) + text(" -> ") + text(formatAda(coin.value))
+                    text(addrStr) + text(" -> ") + text(formatAda(coin))
                 }
                 if entries.nonEmpty then
                     line + text("withdrawals:") / stack(entries.map(text("- ") + _)).indent(2)
@@ -1062,7 +1062,7 @@ object TransactionBody:
             }
 
             val totalCollateralDoc = a.totalCollateral.fold(empty) { c =>
-                line + text(s"totalCollateral: ${formatAda(c.value)}")
+                line + text(s"totalCollateral: ${formatAda(c)}")
             }
 
             val votingProceduresDoc = a.votingProcedures.fold(empty) { vp =>
@@ -1089,18 +1089,18 @@ object TransactionBody:
             val proposalProceduresDoc =
                 if a.proposalProcedures.toSeq.nonEmpty then
                     val entries = a.proposalProcedures.toSeq.toList.map { p =>
-                        text(s"deposit=${formatAda(p.deposit.value)}, action=${p.govAction}")
+                        text(s"deposit=${formatAda(p.deposit)}, action=${p.govAction}")
                     }
                     line + text("proposalProcedures:") / stack(entries.map(text("- ") + _))
                         .indent(2)
                 else empty
 
             val currentTreasuryValueDoc = a.currentTreasuryValue.fold(empty) { c =>
-                line + text(s"currentTreasuryValue: ${formatAda(c.value)}")
+                line + text(s"currentTreasuryValue: ${formatAda(c)}")
             }
 
             val donationDoc = a.donation.fold(empty) { c =>
-                line + text(s"donation: ${formatAda(c.value)}")
+                line + text(s"donation: ${formatAda(c)}")
             }
 
             def accountDoc(account: RewardAccount) =
@@ -1130,7 +1130,7 @@ object TransactionBody:
                     )
                 else empty
             val directDepositsDoc =
-                accountsDoc("directDeposits", a.directDeposits)(c => text(formatAda(c.value)))
+                accountsDoc("directDeposits", a.directDeposits)(c => text(formatAda(c)))
             val intervalDoc = (i: AccountBalanceInterval) =>
                 Pretty[AccountBalanceInterval].pretty(i, style)
             val accountBalanceIntervalsDoc =

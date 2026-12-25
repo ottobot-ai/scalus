@@ -230,7 +230,7 @@ object Ratify {
         }
         meets(
           required, {
-              val (yes, abstain) = env.poolDistribution.stake.foldLeft((0L, 0L)) {
+              val (yes, abstain) = env.poolDistribution.stake.foldLeft((Coin.zero, Coin.zero)) {
                   case ((yes, abstain), (pool, stake)) =>
                       val vote = p.spoVotes.get(pool) match
                           case Some(vote) => vote
@@ -240,11 +240,11 @@ object Ratify {
                                   case _ if isBootstrap(state.params)  => Vote.Abstain
                                   case _                               => defaultVote(pool)
                       vote match
-                          case Vote.Yes     => (yes + stake.value, abstain)
-                          case Vote.Abstain => (yes, abstain + stake.value)
+                          case Vote.Yes     => (yes + stake, abstain)
+                          case Vote.Abstain => (yes, abstain + stake)
                           case Vote.No      => (yes, abstain)
               }
-              Rational.ratio(yes, env.poolDistribution.total.value - abstain)
+              Rational.ratio(yes.toBigInt, (env.poolDistribution.total - abstain).toBigInt)
           }
         )
     }
@@ -273,26 +273,25 @@ object Ratify {
             case GovAction.InfoAction             => None
         meets(
           required, {
-              val (yes, total) = env.dRepDistribution.foldLeft((0L, 0L)) {
+              val (yes, total) = env.dRepDistribution.foldLeft((Coin.zero, Coin.zero)) {
                   case ((yes, total), (dRep, stake)) =>
-                      val s = stake.value
                       dRep match
                           case DRep.AlwaysAbstain => (yes, total)
                           case DRep.AlwaysNoConfidence =>
                               p.action match
-                                  case _: GovAction.NoConfidence => (yes + s, total + s)
-                                  case _                         => (yes, total + s)
+                                  case _: GovAction.NoConfidence => (yes + stake, total + stake)
+                                  case _                         => (yes, total + stake)
                           case _ =>
                               val active = CertsMutator.drepCredential(dRep).filter { cred =>
                                   env.dReps.get(cred).exists(env.currentEpoch <= _.expiry)
                               }
                               active.map(p.drepVotes.get) match
                                   case None                     => (yes, total)
-                                  case Some(Some(Vote.Yes))     => (yes + s, total + s)
+                                  case Some(Some(Vote.Yes))     => (yes + stake, total + stake)
                                   case Some(Some(Vote.Abstain)) => (yes, total)
-                                  case Some(_)                  => (yes, total + s)
+                                  case Some(_)                  => (yes, total + stake)
               }
-              Rational.ratio(yes, total)
+              Rational.ratio(yes.toBigInt, total.toBigInt)
           }
         )
     }

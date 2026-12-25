@@ -87,6 +87,6 @@ private[node] object KupoJson {
                 .map((_, name, quantity) => AssetName(ByteString.fromHex(name)) -> quantity)
                 .toMap
         }
-        Value.assets(byPolicy, Coin(json("coins").num.toLongExact))
+        Value.assets(byPolicy, NodeServices.readCoin(json("coins")))
     }
 }

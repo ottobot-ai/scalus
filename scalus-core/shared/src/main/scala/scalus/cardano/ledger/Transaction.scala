@@ -293,7 +293,7 @@ object Transaction {
             body.withdrawals.foreach { w =>
                 val entries = w.withdrawals.toList.map { case (ra, coin) =>
                     val addrStr = ra.address.toBech32.getOrElse(ra.address.toHex)
-                    text(addrStr) + text(" -> ") + text(formatAda(coin.value))
+                    text(addrStr) + text(" -> ") + text(formatAda(coin))
                 }
                 if entries.nonEmpty then
                     fields += text("withdrawals:") / stack(entries.map(text("- ") + _)).indent(2)
@@ -326,9 +326,7 @@ object Transaction {
             }
 
             // Total collateral
-            body.totalCollateral.foreach(c =>
-                fields += text(s"totalCollateral: ${formatAda(c.value)}")
-            )
+            body.totalCollateral.foreach(c => fields += text(s"totalCollateral: ${formatAda(c)}"))
 
             // Voting procedures
             body.votingProcedures.foreach { vp =>
@@ -355,17 +353,17 @@ object Transaction {
             // Proposal procedures
             if body.proposalProcedures.toSeq.nonEmpty then
                 val entries = body.proposalProcedures.toSeq.toList.map { p =>
-                    text(s"deposit=${formatAda(p.deposit.value)}, action=${p.govAction}")
+                    text(s"deposit=${formatAda(p.deposit)}, action=${p.govAction}")
                 }
                 fields += text("proposalProcedures:") / stack(entries.map(text("- ") + _)).indent(2)
 
             // Current treasury value
             body.currentTreasuryValue.foreach { c =>
-                fields += text(s"currentTreasuryValue: ${formatAda(c.value)}")
+                fields += text(s"currentTreasuryValue: ${formatAda(c)}")
             }
 
             // Donation
-            body.donation.foreach(c => fields += text(s"donation: ${formatAda(c.value)}"))
+            body.donation.foreach(c => fields += text(s"donation: ${formatAda(c)}"))
 
             // VKey witnesses (just hashes)
             val vkeyDocs = ws.vkeyWitnesses.toSeq.map(Pretty[VKeyWitness].pretty(_, style)).toList

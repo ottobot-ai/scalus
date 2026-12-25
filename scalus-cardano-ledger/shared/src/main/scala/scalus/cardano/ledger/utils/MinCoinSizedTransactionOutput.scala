@@ -20,7 +20,7 @@ object MinCoinSizedTransactionOutput {
     ): Coin = {
         val utxoCostPerByte = protocolParams.utxoCostPerByte
         val size = sizedTransactionOutput.size
-        val minAda = Coin((constantOverhead + size) * utxoCostPerByte)
+        val minAda = Coin(utxoCostPerByte) * (constantOverhead + size)
         minAda
     }
 

@@ -381,11 +381,6 @@ object CardanoLedgerVectors {
       * cause (D37). Each listed case must still fail, so a fix must remove it from this list.
       */
     val expectedFailures: Map[String, Set[String]] = Map(
-      // A Word64 above Long.MaxValue that `Coin(value: Long)` cannot hold: withdrawal amounts of
-      // a TreasuryWithdrawals in the state (EnactSpec.hs:129-137). The harness cannot decode the
-      // old state, spec section 20 Q9.
-      s"${conway}ENACT.Treasury withdrawals.Withdrawals exceeding maxBound Word64 submitted in a single proposal" ->
-          Set("10", "11", "12", "13"),
       // A threshold denominator of 10^19 that `UnitInterval(Long, Long)` cannot hold, in an
       // UpdateCommittee in the state (GovSpec.hs:807-820), spec section 20 Q9.
       s"${conway}GOV.Voting.committee member can not vote on UpdateCommittee action" ->

@@ -133,15 +133,13 @@ enum Certificate {
 
 object Certificate {
 
-    /** Total key-deregistration refunds; throws `ArithmeticException` when the sum does not fit in
-      * a `Long`.
-      */
+    /** Total key-deregistration refunds */
     def shelleyTotalRefundsTxCerts(
         lookupStakingDeposit: Credential => Option[Coin],
         params: ProtocolParams,
         certificates: Iterable[Certificate]
     ): Coin =
-        Coin.exact(shelleyTotalRefundsTxCertsExact(lookupStakingDeposit, params, certificates))
+        Coin.fromBigInt(shelleyTotalRefundsTxCertsExact(lookupStakingDeposit, params, certificates))
 
     /** [[shelleyTotalRefundsTxCerts]] as an unbounded sum, as Haskell `shelleyTotalRefundsTxCerts`:
       * a deregistration refunds the current key deposit if an earlier certificate of the tx
@@ -159,7 +157,7 @@ object Certificate {
     ): BigInt =
         if params.protocolVersion.major >= 12 then
             certificates.foldLeft(BigInt(0)) {
-                case (total, Certificate.UnregCert(_, Some(refund))) => total + refund.value
+                case (total, Certificate.UnregCert(_, Some(refund))) => total + refund.toBigInt
                 case (total, _)                                      => total
             }
         else
@@ -170,13 +168,12 @@ object Certificate {
                 cert.lookupRegStakeTxCert.foreach(regCreds += _)
                 cert.lookupUnRegStakeTxCert.foreach { cred =>
                     if regCreds.remove(cred) then totalRefunds += params.stakeAddressDeposit
-                    else lookupStakingDeposit(cred).foreach(totalRefunds += _.value)
+                    else lookupStakingDeposit(cred).foreach(totalRefunds += _.toBigInt)
                 }
             }
             totalRefunds
 
-    /** Total DRep-deregistration refunds, the ones the certificates state; throws
-      * `ArithmeticException` when the sum does not fit in a `Long`.
+    /** Total DRep-deregistration refunds, the ones the certificates state
       *
       * @param lookupDRepDeposit
       *   not used: the ledger counts the stated refund, and its certificate rules compare it with
@@ -185,14 +182,14 @@ object Certificate {
     def conwayDRepRefundsTxCerts(
         lookupDRepDeposit: Credential => Option[Coin],
         certificates: Iterable[Certificate]
-    ): Coin = Coin.exact(conwayDRepRefundsTxCertsExact(certificates))
+    ): Coin = Coin.fromBigInt(conwayDRepRefundsTxCertsExact(certificates))
 
     /** [[conwayDRepRefundsTxCerts]] as an unbounded sum, as Haskell `conwayDRepRefundsTxCerts`. */
     private[ledger] def conwayDRepRefundsTxCertsExact(
         certificates: Iterable[Certificate]
     ): BigInt =
         certificates.foldLeft(BigInt(0)) {
-            case (total, Certificate.UnregDRepCert(_, refund)) => total + refund.value
+            case (total, Certificate.UnregDRepCert(_, refund)) => total + refund.toBigInt
             case (total, _)                                    => total
         }
 
@@ -224,14 +221,12 @@ object Certificate {
       *   Certificates in the transaction
       * @return
       *   Total deposit amount
-      * @throws java.lang.ArithmeticException
-      *   when the total does not fit in a `Long`
       */
     def shelleyTotalDeposits(
         params: ProtocolParams,
         isRegisteredPool: PoolKeyHash => Boolean,
         certificates: Iterable[Certificate]
-    ): Coin = Coin.exact(shelleyTotalDepositsExact(params, isRegisteredPool, certificates))
+    ): Coin = Coin.fromBigInt(shelleyTotalDepositsExact(params, isRegisteredPool, certificates))
 
     /** [[shelleyTotalDeposits]] as an unbounded sum. A registration pays the current key deposit,
       * whatever deposit it states: the certificate rules compare the stated one, and they do not
@@ -265,13 +260,11 @@ object Certificate {
       *   Certificates in the transaction
       * @return
       *   Total DRep deposit amount
-      * @throws java.lang.ArithmeticException
-      *   when the total does not fit in a `Long`
       */
     def conwayDRepDeposits(
         params: ProtocolParams,
         certificates: Iterable[Certificate]
-    ): Coin = Coin.exact(conwayDRepDepositsExact(params, certificates))
+    ): Coin = Coin.fromBigInt(conwayDRepDepositsExact(params, certificates))
 
     /** [[conwayDRepDeposits]] as an unbounded sum, as Haskell `conwayDRepDepositsTxCerts`: a
       * registration pays the current DRep deposit, whatever deposit it states.
@@ -328,10 +321,10 @@ object Certificate {
                 blsKey.foreach(w.write(_))
 
                 // Write pledge
-                w.writeLong(pledge.value)
+                w.write(pledge)
 
                 // Write cost
-                w.writeLong(cost.value)
+                w.write(cost)
 
                 // Write margin
                 w.write(margin)
@@ -615,8 +608,8 @@ object Certificate {
             def credDoc(c: Credential) = Pretty[Credential].pretty(c, style)
             def drepDoc(d: DRep) = Pretty[DRep].pretty(d, style)
             def anchorDoc(a: Anchor) = Pretty[Anchor].pretty(a, style)
-            def depositDoc(c: Coin) = text(s", deposit=${formatAda(c.value)}")
-            def refundDoc(c: Coin) = text(s", refund=${formatAda(c.value)}")
+            def depositDoc(c: Coin) = text(s", deposit=${formatAda(c)}")
+            def refundDoc(c: Coin) = text(s", refund=${formatAda(c)}")
             def poolDoc(p: PoolKeyHash) = text(", pool=") + text(p.toHex)
             def optAnchor(opt: Option[Anchor]) =
                 opt.fold(Doc.empty)(a => text(", anchor=") + anchorDoc(a))
@@ -627,8 +620,8 @@ object Certificate {
                 case Certificate.PoolRegistration(op, _, pledge, cost, _, _, _, _, _, _) =>
                     text("PoolRegistration") + inParens(
                       text("operator=") + text(op.toHex) +
-                          text(s", pledge=${formatAda(pledge.value)}") +
-                          text(s", cost=${formatAda(cost.value)}")
+                          text(s", pledge=${formatAda(pledge)}") +
+                          text(s", cost=${formatAda(cost)}")
                     )
                 case Certificate.PoolRetirement(pool, epoch) =>
                     text("PoolRetirement") + inParens(

@@ -112,14 +112,13 @@ private[node] object OgmiosJson {
     }
 
     private def readValue(value: Json): Value = {
-        val lovelace = value("ada")("lovelace").num.toLongExact
         val assets = value.obj.iterator.collect {
             case (policy, names) if policy != "ada" =>
                 ScriptHash.fromHex(policy) -> names.obj.iterator.map { (name, quantity) =>
                     AssetName(ByteString.fromHex(name)) -> NodeServices.readQuantity(quantity)
                 }.toMap
         }.toMap
-        Value.assets(assets, Coin(lovelace))
+        Value.assets(assets, NodeServices.readCoin(value("ada")("lovelace")))
     }
 
     /** spec [kupmios.ogmios.native-script] */

@@ -93,7 +93,7 @@ object RewardsCalculation:
         totalActiveStake: Coin,
         config: RewardsConfig
     ): Map[PoolKeyHash, Coin] =
-        if totalActiveStake.value == 0 then Map.empty
+        if totalActiveStake.isZero then Map.empty
         else
             poolStakes.map { case (poolId, stake) =>
                 // Proportional rewards based on stake
@@ -140,7 +140,7 @@ object RewardsCalculation:
             if poolReward > leaderReward then poolReward - leaderReward else Coin.zero
 
         val memberRewards =
-            if poolStake.value > 0 then
+            if poolStake.signum > 0 then
                 memberStakes.map { case (credential, stake) =>
                     val reward = divideProportionally(memberRewardsPool, stake, poolStake)
                     credential -> reward
@@ -163,15 +163,12 @@ object RewardsCalculation:
 
     /** Helper: Multiply coin by a double (for percentages) */
     private def multiplyByDouble(coin: Coin, factor: Double): Coin =
-        Coin((coin.value.toDouble * factor).toLong)
+        Coin.fromBigInt(BigDecimal(coin.toBigInt.toDouble * factor).toBigInt)
 
     /** Helper: Divide coin proportionally */
     private def divideProportionally(total: Coin, part: Coin, whole: Coin): Coin =
-        if whole.value == 0 then Coin.zero
-        else
-            // Use BigInt to avoid overflow when multiplying large values
-            val result = (BigInt(total.value) * BigInt(part.value)) / BigInt(whole.value)
-            Coin(result.toLong)
+        if whole.isZero then Coin.zero
+        else Coin.fromBigInt((total.toBigInt * part.toBigInt) / whole.toBigInt)
 
     /** Pool parameters needed for rewards calculation */
     case class PoolParameters(

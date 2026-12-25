@@ -237,7 +237,7 @@ object LedgerToPlutusTranslation {
     // Ledger Coin translation retains the ADA entry even when its quantity is zero.
     private def getAdaEntry(coin: Coin) =
         v1.Value.adaPolicyId -> prelude.List.singleton(
-          v1.Value.adaTokenName -> BigInt(coin.value)
+          v1.Value.adaTokenName -> coin.toBigInt
         )
 
     /** Convert scalus.cardano.ledger.Value to scalus.ledger.api.v1.Value.
@@ -402,7 +402,7 @@ object LedgerToPlutusTranslation {
     ): IndexedSeq[(v1.Credential, BigInt)] =
         withdrawals
             .map(_.withdrawals.toIndexedSeq.map { (rewardAccount, coin) =>
-                getRewardAccount(rewardAccount) -> BigInt(coin.value)
+                getRewardAccount(rewardAccount) -> coin.toBigInt
             })
             .getOrElse(IndexedSeq.empty)
 
@@ -503,10 +503,10 @@ object LedgerToPlutusTranslation {
             case Certificate.RegCert(credential, coin) =>
                 v3.TxCert.RegStaking(
                   getCredential(credential),
-                  coin.map(c => BigInt(c.value)).asScalus
+                  coin.map(c => c.toBigInt).asScalus
                 )
             case Certificate.RegDRepCert(credential, coin, _) =>
-                v3.TxCert.RegDRep(getCredential(credential), BigInt(coin.value))
+                v3.TxCert.RegDRep(getCredential(credential), coin.toBigInt)
             case Certificate.ResignCommitteeColdCert(coldCredential, _) =>
                 v3.TxCert.ResignColdCommittee(getCredential(coldCredential))
             case Certificate.StakeDelegation(credential, poolKeyHash) =>
@@ -518,7 +518,7 @@ object LedgerToPlutusTranslation {
                 v3.TxCert.RegDeleg(
                   getCredential(credential),
                   v3.Delegatee.Stake(v1.PubKeyHash(poolKeyHash)),
-                  BigInt(coin.value)
+                  coin.toBigInt
                 )
             case Certificate.StakeVoteDelegCert(credential, poolKeyHash, drep) =>
                 v3.TxCert.DelegStaking(
@@ -535,15 +535,15 @@ object LedgerToPlutusTranslation {
                     v1.PubKeyHash(poolKeyHash),
                     getDRep(drep)
                   ),
-                  BigInt(coin.value)
+                  coin.toBigInt
                 )
             case Certificate.UnregCert(credential, coin) =>
                 v3.TxCert.UnRegStaking(
                   getCredential(credential),
-                  coin.map(c => BigInt(c.value)).asScalus
+                  coin.map(c => c.toBigInt).asScalus
                 )
             case Certificate.UnregDRepCert(credential, coin) =>
-                v3.TxCert.UnRegDRep(getCredential(credential), BigInt(coin.value))
+                v3.TxCert.UnRegDRep(getCredential(credential), coin.toBigInt)
             case Certificate.UpdateDRepCert(credential, _) =>
                 v3.TxCert.UpdateDRep(getCredential(credential))
             case Certificate.VoteDelegCert(credential, drep) =>
@@ -555,7 +555,7 @@ object LedgerToPlutusTranslation {
                 v3.TxCert.RegDeleg(
                   getCredential(credential),
                   v3.Delegatee.Vote(getDRep(drep)),
-                  BigInt(coin.value)
+                  coin.toBigInt
                 )
     }
 
@@ -704,7 +704,7 @@ object LedgerToPlutusTranslation {
           inputs = inputs,
           referenceInputs = referenceInputs,
           outputs = prelude.List.from(body.outputs.view.map(getTxOutV2)),
-          fee = body.fee.value,
+          fee = body.fee.toBigInt,
           mint = getMintValueV3(body.mint),
           certificates = prelude.List
               .from(body.certificates.toSeq.view.map(getTxCertV3)),
@@ -737,13 +737,13 @@ object LedgerToPlutusTranslation {
             body.proposalProcedures.toSeq.view.map(getProposalProcedureV3)
           ),
           currentTreasuryAmount = body.currentTreasuryValue
-              .map(coin => prelude.Option.Some(BigInt(coin.value)))
+              .map(coin => prelude.Option.Some(coin.toBigInt))
               .getOrElse(prelude.Option.None),
           // A zero donation is no donation: the ledger maps `Coin 0` to Nothing
           // (Conway/TxInfo.hs:539-542), and `guardConwayFeaturesForPlutusV1V2` lets it through.
           treasuryDonation = body.donation
               .filter(_.nonZero)
-              .map(coin => prelude.Option.Some(BigInt(coin.value)))
+              .map(coin => prelude.Option.Some(coin.toBigInt))
               .getOrElse(prelude.Option.None)
         )
     }
@@ -896,7 +896,7 @@ object LedgerToPlutusTranslation {
       */
     def getProposalProcedureV3(proposal: ProposalProcedure): v3.ProposalProcedure = {
         v3.ProposalProcedure(
-          proposal.deposit.value,
+          proposal.deposit.toBigInt,
           getRewardAccount(proposal.rewardAccount),
           getGovernanceActionV3(proposal.govAction)
         )
@@ -925,7 +925,7 @@ object LedgerToPlutusTranslation {
                 )
             case GovAction.TreasuryWithdrawals(withdrawals, policy) =>
                 val wdwls = withdrawals.map { case (account, coin) =>
-                    getRewardAccount(account) -> BigInt(coin.value)
+                    getRewardAccount(account) -> coin.toBigInt
                 }.toSeq
                 v3.GovernanceAction.TreasuryWithdrawals(
                   withdrawals = SortedMap.fromList(prelude.List.from(wdwls)),
@@ -1114,7 +1114,7 @@ object LedgerToPlutusTranslation {
             )
 
         body.donation match
-            case Some(coin) if coin.value != 0 =>
+            case Some(coin) if coin.nonZero =>
                 throw new IllegalArgumentException(
                   s"TreasuryDonationFieldNotSupported: Donation field not supported in Plutus V1/V2: $coin"
                 )

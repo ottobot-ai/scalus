@@ -565,6 +565,45 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
         // scalus.json: the mutable JSON tree over jsoniter-scala. It is meant to move to
         // jsoniter-scala, so its API can change between releases.
         ProblemFilters.exclude[Problem]("scalus.json.*"),
+        // A coin holds any integer (#566), a recorded break listed under Upgrading in CHANGELOG.md:
+        // `Coin` is no longer a case class of a Long, so what the compiler makes for one is gone.
+        // `Coin(1000L)`, `new Coin(1000L)` and `value` keep their signatures.
+        ProblemFilters.exclude[MissingTypesProblem](
+          "scalus.cardano.ledger.Coin"
+        ),
+        ProblemFilters.exclude[MissingTypesProblem](
+          "scalus.cardano.ledger.Coin$"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.canEqual"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.productArity"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.productPrefix"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.productElement"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.productElementName"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.copy"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.copy$default$1"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin._1"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.unapply"
+        ),
+        ProblemFilters.exclude[DirectMissingMethodProblem](
+          "scalus.cardano.ledger.Coin.fromProduct"
+        ),
         // Batch 7 builtins (CIP-168, step 0c of docs/design/plutus4/plan.md), a recorded break
         // listed under Upgrading in CHANGELOG.md. The case class BuiltinCostModel has five more
         // costing functions, so its constructor, `apply` and `copy` take five more arguments: code
@@ -1360,7 +1399,13 @@ lazy val scalusCardanoLedger = crossProject(JSPlatform, JVMPlatform)
         // CHANGELOG.md.
         ProblemFilters.exclude[Problem](
           "scalus.cardano.txbuilder.TxBuilderException#InsufficientTokensException.*"
-        )
+        ),
+        // The lovelace amounts in these errors are `Coin` (#566), a recorded break listed under
+        // Upgrading in CHANGELOG.md.
+        ProblemFilters.exclude[Problem](
+          "scalus.cardano.txbuilder.TxBalancingError#InsufficientFunds.*"
+        ),
+        ProblemFilters.exclude[Problem]("scalus.cardano.txbuilder.StepError#FeeAlreadySet.*")
       ),
       crossScalaVersions := supportedScalaVersions,
       scalacOptions ++= commonScalacOptions,

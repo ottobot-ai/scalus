@@ -8,10 +8,8 @@ import scala.collection.mutable
   * valid.
   *
   * The ledger adds values up with Haskell's `Integer` (`MaryValue`), so its sums never overflow. A
-  * [[Value]] holds its lovelace as a `Long`, and a transaction can push a sum past `Long.MaxValue`:
-  * every output may hold up to that many lovelace, and a certificate or a proposal declares its own
-  * deposit. Such a sum is taken here and compared exactly. Zero amounts are dropped, so two values
-  * are equal exactly when all their amounts are.
+  * sum of many values is taken here without building a [[Value]] for each step. Zero amounts are
+  * dropped, so two values are equal exactly when all their amounts are.
   */
 private[cardano] final case class ExactValue private (
     coin: BigInt,
@@ -24,18 +22,8 @@ private[cardano] final case class ExactValue private (
 
     def +(value: Value): ExactValue = this + ExactValue(value)
 
-    /** The same value as a [[Value]]; throws `ArithmeticException` when the lovelace does not fit
-      * in a `Long`.
-      */
-    def toValue: Value = convert(amount => Coin.exact(amount).value)
-
-    /** The same value as a [[Value]], with the lovelace clamped to the `Long` range, for an error
-      * report.
-      */
-    def toClampedValue: Value = convert(ExactValue.clampedLong)
-
-    private def convert(toLong: BigInt => Long): Value =
-        Value(Coin(toLong(coin)), MultiAsset(assets))
+    /** The same value as a [[Value]] */
+    def toValue: Value = Value(Coin.fromBigInt(coin), MultiAsset(assets))
 }
 
 private[cardano] object ExactValue {
@@ -59,19 +47,13 @@ private[cardano] object ExactValue {
         total.result
     }
 
-    private def clampedLong(amount: BigInt): Long = {
-        if amount > Long.MaxValue then Long.MaxValue
-        else if amount < Long.MinValue then Long.MinValue
-        else amount.toLong
-    }
-
     /** Adds amounts up in place, so that a sum of many values builds its maps once. */
     private final class Accumulator {
         private var coin = BigInt(0)
         private val assets = mutable.HashMap.empty[PolicyId, mutable.HashMap[AssetName, BigInt]]
 
         def add(value: Value): Unit = {
-            coin += value.coin.value
+            coin += value.coin.toBigInt
             value.assets.assets.foreach { (policy, amounts) =>
                 amounts.foreach((name, amount) => add(policy, name, amount))
             }

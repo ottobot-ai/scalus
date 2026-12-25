@@ -167,7 +167,7 @@ object TransactionBuilderStep {
       *   if amount is not positive
       */
     case class Donate(amount: Coin) extends TransactionBuilderStep {
-        require(amount.value > 0, "Donation amount must be positive")
+        require(amount.signum > 0, "Donation amount must be positive")
     }
 
     /** Declare the current treasury value (Conway `current_treasury_value`, CDDL key 21).

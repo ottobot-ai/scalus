@@ -23,11 +23,7 @@ object RefScriptFee {
     /** Tier stride in bytes, 25,600. */
     private val sizeIncrement: Int = 25600
 
-    /** Fee for `sizeInBytes` total reference-script bytes at base price `costPerByte`.
-      *
-      * @throws java.lang.ArithmeticException
-      *   if the final fee exceeds the range of Coin.
-      */
+    /** Fee for `sizeInBytes` total reference-script bytes at base price `costPerByte` */
     @static
     def fee(sizeInBytes: Int, costPerByte: Long): Coin = {
         require(sizeInBytes >= 0, s"negative reference-script size: $sizeInBytes")
@@ -43,8 +39,6 @@ object RefScriptFee {
         val total = BigInt(costPerByte) * (
           BigInt(sizeIncrement) * 5 * (numerator - denominator) + remainder * numerator
         ) / denominator
-        if !total.isValidLong then
-            throw new ArithmeticException("reference-script fee exceeds Coin range")
-        Coin(total.toLong)
+        Coin.fromBigInt(total)
     }
 }

@@ -566,7 +566,7 @@ enum Result:
                 s"""Success executing script:
               | term: ${term.show}
               | budget: ${budget.showJson}
-              | fee: ${budget.fee(prices).value} lovelace
+              | fee: ${budget.fee(prices).toBigInt} lovelace
               | costs:\n${Result.showCosts(costs, prices)}
               | logs: ${logs.mkString("\n")}""".stripMargin
             case Failure(exception, budget, costs, logs) =>
@@ -625,9 +625,9 @@ object Result:
                     case ExBudgetCategory.Startup        => "Startup"
                     case ExBudgetCategory.Step(kind)     => kind.toString
                     case ExBudgetCategory.BuiltinApp(bn) => bn.toString
-                (kind, v.length, budgetSum.memory, budgetSum.steps, budgetSum.fee(prices).value)
+                (kind, v.length, budgetSum.memory, budgetSum.steps, budgetSum.fee(prices).toBigInt)
             }
-            .sortBy(_._5)(using Ordering[Long].reverse)
+            .sortBy(_._5)(using Ordering[BigInt].reverse)
             .toSeq
 
         if rows.isEmpty then "No costs recorded"

@@ -103,12 +103,9 @@ object PlutusScriptsTransactionMutator extends STS.Mutator {
                                     )
                             }
                         }
-                        .foldLeft(BigInt(0))(_ + _.value)
+                        .foldLeft(Coin.zero)(_ + _)
 
-                    // The collateral inputs can hold more than `Long.MaxValue` lovelace together,
-                    // so they are summed exactly before the return is taken off.
-                    val collectedCollateral =
-                        Coin.exact(collateralCoins - collateralReturnCoins.value)
+                    val collectedCollateral = collateralCoins - collateralReturnCoins
 
                     // TODO full transition
                     success(

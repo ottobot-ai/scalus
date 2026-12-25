@@ -245,8 +245,8 @@ class FeesOkValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
         assert(!scriptFee.isValidLong)
         validateEnormousRedeemers(20) match
             case Left(error: TransactionException.FeesOkException) =>
-                // The report clamps the min fee to the Long range.
-                assert(error.minRequiredFee == Coin(Long.MaxValue))
+                val sizeFee = error.minRequiredFee.toBigInt - scriptFee
+                assert(sizeFee > 0 && sizeFee < Coin.ada(1).value, s"size fee $sizeFee")
                 assert(error.transactionFee == Coin.ada(10))
             case other => fail(s"expected FeesOkException, got $other")
     }

@@ -61,10 +61,10 @@ object TxBuilderException {
               case TxBalancingError.InsufficientFunds(valueDiff, minRequired) =>
                   val tokenInfo =
                       if valueDiff.assets.nonEmpty then s", tokens=${valueDiff.assets}" else ""
-                  s"Insufficient funds: need $minRequired more lovelace, adaDiff=${valueDiff.coin.value}$tokenInfo"
+                  s"Insufficient funds: need ${minRequired.toBigInt} more lovelace, adaDiff=${valueDiff.coin.toBigInt}$tokenInfo"
               case TxBalancingError.InsufficientCollateralForReturn(totalAda, required, minAda) =>
                   s"Collateral contains tokens but insufficient ADA for return output. " +
-                      s"Total: ${totalAda.value}, required: ${required.value}, minAda: ${minAda.value}"
+                      s"Total: ${totalAda.toBigInt}, required: ${required.toBigInt}, minAda: ${minAda.toBigInt}"
           },
           error match {
               case TxBalancingError.EvaluationFailed(cause) => cause
@@ -102,7 +102,7 @@ object TxBuilderException {
         available: Coin,
         sponsorAddress: Address
     ) extends TxBuilderException(
-          s"Insufficient ADA at $sponsorAddress: need ${required.value} lovelace, found only ${available.value}"
+          s"Insufficient ADA at $sponsorAddress: need ${required.toBigInt} lovelace, found only ${available.toBigInt}"
         )
 
     /** Insufficient tokens for transaction completion. */
@@ -129,9 +129,9 @@ object TxBuilderException {
         maxCollateralInputs: Long,
         sponsorAddress: Address
     ) extends TxBuilderException(
-          s"Cannot select sufficient collateral at $sponsorAddress: need ${required.value} lovelace, " +
+          s"Cannot select sufficient collateral at $sponsorAddress: need ${required.toBigInt} lovelace, " +
               s"but the best selection within maxCollateralInputs=$maxCollateralInputs UTxOs has only " +
-              s"${bestAvailable.value} lovelace. Consolidate UTxOs or provide explicit collateral via collaterals(...)."
+              s"${bestAvailable.toBigInt} lovelace. Consolidate UTxOs or provide explicit collateral via collaterals(...)."
         )
 
     /** Deferred step resolution failed.
@@ -1821,8 +1821,8 @@ case class TxBuilder(
                 val tokensWeNeed =
                     -valueDiff.assets.negativeAssets // Negate negatives to get positive amounts
                 val adaWeNeed =
-                    math.max(-valueDiff.coin.value, minRequired) // Negate to get positive amount
-                val additionalNeeded = Value(Coin(adaWeNeed), tokensWeNeed)
+                    -valueDiff.coin max minRequired // Negate to get positive amount
+                val additionalNeeded = Value(adaWeNeed, tokensWeNeed)
                 val additionalUtxos = pool.selectForValue(additionalNeeded)
 
                 // Check if we found enough UTXOs - for tokens, check if all needed tokens are covered
@@ -1849,7 +1849,7 @@ case class TxBuilder(
                 if additionalUtxos.isEmpty then {
                     // No UTXOs at all - insufficient ADA
                     throw TxBuilderException.InsufficientAdaException(
-                      Coin(minRequired),
+                      minRequired,
                       pool.totalAvailableAda,
                       sponsor
                     )
@@ -1867,7 +1867,7 @@ case class TxBuilder(
                 // selection) so the set stays minimal and within maxCollateralInputs -
                 // merging fresh selections with the old one can exceed the limit.
                 reselectCollateral(
-                  target = Coin(required.value + minAda.value),
+                  target = required + minAda,
                   currentCollateralAda = totalAda,
                   pool = pool,
                   sponsor = sponsor,
@@ -1917,7 +1917,7 @@ case class TxBuilder(
           env.protocolParams.collateralPercentage
         )
 
-        if totalCollateral.coin.value >= requiredCollateral.value then copy(context = balancedCtx)
+        if totalCollateral.coin >= requiredCollateral then copy(context = balancedCtx)
         else
             reselectCollateral(
               target = requiredCollateral,
@@ -1949,17 +1949,17 @@ case class TxBuilder(
         sponsor: Address,
         maxIterations: Int
     )(onNoProgress: => Nothing): TxBuilder = {
-        def totalAda(utxos: Utxos): Long = utxos.values.foldLeft(0L)(_ + _.value.coin.value)
+        def totalAda(utxos: Utxos): Coin = utxos.values.foldLeft(Coin.zero)(_ + _.value.coin)
 
-        val explicitAda = currentCollateralAda.value - totalAda(pool.collateral)
-        val poolTarget = Coin(math.max(0L, target.value - explicitAda))
+        val explicitAda = currentCollateralAda - totalAda(pool.collateral)
+        val poolTarget = Coin.zero max (target - explicitAda)
         val newCollateral = pool.selectForCollateral(poolTarget, env.protocolParams)
         val newTotal = totalAda(newCollateral)
 
-        if newTotal < poolTarget.value then
+        if newTotal < poolTarget then
             throw TxBuilderException.CollateralUnavailableException(
               poolTarget,
-              Coin(newTotal),
+              newTotal,
               env.protocolParams.maxCollateralInputs,
               sponsor
             )

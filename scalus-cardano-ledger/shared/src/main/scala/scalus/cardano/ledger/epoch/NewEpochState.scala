@@ -114,7 +114,7 @@ object PoolDistr {
         val pools = snapshot.pools.collect {
             case (id, pool) if pool.numDelegators > 0 =>
                 val share =
-                    NonNegativeInterval.reduceBigInt(BigInt(pool.stake.value), BigInt(total.value))
+                    NonNegativeInterval.reduceBigInt(pool.stake.toBigInt, total.toBigInt)
                 id -> IndividualPoolStake(
                   UnitInterval(share.numerator, share.denominator),
                   pool.stake,

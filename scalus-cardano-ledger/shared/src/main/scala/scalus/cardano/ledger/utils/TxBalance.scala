@@ -8,18 +8,13 @@ import scala.util.boundary.break
 
 /** The value a transaction consumes and produces.
   *
-  * The ledger sums both sides with Haskell's `Integer`, and so do `consumedExact` and
-  * `producedExact`, which the value-conservation rule compares. A transaction sets amounts of up to
-  * `Long.MaxValue` in its outputs, deposits and withdrawals, so a `Long` sum could wrap around and
-  * make two different totals look equal. [[consumed]] and [[produced]] return the same totals as a
-  * [[Value]] and throw `ArithmeticException` when one does not fit.
+  * The ledger sums both sides with Haskell's `Integer`, and so do [[consumed]] and [[produced]].
+  * `consumedExact` and `producedExact`, which the value-conservation rule compares, give the same
+  * totals before they become a [[Value]].
   */
 object TxBalance {
 
     /** The value `tx` consumes, as Haskell `conwayConsumed`.
-      *
-      * @throws java.lang.ArithmeticException
-      *   when the lovelace does not fit in a `Long`
       */
     def consumed(
         tx: Transaction,
@@ -29,7 +24,7 @@ object TxBalance {
     ): Either[BadInputsUTxOException, Value] =
         consumedExact(tx, certState, utxos, protocolParams).map(_.toValue)
 
-    /** [[consumed]] without a bound on the amounts. */
+    /** [[consumed]] as an [[ExactValue]] */
     private[cardano] def consumedExact(
         tx: Transaction,
         certState: CertState,
@@ -66,23 +61,17 @@ object TxBalance {
 
     /** The value `tx` produces, with a pool deposit for every pool registration, as no pool is
       * registered. Use the overload with a [[CertState]] for a tx that may re-register a pool.
-      *
-      * @throws java.lang.ArithmeticException
-      *   when the lovelace does not fit in a `Long`
       */
     def produced(tx: Transaction, protocolParams: ProtocolParams): Value =
         produced(tx, CertState.empty, protocolParams)
 
     /** The value `tx` produces, as Haskell `conwayProducedValue`. A pool registration pays the pool
       * deposit only for a pool not in `certState` and not registered earlier in the tx.
-      *
-      * @throws java.lang.ArithmeticException
-      *   when the lovelace does not fit in a `Long`
       */
     def produced(tx: Transaction, certState: CertState, protocolParams: ProtocolParams): Value =
         producedExact(tx, certState, protocolParams).toValue
 
-    /** [[produced]] without a bound on the amounts. */
+    /** [[produced]] as an [[ExactValue]] */
     private[cardano] def producedExact(
         tx: Transaction,
         certState: CertState,
@@ -148,7 +137,7 @@ object TxBalance {
         tx: Transaction
     ): BigInt = {
         tx.body.value.withdrawals
-            .map { _.withdrawals.values.foldLeft(BigInt(0))(_ + _.value) }
+            .map { _.withdrawals.values.foldLeft(BigInt(0))(_ + _.toBigInt) }
             .getOrElse(BigInt(0))
     }
 
@@ -174,7 +163,7 @@ object TxBalance {
     private def producedFee(
         tx: Transaction
     ): BigInt = {
-        BigInt(tx.body.value.fee.value)
+        tx.body.value.fee.toBigInt
     }
 
     private def producedOutputs(
@@ -218,7 +207,7 @@ object TxBalance {
     private def producedDonation(
         tx: Transaction
     ): BigInt = {
-        BigInt(tx.body.value.donation.getOrElse(Coin.zero).value)
+        tx.body.value.donation.getOrElse(Coin.zero).toBigInt
     }
 
     /** As Haskell `conwayProposalsDeposits`: each proposal pays the current `govActionDeposit`,

@@ -793,8 +793,8 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
         )
         val error = notConserved(utxos, tx)
         assert(error.consumed == Value.ada(10))
-        assert(error.produced == Value.lovelace(Long.MaxValue), "clamped to the Long range")
-        assertThrows[ArithmeticException](utils.TxBalance.produced(tx, defaultContext.env.params))
+        assert(error.produced.coin.toBigInt == BigInt(2).pow(64) + 10_000_000)
+        assert(utils.TxBalance.produced(tx, defaultContext.env.params) == error.produced)
     }
 
     test("outputs whose tokens wrap around to the consumed amount do not conserve value") {

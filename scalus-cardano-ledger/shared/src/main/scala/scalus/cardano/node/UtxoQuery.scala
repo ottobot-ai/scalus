@@ -287,13 +287,13 @@ object UtxoQuery {
     ): Utxos = {
         val paginated = candidates.drop(offset.getOrElse(0))
         minRequiredTotalAmount match
-            case Some(minTotal) if minTotal.value > 0 =>
+            case Some(minTotal) if minTotal.signum > 0 =>
                 val (collected, _) = paginated.foldLeft(
                   (Map.empty[TransactionInput, TransactionOutput], Coin(0))
                 ) { case (acc @ (accUtxos, accAmount), (input, output)) =>
                     if accAmount >= minTotal then acc
                     else
-                        val newAmount = Coin(accAmount.value + output.value.coin.value)
+                        val newAmount = accAmount + output.value.coin
                         (accUtxos + (input -> output), newAmount)
                 }
                 limit.fold(collected)(n => collected.take(n))

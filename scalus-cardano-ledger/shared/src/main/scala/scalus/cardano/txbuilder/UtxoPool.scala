@@ -46,7 +46,7 @@ private[txbuilder] class UtxoPool(
 
     /** Total ADA available across all UTXOs (for error messages). */
     def totalAvailableAda: Coin =
-        Coin(available.values.foldLeft(0L)((acc, o) => acc + o.value.coin.value))
+        available.values.foldLeft(Coin.zero)(_ + _.value.coin)
 
     /** Total of specific token available across all UTXOs (for error messages). */
     def totalAvailableTokens(policyId: PolicyId, assetName: AssetName): BigInt =
@@ -72,7 +72,7 @@ private[txbuilder] class UtxoPool(
     def selectForValue(required: Value): Utxos = {
         val remaining = remainingForInputs
         var selected = Map.empty[TransactionInput, TransactionOutput]
-        var remainingAda = required.coin.value
+        var remainingAda = required.coin
         var remainingTokens = required.assets
 
         // First, select UTXOs that have required tokens (mandatory - tokens are constrained).
@@ -91,7 +91,7 @@ private[txbuilder] class UtxoPool(
                 }
                 if hasNeededTokens then {
                     selected = selected + (input -> output)
-                    remainingAda -= output.value.coin.value
+                    remainingAda -= output.value.coin
                     remainingTokens = remainingTokens - output.value.assets
                 }
             }
@@ -101,21 +101,21 @@ private[txbuilder] class UtxoPool(
         // smallest sufficient single UTxO, or multiple largest-first
         def selectForAda(sortedCandidates: Seq[(TransactionInput, TransactionOutput)]): Unit = {
             val smallestSufficient = sortedCandidates.find { case (_, output) =>
-                output.value.coin.value >= remainingAda
+                output.value.coin >= remainingAda
             }
 
             smallestSufficient match {
                 case Some((input, output)) =>
                     // Found a single UTxO that covers the requirement
                     selected = selected + (input -> output)
-                    remainingAda -= output.value.coin.value
+                    remainingAda -= output.value.coin
 
                 case None =>
                     // No single UTxO covers it, select multiple starting with largest
                     sortedCandidates.reverse.foreach { case (input, output) =>
-                        if remainingAda > 0 then {
+                        if remainingAda > Coin.zero then {
                             selected = selected + (input -> output)
-                            remainingAda -= output.value.coin.value
+                            remainingAda -= output.value.coin
                         }
                     }
             }
@@ -123,15 +123,15 @@ private[txbuilder] class UtxoPool(
 
         // Then, select UTXOs for ADA if still needed: plain UTXOs first,
         // ref-script UTXOs only if plain ones cannot cover the requirement
-        if remainingAda > 0 then {
+        if remainingAda > Coin.zero then {
             val (refScriptUtxos, plainUtxos) = remaining
                 .filterNot { case (input, _) => selected.contains(input) }
                 .partition { case (_, output) => output.scriptRef.isDefined }
 
-            selectForAda(plainUtxos.toSeq.sortBy { case (_, output) => output.value.coin.value })
-            if remainingAda > 0 && refScriptUtxos.nonEmpty then
+            selectForAda(plainUtxos.toSeq.sortBy { case (_, output) => output.value.coin })
+            if remainingAda > Coin.zero && refScriptUtxos.nonEmpty then
                 selectForAda(refScriptUtxos.toSeq.sortBy { case (_, output) =>
-                    output.value.coin.value
+                    output.value.coin
                 })
         }
 
@@ -158,15 +158,14 @@ private[txbuilder] class UtxoPool(
       *   6. If the tier-preserving strategies cannot cover the requirement within
       *      maxCollateralInputs, selects largest-first across all UTXOs regardless of tier
       *
-      * @param requiredAmount
+      * @param required
       *   the amount of ADA required for collateral
       * @param protocolParams
       *   protocol parameters for computing minAda and the collateral input limit
       * @return
       *   selected UTXOs for collateral
       */
-    def selectForCollateral(requiredAmount: Coin, protocolParams: ProtocolParams): Utxos = {
-        val required = requiredAmount.value
+    def selectForCollateral(required: Coin, protocolParams: ProtocolParams): Utxos = {
         val maxInputs = protocolParams.maxCollateralInputs.toInt
 
         // All UTxOs are candidates (can reuse inputs for collateral),
@@ -180,13 +179,13 @@ private[txbuilder] class UtxoPool(
 
         // Sort ADA-only UTxOs by ADA amount ascending
         val adaOnlySorted = adaOnlyUtxos.toSeq.sortBy { case (_, output) =>
-            output.value.coin.value
+            output.value.coin
         }
 
         // Strategy 1: Try to find an optimal UTxO (covers requirement, excess < minAda for return)
         // The minAda for return depends on the UTxO's address (collateral return goes to same address)
         val optimalUtxo = adaOnlySorted.find { case (_, output) =>
-            val ada = output.value.coin.value
+            val ada = output.value.coin
             // Compute minAda for a potential return output to this address
             val minimalReturnOutput = Output(output.address, Value.zero)
             val minAdaForReturn =
@@ -194,7 +193,7 @@ private[txbuilder] class UtxoPool(
                   Sized(minimalReturnOutput),
                   protocolParams
                 )
-            ada >= required && (ada - required) < minAdaForReturn.value
+            ada >= required && (ada - required) < minAdaForReturn
         }
 
         if optimalUtxo.isDefined then {
@@ -203,7 +202,7 @@ private[txbuilder] class UtxoPool(
 
         // Strategy 2: Find smallest sufficient single UTxO
         val smallestSufficient = adaOnlySorted.find { case (_, output) =>
-            output.value.coin.value >= required
+            output.value.coin >= required
         }
 
         if smallestSufficient.isDefined then {
@@ -212,12 +211,12 @@ private[txbuilder] class UtxoPool(
 
         // Strategy 3: No single ADA-only UTxO covers it, select multiple starting with largest
         var selected = Map.empty[TransactionInput, TransactionOutput]
-        var accumulated = 0L
+        var accumulated = Coin.zero
 
         adaOnlySorted.reverse.foreach { case (input, output) =>
             if accumulated < required && selected.size < maxInputs then {
                 selected = selected + (input -> output)
-                accumulated += output.value.coin.value
+                accumulated += output.value.coin
             }
         }
 
@@ -231,14 +230,14 @@ private[txbuilder] class UtxoPool(
         val tokenUtxosSorted = plainUtxos
             .filter { case (_, output) => output.value.assets.nonEmpty }
             .toSeq
-            .sortBy { case (_, output) => output.value.coin.value } // ascending
+            .sortBy { case (_, output) => output.value.coin } // ascending
 
         // Compute remaining needed after ADA-only selection
         val remainingRequired = required - accumulated
 
         // Try to find smallest sufficient single token UTxO
         val smallestSufficientToken = tokenUtxosSorted.find { case (_, output) =>
-            output.value.coin.value >= remainingRequired
+            output.value.coin >= remainingRequired
         }
 
         if smallestSufficientToken.isDefined && selected.size < maxInputs then {
@@ -249,7 +248,7 @@ private[txbuilder] class UtxoPool(
         tokenUtxosSorted.reverse.foreach { case (input, output) =>
             if accumulated < required && selected.size < maxInputs then {
                 selected = selected + (input -> output)
-                accumulated += output.value.coin.value
+                accumulated += output.value.coin
             }
         }
 
@@ -259,11 +258,11 @@ private[txbuilder] class UtxoPool(
 
         // Strategy 5: Last resort - UTxOs carrying reference scripts
         val refScriptSorted = refScriptUtxos.toSeq
-            .sortBy { case (_, output) => output.value.coin.value } // ascending
+            .sortBy { case (_, output) => output.value.coin } // ascending
 
         val remainingAfterPlain = required - accumulated
         val smallestSufficientRefScript = refScriptSorted.find { case (_, output) =>
-            output.value.coin.value >= remainingAfterPlain
+            output.value.coin >= remainingAfterPlain
         }
 
         if smallestSufficientRefScript.isDefined && selected.size < maxInputs then {
@@ -273,7 +272,7 @@ private[txbuilder] class UtxoPool(
         refScriptSorted.reverse.foreach { case (input, output) =>
             if accumulated < required && selected.size < maxInputs then {
                 selected = selected + (input -> output)
-                accumulated += output.value.coin.value
+                accumulated += output.value.coin
             }
         }
 
@@ -286,13 +285,13 @@ private[txbuilder] class UtxoPool(
         // largest-first across all UTxOs regardless of tier, which maximizes the covered
         // amount within the limit.
         var fallback = Map.empty[TransactionInput, TransactionOutput]
-        var fallbackTotal = 0L
+        var fallbackTotal = Coin.zero
         available.toSeq
-            .sortBy { case (_, output) => -output.value.coin.value }
+            .sortBy { case (_, output) => -output.value.coin }
             .foreach { case (input, output) =>
                 if fallbackTotal < required && fallback.size < maxInputs then {
                     fallback = fallback + (input -> output)
-                    fallbackTotal += output.value.coin.value
+                    fallbackTotal += output.value.coin
                 }
             }
 

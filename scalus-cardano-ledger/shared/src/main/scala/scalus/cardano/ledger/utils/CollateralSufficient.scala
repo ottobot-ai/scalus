@@ -23,7 +23,7 @@ object CollateralSufficient {
         transactionFee: Coin,
         collateralPercentage: Long,
     ): Boolean =
-        check(BigInt(actualTotalSumOfCollateralCoins.value), transactionFee, collateralPercentage)
+        check(actualTotalSumOfCollateralCoins.toBigInt, transactionFee, collateralPercentage)
 
     /** [[check]] for an exactly summed collateral. Both products are taken without a bound, as the
       * ledger's `Integer` takes them: a `Long` product wraps for a large fee or collateral.
@@ -33,7 +33,7 @@ object CollateralSufficient {
         transactionFee: Coin,
         collateralPercentage: Long
     ): Boolean =
-        actualTotalSumOfCollateralCoins * 100 >= BigInt(transactionFee.value) * collateralPercentage
+        actualTotalSumOfCollateralCoins * 100 >= transactionFee.toBigInt * collateralPercentage
 
     /** Calculates the required collateral amount based on the transaction fee and collateral
       * percentage from protocol parameters.
@@ -46,10 +46,9 @@ object CollateralSufficient {
       *   the required collateral amount
       */
     def calculateRequiredCollateral(fee: Coin, collateralPercentage: Long): Coin = {
-        val feeValue = BigDecimal(fee.value)
+        val feeValue = BigDecimal(fee.toBigInt)
         val percentage = BigDecimal(collateralPercentage)
         val result = (feeValue * percentage / 100).setScale(0, BigDecimal.RoundingMode.UP)
-        // `toLong` would wrap an amount past `Long.MaxValue`
-        Coin.exact(result.toBigInt)
+        Coin.fromBigInt(result.toBigInt)
     }
 }

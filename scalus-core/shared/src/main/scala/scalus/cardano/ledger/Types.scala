@@ -27,89 +27,6 @@ enum Era(val value: Int) extends Enumeration {
     case Conway extends Era(7)
 }
 
-/** Represents an amount of Cardano's native currency (ADA)
-  *
-  * On the wire a coin is unsigned (Conway CDDL `coin = uint`), and the CBOR decoder rejects
-  * negative values. The constructor deliberately allows negative amounts: balancing and `Value`
-  * arithmetic produce transient negative differences.
-  *
-  * Arithmetic throws `ArithmeticException` when the result does not fit in a `Long`, rather than
-  * wrapping around: a wrapped sum would be a wrong amount.
-  */
-final case class Coin(value: Long) {
-
-    /** Add another coin amount */
-    @targetName("plus")
-    infix def +(other: Coin): Coin = Coin(Math.addExact(value, other.value))
-
-    /** Subtract another coin amount */
-    @targetName("minus")
-    infix def -(other: Coin): Coin = Coin(Math.subtractExact(value, other.value))
-
-    @targetName("negate")
-    def unary_- : Coin = Coin(Math.negateExact(value))
-
-    def isZero: Boolean = value == 0L
-    def nonZero: Boolean = value != 0L
-
-    infix def >(other: Coin): Boolean = value > other.value
-    infix def >=(other: Coin): Boolean = value >= other.value
-    infix def <(other: Coin): Boolean = value < other.value
-    infix def <=(other: Coin): Boolean = value <= other.value
-}
-
-object Coin {
-
-    /** Zero coin value */
-    val zero: Coin = Coin(0)
-
-    /** Create lovelace amount from ADA amount, e.g.  ada(2) = 2_000_000 lovelace */
-    def ada(amount: Long): Coin = Coin(Math.multiplyExact(amount, 1_000_000L))
-
-    /** The coin for an exactly computed amount; throws `ArithmeticException` when it does not fit
-      * in a `Long`.
-      */
-    private[ledger] def exact(amount: BigInt): Coin = {
-        if amount.isValidLong then Coin(amount.toLong)
-        else throw new ArithmeticException(s"Amount $amount does not fit in a Long")
-    }
-
-    given Codec[Coin] = Codec(
-      Encoder((w, coin) => w.writeLong(coin.value)),
-      Decoder { r =>
-          val value = r.readLong()
-          if value < 0 then r.validationFailure(s"Coin must be non-negative, got $value")
-          Coin(value)
-      }
-    )
-
-    given CommutativeGroup[Coin] with
-        def combine(x: Coin, y: Coin): Coin = x + y
-        def empty: Coin = Coin.zero
-        def inverse(x: Coin): Coin = -x
-
-    given ToData[Coin] = (coin: Coin) => iData(coin.value)
-    given FromData[Coin] = (data: Data) => Coin(unIData(data).toLong)
-
-    /** JSON ReadWriter for Coin that handles both string-encoded ("12345") and numeric (12345) JSON
-      * values. Blockfrost encodes lovelace amounts as strings because they can exceed JS
-      * Number.MAX_SAFE_INTEGER.
-      */
-    given UpickleReadWriter[Coin] = readwriter[ujson.Value].bimap[Coin](
-      c => ujson.Str(c.value.toString),
-      {
-          case ujson.Str(s) => Coin(s.toLong)
-          case ujson.Num(n) => Coin(n.toLong)
-          case v => throw upickle.core.Abort(s"Expected string or number for Coin, got: $v")
-      }
-    )
-
-    /** Pretty prints Coin as ADA with 6 decimal places */
-    given Pretty[Coin] with
-        def pretty(a: Coin, style: Style): Doc =
-            Pretty.lit(Doc.text(Pretty.formatAda(a.value)), style)
-}
-
 /** Minting MultiAsset. Can't contain zeros, can't be empty */
 opaque type Mint <: MultiAsset = MultiAsset
 object Mint {
@@ -662,7 +579,7 @@ case class ExUnits(memory: Long, steps: Long) derives UpickleReadWriter {
       *   if the fee exceeds the range of Coin
       */
     def fee(prices: ExUnitPrices): Coin =
-        Coin.exact(ExUnits.exactFee(prices, BigInt(memory), BigInt(steps)))
+        Coin.fromBigInt(ExUnits.exactFee(prices, BigInt(memory), BigInt(steps)))
 
     /** Calculate fee for the execution units using protocol parameters from implicit CardanoInfo.
       *

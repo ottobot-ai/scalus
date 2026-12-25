@@ -18,11 +18,12 @@ class ValueArithmeticTest extends AnyFunSuite {
         assert(Coin.ada(2) == Coin(2_000_000))
     }
 
-    test("coin arithmetic throws instead of wrapping") {
-        assertThrows[ArithmeticException](Coin(Long.MaxValue) + Coin(1))
-        assertThrows[ArithmeticException](Coin(Long.MinValue) - Coin(1))
-        assertThrows[ArithmeticException](-Coin(Long.MinValue))
-        assertThrows[ArithmeticException](Coin.ada(Long.MaxValue / 1_000_000 + 1))
+    test("coin arithmetic past the Long range is exact") {
+        val two63 = Coin.fromBigInt(BigInt(2).pow(63))
+        assert(Coin(Long.MaxValue) + Coin(1) == two63)
+        assert(Coin(Long.MinValue) - Coin(1) == -two63 - Coin(1))
+        assert(-Coin(Long.MinValue) == two63)
+        assert(Coin.ada(Long.MaxValue).toBigInt == BigInt(Long.MaxValue) * 1_000_000)
     }
 
     test("multi-asset arithmetic within the Long range is unchanged") {
@@ -51,8 +52,10 @@ class ValueArithmeticTest extends AnyFunSuite {
         assert(Value.fromPolicy(policy, wide) == Value.fromPolicy(policy, longs))
     }
 
-    test("value arithmetic throws for the lovelace only") {
-        assertThrows[ArithmeticException](Value.lovelace(Long.MaxValue) + Value.lovelace(1))
+    test("value arithmetic past the Long range is exact") {
+        val lovelace = Value.lovelace(Long.MaxValue) + Value.lovelace(1)
+        assert(lovelace.coin.toBigInt == BigInt(2).pow(63))
+        assert(lovelace - Value.lovelace(1) == Value.lovelace(Long.MaxValue))
         assert(
           Value.combine(Seq.fill(4)(Value(Coin.zero, tokens(1L << 62)))) ==
               Value(Coin.zero, tokens(BigInt(2).pow(64)))

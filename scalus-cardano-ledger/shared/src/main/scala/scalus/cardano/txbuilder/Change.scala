@@ -39,16 +39,16 @@ object Change {
         val changeOut = tx.body.value.outputs(changeOutputIdx)
         val currentValue = changeOut.value.value
 
-        val updatedCoinValue = currentValue.coin.value + diff.coin.value
+        val updatedCoinValue = currentValue.coin + diff.coin
         val updatedAssets = currentValue.assets + diff.assets
-        val newValue = Value(Coin(updatedCoinValue), updatedAssets)
+        val newValue = Value(updatedCoinValue, updatedAssets)
 
         val newChangeOut = Sized(changeOut.value.withValue(newValue))
         val minAda = MinCoinSizedTransactionOutput.ensureMinAda(newChangeOut, protocolParams)
 
-        if updatedCoinValue < minAda.value then {
+        if updatedCoinValue < minAda then {
             return Left(
-              TxBalancingError.InsufficientFunds(diff, minAda.value - updatedCoinValue)
+              TxBalancingError.InsufficientFunds(diff, minAda - updatedCoinValue)
             )
         }
 

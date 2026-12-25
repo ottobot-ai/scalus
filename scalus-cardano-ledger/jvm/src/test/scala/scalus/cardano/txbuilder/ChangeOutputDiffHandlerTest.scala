@@ -44,7 +44,7 @@ class ChangeOutputDiffHandlerTest extends AnyFunSuite with ScalaCheckPropertyChe
           in = 1_000_000,
           output = 800_000,
           fee = 200_000,
-          expected = Expected.Failure(InsufficientFunds(Value.zero, 169750))
+          expected = Expected.Failure(InsufficientFunds(Value.zero, Coin(169750)))
         )
     }
 
@@ -122,7 +122,7 @@ class ChangeOutputDiffHandlerTest extends AnyFunSuite with ScalaCheckPropertyChe
 
     test("should fail when output would become below minimum ADA") {
         val insufficientFunds: InsufficientFunds =
-            InsufficientFunds(Value.lovelace(-160573), 130323)
+            InsufficientFunds(Value.lovelace(-160573), Coin(130323))
         check(
           in = 1_000_000,
           output = 1_000_000,
@@ -131,7 +131,7 @@ class ChangeOutputDiffHandlerTest extends AnyFunSuite with ScalaCheckPropertyChe
         )
 
         check(
-          in = 1_000_000 + insufficientFunds.minRequired,
+          in = 1_000_000 + insufficientFunds.minRequired.value,
           output = 1_000_000,
           fee = 0,
           expected = Expected.success(

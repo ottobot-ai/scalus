@@ -545,13 +545,11 @@ private class TransactionStepsProcessor(private var _ctx: Context) {
     // -------------------------------------------------------------------------
 
     private def useFee(step: Fee): Result[Unit] = {
-        val currentFee = ctx.transaction.body.value.fee.value
-        currentFee match {
-            case 0 =>
-                modify0(unsafeCtxBodyL.refocus(_.fee).replace(step.fee))
-                Ok
-            case nonZero => Left(FeeAlreadySet(nonZero, step))
-        }
+        val currentFee = ctx.transaction.body.value.fee
+        if currentFee.isZero then
+            modify0(unsafeCtxBodyL.refocus(_.fee).replace(step.fee))
+            Ok
+        else Left(FeeAlreadySet(currentFee, step))
     }
 
     // -------------------------------------------------------------------------

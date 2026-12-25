@@ -20,16 +20,6 @@ class NewEpochConformanceTest extends AnyFunSuite {
 
     private lazy val cases: List[Case] = loaded.flatMap(_._2.toOption)
 
-    /** The cases the runner cannot decode, by case name, each with its cause (D37). */
-    private val undecodable: Map[String, String] = Map(
-      // A TreasuryWithdrawals in the gov state withdraws more than Long.MaxValue, which
-      // `Coin(value: Long)` cannot hold (D44). The dump has no test name; the Imp scenario with
-      // such a proposal is "Withdrawals exceeding maxBound Word64 submitted in a single proposal"
-      // (conway Imp/EnactSpec.hs:129-137), which CardanoLedgerConformanceTest lists too.
-      "test_5226" -> "a withdrawal above Long.MaxValue",
-      "test_5227" -> "a withdrawal above Long.MaxValue"
-    )
-
     /** Spec [CV-20]: the output pulser of these cases enacts a HardForkInitiation to 12.0, which
       * Scalus does not accept (owner, Q8; [EN-4a], D91). They may differ in `pendingRatify.*` only.
       * Each listed case must still fail, so a fix must remove it from this list.
@@ -149,7 +139,7 @@ class NewEpochConformanceTest extends AnyFunSuite {
         // spec [CV-9]
         assert(loaded.size == 533)
         val failed = loaded.collect { case (name, Failure(e)) => name -> e.toString }.toMap
-        assert(failed.keySet == undecodable.keySet, failed.mkString("\n"))
+        assert(failed.isEmpty, failed.mkString("\n"))
     }
 
     test("each boundary follows the last epoch of its input state") {
@@ -163,8 +153,7 @@ class NewEpochConformanceTest extends AnyFunSuite {
     test("the pulser of 106 cases enacts an action, 427 enact nothing") {
         // spec [CV-11]
         assert(cases.count(_.govBefore.ratify.enacted.nonEmpty) == 106)
-        // the two undecodable cases enact nothing either
-        assert(cases.count(_.govBefore.ratify.enacted.isEmpty) == 427 - undecodable.size)
+        assert(cases.count(_.govBefore.ratify.enacted.isEmpty) == 427)
     }
 
     test("the cases cover the snapshots and the fees, not blocks or rewards") {
@@ -188,8 +177,8 @@ class NewEpochConformanceTest extends AnyFunSuite {
             "mark pools" -> 277,
             "go stake" -> 125,
             "go pools" -> 165,
-            "fee" -> 198,
-            "deltaR" -> 198,
+            "fee" -> 199,
+            "deltaR" -> 199,
             "rewards" -> 0,
             "blocks" -> 0
           )
@@ -223,7 +212,7 @@ class NewEpochConformanceTest extends AnyFunSuite {
             "delayed" -> 85,
             "withdrawals" -> 6,
             "pparams changed" -> 21,
-            "DRep stake" -> 326,
+            "DRep stake" -> 328,
             "DRep stake of 0" -> 9,
             "pool stake" -> 336,
             "pool deposits" -> 49
