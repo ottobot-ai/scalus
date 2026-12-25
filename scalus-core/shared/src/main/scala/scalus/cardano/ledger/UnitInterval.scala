@@ -11,6 +11,10 @@ import scalus.uplc.builtin.Builtins.{iData, listData, unIData, unListData}
   * A unit interval is represented as a fraction with a numerator and denominator, where numerator
   * <= denominator and denominator > 0.
   *
+  * Two intervals are equal when their values are, so 5/100 equals 1/20: the ledger holds a `Ratio`,
+  * which is always in lowest terms (cardano-ledger BaseTypes.hs, `BoundedRatio`). The terms are
+  * kept as given, and the CBOR encoder writes them so.
+  *
   * @param numerator
   *   The numerator of the fraction
   * @param denominator
@@ -21,6 +25,18 @@ case class UnitInterval(numerator: Long, denominator: Long) {
     require(denominator > 0, "Denominator must be positive")
     require(numerator <= denominator, "Numerator must be less than or equal to denominator")
     require(numerator >= 0, "Numerator must be non-negative")
+
+    override def equals(obj: Any): Boolean = obj match
+        case other: UnitInterval =>
+            val a = this.reduce
+            val b = other.reduce
+            a.numerator == b.numerator && a.denominator == b.denominator
+        case _ => false
+
+    override def hashCode(): Int = {
+        val r = this.reduce
+        (r.numerator, r.denominator).hashCode()
+    }
 
     /** Returns the nearest double to this fraction, rounding ties to even. */
     def toDouble: Double = RationalToDouble(numerator, denominator)

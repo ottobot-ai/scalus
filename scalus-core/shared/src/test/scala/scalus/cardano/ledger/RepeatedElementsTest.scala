@@ -226,6 +226,61 @@ class RepeatedElementsTest extends AnyFunSuite {
         )
     }
 
+    // The ledger reads a fraction into a `Ratio`, in lowest terms (Plain.hs, `decodeRationalWithTag`;
+    // from version 12 DecCBOR.hs, `decodeIntegralRational`), so elements of an `OSet` that differ
+    // only in how a fraction is written are one element.
+    private val reduced = UnitInterval(1, 20)
+    private val unreduced = UnitInterval(5, 100)
+    private val versions = Seq(
+      ProtocolVersion.conwayPV,
+      ProtocolVersion(10, 0),
+      ProtocolVersion(11, 0),
+      ProtocolVersion(12, 0)
+    )
+
+    test("two pool registrations that differ only as 5/100 and 1/20 are a repeat") {
+        def registration(margin: UnitInterval): Certificate = Certificate.PoolRegistration(
+          operator = Hash(hash("01")),
+          vrfKeyHash = Hash(hash("02", 32)),
+          pledge = Coin(1),
+          cost = Coin(2),
+          margin = margin,
+          rewardAccount = account("05"),
+          poolOwners = Set(Hash(hash("01"))),
+          relays = IndexedSeq.empty,
+          poolMetadata = None
+        )
+        for pv <- versions do
+            def certificates(margins: UnitInterval*) =
+                body(pv)(4 -> cborArray(margins.map(m => value(registration(m)))*))
+            assertRejected(certificates(unreduced, reduced), repeatedSetElement)
+            assert(certificates(unreduced, UnitInterval(1, 21)).get.certificates.toSeq.size == 2)
+    }
+
+    test("two proposals that differ only as 5/100 and 1/20 are a repeat") {
+        def committee(t: UnitInterval) = GovAction.UpdateCommittee(None, Set.empty, Map.empty, t)
+        def rho(t: UnitInterval) = GovAction.ParameterChange(
+          None,
+          ProtocolParamUpdate(expansionRate = Some(t)),
+          None
+        )
+        def quorum(t: UnitInterval) = GovAction.ParameterChange(
+          None,
+          ProtocolParamUpdate(poolVotingThresholds = Some(PoolVotingThresholds(t, t, t, t, t))),
+          None
+        )
+        for
+            pv <- versions
+            action <- Seq(committee, rho, quorum)
+        do
+            def proposals(terms: UnitInterval*) =
+                body(pv)(
+                  20 -> cborArray(terms.map(t => value(proposal.copy(govAction = action(t))))*)
+                )
+            assertRejected(proposals(unreduced, reduced), repeatedSetElement)
+            assert(proposals(unreduced, UnitInterval(1, 21)).get.proposalProcedures.toSeq.size == 2)
+    }
+
     test("a repeated key witness is still merged at version 9, as the ledger merges it until 12") {
         val witness = VKeyWitness(hash("0c", 32), hash("0d", 64))
         val bytes = cbor(cborMap(value(0) -> cborArray(value(witness), value(witness))))

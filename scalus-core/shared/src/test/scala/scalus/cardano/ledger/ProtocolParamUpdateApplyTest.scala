@@ -36,7 +36,7 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
         NonNegativeInterval(4, 10)
       ),
       // D89: rho, tau and a0 are reduced, as the ledger holds them (boundRational uses %), so
-      // 2/10 is 1/5 (UnitInterval compares by its terms)
+      // 2/10 is 1/5 (a test below checks the terms)
       (
         10,
         none.copy(expansionRate = Some(UnitInterval(2, 10))),
@@ -129,6 +129,19 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
           update.applyTo(params).costModels ==
               CostModels(Map(0 -> IndexedSeq(1L), 1 -> IndexedSeq(9L), 2 -> IndexedSeq(7L)))
         )
+    }
+
+    test("rho, tau and a0 are stored in lowest terms") {
+        val params = none
+            .copy(
+              poolPledgeInfluence = Some(NonNegativeInterval(4, 10)),
+              expansionRate = Some(UnitInterval(2, 10)),
+              treasuryGrowthRate = Some(UnitInterval(4, 20))
+            )
+            .applyTo(base)
+        assert(params.poolPledgeInfluence.denominator == 5)
+        assert(params.monetaryExpansion.denominator == 5)
+        assert(params.treasuryCut.denominator == 5)
     }
 
     test("key 33 takes the floor of the interval") {

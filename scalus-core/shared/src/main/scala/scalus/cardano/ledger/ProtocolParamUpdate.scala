@@ -60,8 +60,7 @@ case class ProtocolParamUpdate(
       * interval in the ledger and a `Long` in `ProtocolParams`, so it takes the floor, as
       * `ConwayProtocolParams.toProtocolParams` does. Rho, tau and a0 are reduced, as the ledger's
       * decoder and `toProtocolParams` reduce them. The voting thresholds and `executionUnitPrices`
-      * are kept as given, so an enacted threshold can differ from the same one read from JSON
-      * (D89).
+      * are kept as given; both compare by value, whatever their terms (D89).
       */
     def applyTo(params: ProtocolParams): ProtocolParams =
         params.copy(

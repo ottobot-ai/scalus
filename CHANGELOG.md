@@ -295,6 +295,9 @@
 
 ### Fixed
 
+- `UnitInterval` compares by value, so 5/100 equals 1/20, as in the ledger; it compared the terms. Two
+  certificates or two proposals of a transaction that differ only so are a repeat, and fail to decode.
+  An interval still encodes with the terms it was given.
 - An output with a quantity from 2^63 to 2^64 - 1 decodes, as in the ledger; it failed. A negative
   quantity in an output fails; it decoded. Sums of quantities no longer throw past `Long.MaxValue`.
   Encoding fails for an output quantity above 2^64 - 1 and a mint outside a signed 64-bit integer.
