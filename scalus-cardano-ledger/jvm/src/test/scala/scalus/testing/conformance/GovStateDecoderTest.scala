@@ -19,19 +19,11 @@ class GovStateDecoderTest extends AnyFunSuite {
             )
         }
 
-    // Vectors whose stored proposal holds a Word64 above Long.MaxValue, which
-    // `UnitInterval(numerator: Long, denominator: Long)` cannot hold: an arbitrary threshold with a
-    // denominator of 10^19 in an UpdateCommittee (GovSpec.hs:807-820).
-    private val aboveLong = List(
-      "GOV.Voting.committee member can not vote on UpdateCommittee action"
-    )
-
     test("spec [CV-6]: every state of every vector decodes") {
         val names = CardanoLedgerVectors.vectorNames()
         assert(names.size > 300)
         val failures = for
             name <- names
-            if !aboveLong.exists(name.endsWith)
             (path, vector) <- CardanoLedgerVectors.loadVector(name)
             hex <- vector.oldLedgerState :: vector.newLedgerState.toList
             error <- Try(VectorLedgerState.fromCbor(Hex.hexToBytes(hex))).failed.toOption

@@ -73,11 +73,9 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
       *     `-1/-2` is `1/2`.
       *   - From version 12 (`decodeIntegralRational`) each term is a `Word64`.
       *
-      * It returns the terms as written if each fits in a `Long` and is not negative, else the
-      * reduced ones. A reduced term from 2^63, which the ledger accepts below 2^64, fails: the
-      * intervals hold their terms in a `Long`.
+      * It returns the terms as written if each is a `Word64`, else the reduced ones.
       */
-    private def readRatio(r: Reader): (Long, Long) = {
+    private def readRatio(r: Reader): (BigInt, BigInt) = {
         r.readTag(Tag.Other(30))
         val unbounded = r.readArrayOpen(2)
         val numerator = readTerm(r)
@@ -85,16 +83,16 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
         r.readArrayClose(unbounded, ())
         if denominator == 0 then r.validationFailure("The denominator of a fraction is 0")
 
-        def isLong(term: BigInt) = term >= 0 && term.isValidLong
-        if isLong(numerator) && isLong(denominator) then (numerator.toLong, denominator.toLong)
+        def isWord64(term: BigInt) = term >= 0 && term.bitLength <= 64
+        if isWord64(numerator) && isWord64(denominator) then (numerator, denominator)
         else
             val divisor = numerator.gcd(denominator) * denominator.signum
             val reduced = (numerator / divisor, denominator / divisor)
-            if !isLong(reduced._1) || !isLong(reduced._2) then
+            if !isWord64(reduced._1) || !isWord64(reduced._2) then
                 r.validationFailure(
-                  s"The terms of $numerator/$denominator must reduce to numbers from 0 to 2^63 - 1"
+                  s"The terms of $numerator/$denominator must reduce to numbers from 0 to 2^64 - 1"
                 )
-            (reduced._1.toLong, reduced._2.toLong)
+            reduced
     }
 
     private def readTerm(r: Reader): BigInt = {

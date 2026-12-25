@@ -15,8 +15,8 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
         )
 
     for (format, encode, decode) <- rewardJsonCodecs do {
-        test(s"$format: reward decimals with denominators through 10^18 still round-trip") {
-            val values = (0 to 18).map(scale => UnitInterval(1, BigInt(10).pow(scale).toLong)) ++
+        test(s"$format: reward decimals with denominators through 10^19 still round-trip") {
+            val values = (0 to 19).map(scale => UnitInterval(1, BigInt(10).pow(scale))) ++
                 Seq(
                   UnitInterval.zero,
                   UnitInterval.half,
@@ -47,14 +47,14 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
 
     test("Blockfrost: a fraction without a short decimal is written as its nearest double") {
         // spec [DM-21b]: Blockfrost's shape has no exact form for it, and the exact decimal of
-        // that double has a reduced denominator beyond a Long, so the reader refuses it.
+        // that double has a reduced denominator beyond 2^64, so the reader refuses it.
         val json = ProtocolParams.toBlockfrostJson(mainnet.copy(monetaryExpansion = noShortDecimal))
         assert(ujson.read(json)("rho").num == 0.00009999999999999999)
         val thrown = intercept[IllegalArgumentException](ProtocolParams.fromBlockfrostJson(json))
         assert(
           thrown.getMessage.contains(
-            "rho: 0.00009999999999999999: requirement failed: Reduced fraction " +
-                "(9999999999999999 / 100000000000000000000) overflows Long"
+            "rho: 0.00009999999999999999: requirement failed: The terms of " +
+                "9999999999999999/100000000000000000000 must be below 2^64"
           ),
           thrown.getMessage
         )
@@ -212,7 +212,7 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
         assert(p.poolPledgeInfluence.denominator == 10L)
     }
 
-    test("a term that does not fit a Long fails and names the field") {
+    test("a term from 2^64 fails and names the field") {
         // spec [DM-20a]
         val thrown = intercept[IllegalArgumentException](
           ProtocolParams.fromBlockfrostJson(blockfrostWith("rho", ujson.Str("1e-20")))
@@ -426,21 +426,22 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
         assert(ProtocolParams.fromBlockfrostJson(json) == params)
     }
 
-    test("Blockfrost: a price or threshold without Long terms reads rounded to 18 places") {
+    test("Blockfrost: a price or threshold without terms below 2^64 reads rounded to 18 places") {
         // spec [DM-20c]: as the codecs this replaces, which read them at a fixed precision; the
-        // writer gives 1/3000 as its nearest Double, 3.333333333333333E-4 = 3333333333333333/10^19
+        // writer gives 1/30000 as its nearest Double, 3.3333333333333335E-5, whose exact
+        // denominator is above 2^64
         val params = mainnet.copy(
           executionUnitPrices =
-              mainnet.executionUnitPrices.copy(priceMemory = NonNegativeInterval(1, 3000)),
+              mainnet.executionUnitPrices.copy(priceMemory = NonNegativeInterval(1, 30000)),
           poolVotingThresholds =
-              mainnet.poolVotingThresholds.copy(committeeNormal = UnitInterval(1, 3000))
+              mainnet.poolVotingThresholds.copy(committeeNormal = UnitInterval(1, 30000))
         )
         val back = ProtocolParams.fromBlockfrostJson(ProtocolParams.toBlockfrostJson(params))
-        val rounded = NonNegativeInterval(333333333333333L, 1000000000000000000L)
+        val rounded = NonNegativeInterval(33333333333333L, 1000000000000000000L)
         assert(back.executionUnitPrices.priceMemory == rounded)
         assert(
           back.poolVotingThresholds.committeeNormal == UnitInterval(
-            333333333333333L,
+            33333333333333L,
             1000000000000000000L
           )
         )

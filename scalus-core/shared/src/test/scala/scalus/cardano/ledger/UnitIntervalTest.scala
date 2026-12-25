@@ -27,7 +27,7 @@ class UnitIntervalTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         val interval = Gen.zip(term, term).map((x, y) => UnitInterval(x min y, x max y))
         forAll(interval, interval) { (a, b) =>
             val sameValue =
-                BigInt(a.numerator) * b.denominator == BigInt(b.numerator) * a.denominator
+                a.numerator * b.denominator == b.numerator * a.denominator
             assert((a == b) == sameValue)
             if sameValue then assert(a.hashCode == b.hashCode)
         }

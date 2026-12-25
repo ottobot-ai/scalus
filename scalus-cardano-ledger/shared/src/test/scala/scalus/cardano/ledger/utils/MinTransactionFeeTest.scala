@@ -5,7 +5,7 @@ import org.scalatest.funsuite.AnyFunSuite
 import scalus.cardano.address.Network
 import scalus.cardano.ledger.rules.{Context, FeesOkValidator, State, UtxoEnv}
 import scalus.testing.kit.Party.Alice
-import scalus.uplc.builtin.ByteString
+import scalus.uplc.builtin.{ByteString, Data}
 
 /** The reference-script term of the Conway min fee, `getConwayMinFeeTxUtxo` in cardano-ledger. */
 class MinTransactionFeeTest extends AnyFunSuite {
@@ -75,5 +75,31 @@ class MinTransactionFeeTest extends AnyFunSuite {
         val least = minFee(withoutScript) + Coin(125_000)
         assert(verdict(least) == Right(()))
         assert(verdict(least - Coin(1)).isLeft)
+    }
+
+    test("prices with terms up to 2^64 - 1 that a proposal enacts count exactly in the min fee") {
+        val max = BigInt(2).pow(64) - 1
+        val memory = 1_000_000L
+        val steps = 1_000_000_000L
+        val redeemer = Redeemer(RedeemerTag.Spend, 0, Data.unit, ExUnits(memory, steps))
+        val transaction = tx(Coin(1_000_000)).copy(witnessSetRaw =
+            KeepRaw(TransactionWitnessSet(redeemers = Some(KeepRaw(Redeemers(redeemer)))))
+        )
+        def fee(price: NonNegativeInterval): Coin = {
+            val enacted = ProtocolParamUpdate(
+              executionCosts = Some(ExUnitPrices(price, price)),
+              minFeeRefScriptCoinsPerByte = Some(price)
+            ).applyTo(params)
+            MinTransactionFee.computeMinFee(transaction, withScript, enacted).toOption.get
+        }
+        val units = BigInt(memory + steps)
+        // the price of the units rounds up, and the one of the 10,000 bytes down
+        for (price, scripts) <- Seq(
+              NonNegativeInterval(1, max) -> BigInt(1),
+              NonNegativeInterval(max, 1) -> (units + scriptSize) * max,
+              NonNegativeInterval(max, 3) ->
+                  ((units * max + 2) / 3 + scriptSize * max / 3)
+            )
+        do assert(fee(price) - fee(NonNegativeInterval.zero) == Coin.fromBigInt(scripts), price)
     }
 }

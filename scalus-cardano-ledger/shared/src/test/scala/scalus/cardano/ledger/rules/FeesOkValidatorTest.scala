@@ -205,7 +205,7 @@ class FeesOkValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
         val ps = prices.priceSteps
         val numerator =
             units * pm.numerator * ps.denominator + units * ps.numerator * pm.denominator
-        val denominator = BigInt(pm.denominator) * ps.denominator
+        val denominator = pm.denominator * ps.denominator
         (numerator + denominator - 1) / denominator
     }
 

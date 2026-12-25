@@ -2,24 +2,22 @@ package scalus.cardano.ledger.internal
 
 private[ledger] object RationalToDouble {
 
-    /** Every Long from 0 through 2^53 converts to a double exactly. */
-    private val MaxExactLong = 1L << 53
+    /** Every integer from 0 through 2^53 converts to a double exactly. */
+    private val MaxExact = BigInt(1L << 53)
 
-    /** Converts a non-negative Long numerator and positive Long denominator with one binary
+    /** Converts a non-negative numerator and positive denominator, both below 2^64, with one binary
       * rounding step. Every positive ratio in this domain rounds to a finite, normal double.
       */
-    def apply(numerator: Long, denominator: Long): Double = {
+    def apply(numerator: BigInt, denominator: BigInt): Double = {
         // Both terms are exact doubles, and IEEE 754 division rounds the exact quotient once, to
         // nearest with ties to even, on the JVM, JS and Native. Zero gives positive zero.
-        if numerator <= MaxExactLong && denominator <= MaxExactLong then
+        if numerator <= MaxExact && denominator <= MaxExact then
             numerator.toDouble / denominator.toDouble
         else if numerator == 0 then 0.0
         else exact(numerator, denominator)
     }
 
-    private def exact(numerator: Long, denominator: Long): Double = {
-        val n = BigInt(numerator)
-        val d = BigInt(denominator)
+    private def exact(n: BigInt, d: BigInt): Double = {
         val estimate = n.bitLength - d.bitLength
         val belowEstimate =
             if estimate >= 0 then n < (d << estimate)

@@ -24,7 +24,7 @@ class FractionDecodingTest extends RawTransactionTest {
     private def terms(interval: NonNegativeInterval) = (interval.numerator, interval.denominator)
 
     /** Places of a `UnitInterval`, with how to read it back */
-    private val unit: Seq[(String => (Int, String), TransactionBody => (Long, Long))] = Seq(
+    private val unit: Seq[(String => (Int, String), TransactionBody => (BigInt, BigInt))] = Seq(
       (
         i => poolRegistration(margin = i),
         _.certificates.toSeq.head match
@@ -50,39 +50,46 @@ class FractionDecodingTest extends RawTransactionTest {
     )
 
     /** Places of a `NonNegativeInterval` */
-    private val nonNegative: Seq[(String => (Int, String), TransactionBody => (Long, Long))] = Seq(
-      (parameterChange(9, _), body => terms(update(body).poolPledgeInfluence.get)),
-      (
-        i => parameterChange(19, s"82$i${fraction("01", "02")}"),
-        body => terms(update(body).executionCosts.get.priceMemory)
-      ),
-      (
-        i => parameterChange(19, s"82${fraction("01", "02")}$i"),
-        body => terms(update(body).executionCosts.get.priceSteps)
-      ),
-      (parameterChange(33, _), body => terms(update(body).minFeeRefScriptCoinsPerByte.get))
-    )
+    private val nonNegative: Seq[(String => (Int, String), TransactionBody => (BigInt, BigInt))] =
+        Seq(
+          (parameterChange(9, _), body => terms(update(body).poolPledgeInfluence.get)),
+          (
+            i => parameterChange(19, s"82$i${fraction("01", "02")}"),
+            body => terms(update(body).executionCosts.get.priceMemory)
+          ),
+          (
+            i => parameterChange(19, s"82${fraction("01", "02")}$i"),
+            body => terms(update(body).executionCosts.get.priceSteps)
+          ),
+          (parameterChange(33, _), body => terms(update(body).minFeeRefScriptCoinsPerByte.get))
+        )
 
     // 2^64 as a big number, and -1 as one
     private val big64 = "c249010000000000000000"
     private val bigMinus1 = "c34100"
 
+    private val two63 = BigInt(2).pow(63)
+
     /** Terms, and what Scalus holds for them */
-    private val reducedBelow12 = Seq(
-      ("20", "21") -> (1L, 2L), // -1/-2
-      ("21", "21") -> (1L, 1L), // -2/-2
-      ("00", "21") -> (0L, 1L), // 0/-2
-      (bigMinus1, "21") -> (1L, 2L),
-      (big64, big64) -> (1L, 1L),
-      ("04", big64) -> (1L, 1L << 62)
+    private val reducedBelow12: Seq[((String, String), (BigInt, BigInt))] = Seq(
+      ("20", "21") -> (1, 2), // -1/-2
+      ("21", "21") -> (1, 1), // -2/-2
+      ("00", "21") -> (0, 1), // 0/-2
+      (bigMinus1, "21") -> (1, 2),
+      (big64, big64) -> (1, 1),
+      ("04", big64) -> (1, two63 / 2),
+      ("02", big64) -> (1, two63)
     )
 
-    private val bothVersions = Seq(
-      ("01", "02") -> (1L, 2L),
-      ("02", "04") -> (2L, 4L), // kept as written
-      ("00", "01") -> (0L, 1L),
-      ("1b8000000000000000", "1b8000000000000000") -> (1L, 1L), // 2^63 / 2^63
-      ("1b4000000000000000", "1b8000000000000000") -> (1L, 2L)
+    private val bothVersions: Seq[((String, String), (BigInt, BigInt))] = Seq(
+      ("01", "02") -> (1, 2),
+      ("02", "04") -> (2, 4), // kept as written
+      ("00", "01") -> (0, 1),
+      ("1b8000000000000000", "1b8000000000000000") -> (two63, two63),
+      ("1b4000000000000000", "1b8000000000000000") -> (two63 / 2, two63),
+      ("01", "1b8000000000000000") -> (1, two63),
+      ("01", "1bffffffffffffffff") -> (1, two63 * 2 - 1),
+      ("1bfffffffffffffffe", "1bffffffffffffffff") -> (two63 * 2 - 2, two63 * 2 - 1)
     )
 
     private val refused = Seq(
@@ -107,15 +114,24 @@ class FractionDecodingTest extends RawTransactionTest {
                 assert(decode(Map(place(fraction(n, d))), isValid = true, version).isFailure)
     }
 
+    test("a non-negative interval of 2^64 - 1 decodes") {
+        for (place, read) <- nonNegative do
+            assertDecodes(place(fraction("1bffffffffffffffff", "01")))(
+              read(_) == (two63 * 2 - 1, BigInt(1))
+            )
+    }
+
     test("a fraction above 1 decodes only as a non-negative interval") {
         for (place, _) <- unit; (n, d) <- Seq("02" -> "01", "21" -> "20"); version <- conwayVersions
         do assert(decode(Map(place(fraction(n, d))), isValid = true, version).isFailure)
         for (place, read) <- nonNegative do
-            assertDecodes(place(fraction("02", "01")))(read(_) == (2L, 1L))
-            assertDecodes(place(fraction("21", "20")), below12)(read(_) == (2L, 1L))
+            assertDecodes(place(fraction("02", "01")))(read(_) == (BigInt(2), BigInt(1)))
+            assertDecodes(place(fraction("21", "20")), below12)(read(_) == (BigInt(2), BigInt(1)))
     }
 
-    test("a fraction below 0, with a denominator of 0 or with a wide reduced term is refused") {
+    test(
+      "a fraction below 0, with a denominator of 0 or with a reduced term from 2^64 is refused"
+    ) {
         for
             (place, _) <- unit ++ nonNegative
             (n, d) <- refused

@@ -6,22 +6,29 @@ import scalus.cardano.ledger.internal.RationalToDouble
 import scalus.uplc.builtin.{BuiltinList, Data, FromData, ToData}
 import scalus.uplc.builtin.Builtins.{iData, listData, unIData, unListData}
 
-import scala.annotation.tailrec
-
 /** Represents a non-negative interval in the Cardano blockchain.
   *
   * A non-negative interval is represented as a fraction with a numerator and denominator, where
   * both are non-negative and the denominator is positive.
+  *
+  * The terms are below 2^64: the ledger reads and holds each as a `Word64` (cardano-ledger
+  * BaseTypes.hs, `BoundedRatio`).
   *
   * @param numerator
   *   The numerator of the fraction (non-negative)
   * @param denominator
   *   The denominator of the fraction (positive)
   */
-final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
+final class NonNegativeInterval(val numerator: BigInt, val denominator: BigInt) {
     // Validate constraints
     require(numerator >= 0, "Numerator must be non-negative")
     require(denominator > 0, "Denominator must be positive")
+    require(
+      numerator.bitLength <= 64 && denominator.bitLength <= 64,
+      s"The terms of $numerator/$denominator must be below 2^64"
+    )
+
+    def this(numerator: Long, denominator: Long) = this(BigInt(numerator), BigInt(denominator))
 
     override def equals(obj: Any): Boolean = {
         obj match {
@@ -41,8 +48,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
     override def toString: String = s"NonNegativeInterval($numerator,$denominator)"
 
     def copy(
-        numerator: Long = this.numerator,
-        denominator: Long = this.denominator
+        numerator: BigInt = this.numerator,
+        denominator: BigInt = this.denominator
     ): NonNegativeInterval =
         new NonNegativeInterval(numerator, denominator)
 
@@ -60,8 +67,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
         if factor == 0 then {
             NonNegativeInterval.zero
         } else {
-            val newNumerator = BigInt(this.numerator) * BigInt(factor)
-            NonNegativeInterval.reduceBigInt(newNumerator, BigInt(this.denominator))
+            val newNumerator = this.numerator * BigInt(factor)
+            NonNegativeInterval.reduceBigInt(newNumerator, this.denominator)
         }
     }
 
@@ -79,8 +86,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
         if factor == 0 then {
             NonNegativeInterval.zero
         } else {
-            val newNumerator = BigInt(this.numerator) * BigInt(factor)
-            NonNegativeInterval.reduceBigInt(newNumerator, BigInt(this.denominator))
+            val newNumerator = this.numerator * BigInt(factor)
+            NonNegativeInterval.reduceBigInt(newNumerator, this.denominator)
         }
     }
 
@@ -92,10 +99,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   The sum as a reduced NonNegativeInterval
       */
     def +(other: NonNegativeInterval): NonNegativeInterval = {
-        val newNumerator = BigInt(this.numerator) * BigInt(other.denominator) + BigInt(
-          other.numerator
-        ) * BigInt(this.denominator)
-        val newDenominator = BigInt(this.denominator) * BigInt(other.denominator)
+        val newNumerator = this.numerator * other.denominator + other.numerator * this.denominator
+        val newDenominator = this.denominator * other.denominator
         NonNegativeInterval.reduceBigInt(newNumerator, newDenominator)
     }
 
@@ -107,8 +112,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   The product as a reduced NonNegativeInterval
       */
     def *(other: NonNegativeInterval): NonNegativeInterval = {
-        val newNumerator = BigInt(this.numerator) * BigInt(other.numerator)
-        val newDenominator = BigInt(this.denominator) * BigInt(other.denominator)
+        val newNumerator = this.numerator * other.numerator
+        val newDenominator = this.denominator * other.denominator
         NonNegativeInterval.reduceBigInt(newNumerator, newDenominator)
     }
 
@@ -123,8 +128,8 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       */
     def /(other: NonNegativeInterval): NonNegativeInterval = {
         require(other.numerator > 0, "Cannot divide by zero")
-        val newNumerator = BigInt(this.numerator) * BigInt(other.denominator)
-        val newDenominator = BigInt(this.denominator) * BigInt(other.numerator)
+        val newNumerator = this.numerator * other.denominator
+        val newDenominator = this.denominator * other.numerator
         NonNegativeInterval.reduceBigInt(newNumerator, newDenominator)
     }
 
@@ -136,9 +141,7 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   true if this < other
       */
     def <(other: NonNegativeInterval): Boolean = {
-        BigInt(this.numerator) * BigInt(other.denominator) < BigInt(other.numerator) * BigInt(
-          this.denominator
-        )
+        this.numerator * other.denominator < other.numerator * this.denominator
     }
 
     /** Less than or equal comparison.
@@ -149,9 +152,7 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   true if this <= other
       */
     def <=(other: NonNegativeInterval): Boolean = {
-        BigInt(this.numerator) * BigInt(other.denominator) <= BigInt(other.numerator) * BigInt(
-          this.denominator
-        )
+        this.numerator * other.denominator <= other.numerator * this.denominator
     }
 
     /** Greater than comparison.
@@ -162,9 +163,7 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   true if this > other
       */
     def >(other: NonNegativeInterval): Boolean = {
-        BigInt(this.numerator) * BigInt(other.denominator) > BigInt(other.numerator) * BigInt(
-          this.denominator
-        )
+        this.numerator * other.denominator > other.numerator * this.denominator
     }
 
     /** Greater than or equal comparison.
@@ -175,59 +174,55 @@ final class NonNegativeInterval(val numerator: Long, val denominator: Long) {
       *   true if this >= other
       */
     def >=(other: NonNegativeInterval): Boolean = {
-        BigInt(this.numerator) * BigInt(other.denominator) >= BigInt(other.numerator) * BigInt(
-          this.denominator
-        )
+        this.numerator * other.denominator >= other.numerator * this.denominator
     }
 
     /** Ceiling operation - returns the smallest Long greater than or equal to this value.
       *
       * @return
       *   The ceiling as a Long
+      * @throws ArithmeticException
+      *   if the ceiling is above Long.MaxValue
       */
     def ceil: Long = {
-        if numerator % denominator == 0 then {
-            numerator / denominator
-        } else {
-            (numerator / denominator) + 1
-        }
+        val (quotient, remainder) = numerator /% denominator
+        (if remainder == 0 then quotient else quotient + 1).bigInteger.longValueExact
     }
 
     /** Floor operation - returns the largest Long less than or equal to this value.
       *
       * @return
       *   The floor as a Long
+      * @throws ArithmeticException
+      *   if the floor is above Long.MaxValue
       */
-    def floor: Long = {
-        numerator / denominator
-    }
+    def floor: Long = (numerator / denominator).bigInteger.longValueExact
 
     def toBigDecimal: BigDecimal = BigDecimal(numerator) / BigDecimal(denominator)
 
     /** Returns the nearest double to this fraction, rounding ties to even. */
     def toDouble: Double = RationalToDouble(numerator, denominator)
-    def reduce: NonNegativeInterval = NonNegativeInterval.reduce(numerator, denominator)
+    def reduce: NonNegativeInterval = NonNegativeInterval.reduceBigInt(numerator, denominator)
 }
 
 object NonNegativeInterval {
     def apply(numerator: Long, denominator: Long): NonNegativeInterval =
         new NonNegativeInterval(numerator, denominator)
 
-    def unapply(x: NonNegativeInterval): Option[(Long, Long)] =
+    def apply(numerator: BigInt, denominator: BigInt): NonNegativeInterval =
+        new NonNegativeInterval(numerator, denominator)
+
+    def unapply(x: NonNegativeInterval): Option[(BigInt, BigInt)] =
         if x eq null then None
         else Some((x.numerator, x.denominator))
 
-    val zero: NonNegativeInterval = NonNegativeInterval(0, 1)
+    val zero: NonNegativeInterval = NonNegativeInterval(0L, 1L)
 
-    def reduce(numerator: Long, denominator: Long): NonNegativeInterval = {
-        val absNumerator = math.abs(numerator)
-        val absDenominator = math.abs(denominator)
-        val gcdValue = gcd(absNumerator, absDenominator)
-        NonNegativeInterval(absNumerator / gcdValue, absDenominator / gcdValue)
-    }
+    def reduce(numerator: Long, denominator: Long): NonNegativeInterval =
+        reduceBigInt(BigInt(numerator).abs, BigInt(denominator).abs)
 
-    /** Reduces a fraction represented as BigInts to a NonNegativeInterval. This version handles
-      * values that may overflow Long during intermediate calculations.
+    /** Reduces a fraction represented as BigInts to a NonNegativeInterval. The given terms may have
+      * any size.
       *
       * @param numerator
       *   The numerator as BigInt
@@ -236,23 +231,17 @@ object NonNegativeInterval {
       * @return
       *   A reduced NonNegativeInterval
       * @throws IllegalArgumentException
-      *   if the reduced values don't fit in Long
+      *   if a reduced term is not below 2^64
       */
     def reduceBigInt(numerator: BigInt, denominator: BigInt): NonNegativeInterval = {
         require(numerator >= 0, "Numerator must be non-negative")
         require(denominator > 0, "Denominator must be positive")
         val gcdValue = numerator.gcd(denominator)
-        val reducedNum = numerator / gcdValue
-        val reducedDenom = denominator / gcdValue
-        require(
-          reducedNum <= Long.MaxValue && reducedDenom <= Long.MaxValue,
-          s"Reduced fraction ($reducedNum / $reducedDenom) overflows Long"
-        )
-        NonNegativeInterval(reducedNum.toLong, reducedDenom.toLong)
+        NonNegativeInterval(numerator / gcdValue, denominator / gcdValue)
     }
 
     def apply(numerator: Long): NonNegativeInterval = {
-        NonNegativeInterval(numerator, 1)
+        NonNegativeInterval(numerator, 1L)
     }
 
     /** Creates a NonNegativeInterval from a double value. Uses a precision of 1,000,000 for the
@@ -275,18 +264,6 @@ object NonNegativeInterval {
         NonNegativeInterval(numerator, denominator)
     }
 
-    @tailrec
-    private def gcd(a: Long, b: Long): Long = {
-        if b == 0 then a else gcd(b, a % b)
-    }
-
-    /** Greatest common divisor of a non-negative numerator and positive denominator, shared with
-      * [[UnitInterval.reduce]] so the two sibling types do not each carry their own. Returns at
-      * least 1, so `0/1` and `n/n` reduce correctly.
-      */
-    private[ledger] def gcdOf(numerator: Long, denominator: Long): Long =
-        math.max(gcd(math.abs(numerator), math.abs(denominator)), 1L)
-
     given UpickleReadWriter[NonNegativeInterval] =
         upickleReadwriter[Double].bimap[NonNegativeInterval](
           interval => interval.toDouble,
@@ -299,8 +276,8 @@ object NonNegativeInterval {
     given Encoder[NonNegativeInterval] = (w: Writer, value: NonNegativeInterval) =>
         w.writeTag(Tag.Other(30))
             .writeArrayOpen(2)
-            .writeLong(value.numerator)
-            .writeLong(value.denominator)
+            .write(value.numerator)
+            .write(value.denominator)
             .writeArrayClose()
 
     /** CBOR Decoder for NonNegativeInterval. Decodes from a tagged array [numerator, denominator]
@@ -336,8 +313,8 @@ object NonNegativeInterval {
     given FromData[NonNegativeInterval] = (data: Data) => {
         val list = unListData(data)
         NonNegativeInterval(
-          unIData(list.head).toLong,
-          unIData(list.tail.head).toLong
+          unIData(list.head),
+          unIData(list.tail.head)
         )
     }
 }

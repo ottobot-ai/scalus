@@ -381,10 +381,6 @@ object CardanoLedgerVectors {
       * cause (D37). Each listed case must still fail, so a fix must remove it from this list.
       */
     val expectedFailures: Map[String, Set[String]] = Map(
-      // A threshold denominator of 10^19 that `UnitInterval(Long, Long)` cannot hold, in an
-      // UpdateCommittee in the state (GovSpec.hs:807-820), spec section 20 Q9.
-      s"${conway}GOV.Voting.committee member can not vote on UpdateCommittee action" ->
-          Set("2", "3"),
       // The vote comes three epochs after the proposal (`passNEpochs 3`, GovSpec.hs:788-798), and
       // no field of the dump records the passed epochs, so the harness runs the vote at the
       // proposal's epoch, where the action has not expired. The ledger disables this test in its

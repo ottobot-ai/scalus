@@ -36,6 +36,9 @@
   a `Long`. Write `NonNegativeInterval(15)`. The constructor and the `apply` that take rho, a0 and tau as
   `Double` still take a `Long`. In JavaScript the field of `ProtocolParamsLike` may be a `number` with a
   fraction.
+- The numerator and the denominator of `UnitInterval` and `NonNegativeInterval` are `BigInt` below 2^64,
+  where they were `Long`. Both still take two `Long`. `NonNegativeInterval.floor` and `ceil` throw above
+  `Long.MaxValue`.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -327,6 +330,8 @@
 
 ### Fixed
 
+- A fraction whose reduced terms are from 2^63 to 2^64 - 1 decodes, as in the ledger: a pool margin, the
+  threshold of a committee and the parameters that are fractions. One in JSON parameters reads too.
 - The fee of reference scripts counts a `minFeeRefScriptCostPerByte` with a fraction in full, as the
   ledger does. An enacted 25/2 counted as 12, so the emulator accepted a transaction whose fee the
   ledger refuses as too small. `ProtocolParams` read from JSON lost the fraction too.

@@ -604,7 +604,7 @@ object ExUnits {
         val priceSteps = prices.priceSteps
         val numerator = memory * priceMemory.numerator * priceSteps.denominator +
             steps * priceSteps.numerator * priceMemory.denominator
-        val denominator = BigInt(priceMemory.denominator) * priceSteps.denominator
+        val denominator = priceMemory.denominator * priceSteps.denominator
         // `/%` truncates toward zero, so only a positive remainder rounds up: this is the ceiling
         // for negative units too (the `Group[ExUnits]` inverse gives them)
         val (quotient, remainder) = numerator /% denominator

@@ -963,7 +963,7 @@ object LedgerToPlutusTranslation {
                   newQuorum = {
                       val quorum = newQuorum.reduce
                       scalus.cardano.onchain.plutus.prelude
-                          .Rational(BigInt(quorum.numerator), BigInt(quorum.denominator))
+                          .Rational(quorum.numerator, quorum.denominator)
                   }
                 )
             case GovAction.NewConstitution(previousActionId, constitution) =>

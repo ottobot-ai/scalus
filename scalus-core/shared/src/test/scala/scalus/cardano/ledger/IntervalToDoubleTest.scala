@@ -79,7 +79,7 @@ class IntervalToDoubleTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         else (significand, BigInt(1) << -exponent)
     }
 
-    private def assertNearest(n: Long, d: Long, result: Double): Unit = {
+    private def assertNearest(n: BigInt, d: BigInt, result: Double): Unit = {
         assert(result >= 0.0 && !result.isInfinity && !result.isNaN)
         if n == 0 then assertBits(result, 0.0)
         else {
@@ -88,8 +88,8 @@ class IntervalToDoubleTest extends AnyFunSuite with ScalaCheckPropertyChecks {
             val even = (java.lang.Double.doubleToLongBits(result) & 1L) == 0L
             for neighbour <- Seq(Math.nextDown(result), Math.nextUp(result)) do {
                 val (nn, nd) = exactDouble(neighbour)
-                val resultDistance = (BigInt(n) * rd - rn * d).abs
-                val neighbourDistance = (BigInt(n) * nd - nn * d).abs
+                val resultDistance = (n * rd - rn * d).abs
+                val neighbourDistance = (n * nd - nn * d).abs
                 val comparison = (resultDistance * nd).compare(neighbourDistance * rd)
                 assert(
                   comparison < 0 || (comparison == 0 && even),
@@ -124,6 +124,16 @@ class IntervalToDoubleTest extends AnyFunSuite with ScalaCheckPropertyChecks {
           Gen.chooseNum(maxExact - 1000, maxExact + 1000)
         )
         forAll(term, term.map(math.max(_, 1L)), minSuccessful(10000)) { (n, d) =>
+            assertNearest(n, d, NonNegativeInterval(n, d).toDouble)
+            if n <= d then assertNearest(n, d, UnitInterval(n, d).toDouble)
+        }
+    }
+
+    test("toDouble is nearest with ties to even for terms through 2^64 - 1") {
+        val max = BigInt(2).pow(64) - 1
+        val wide = Gen.chooseNum(BigInt(2).pow(63), max)
+        val term = Gen.oneOf(wide, wide, Gen.chooseNum(BigInt(1), max), Gen.const(max))
+        forAll(term, term, minSuccessful(10000)) { (n, d) =>
             assertNearest(n, d, NonNegativeInterval(n, d).toDouble)
             if n <= d then assertNearest(n, d, UnitInterval(n, d).toDouble)
         }

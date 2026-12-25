@@ -25,7 +25,7 @@ private[ledger] object ProtocolParamsJson {
       */
     private val RoundedPlaces = 18
 
-    /** A decimal whose scale is beyond this cannot reduce to `Long` terms. The bound keeps a
+    /** A decimal whose scale is beyond this cannot reduce to terms below 2^64. The bound keeps a
       * decimal string such as `"1e-999999999"` from building a billion-digit power of ten.
       */
     private val MaxDecimalScale = 6178
@@ -98,7 +98,7 @@ private[ledger] object ProtocolParamsJson {
                   s"object, got ${other.kind}"
             )
 
-    /** As [[fraction]], but a decimal whose exact value has no `Long` terms reads rounded to
+    /** As [[fraction]], but a decimal whose exact value has no terms below 2^64 reads rounded to
       * [[RoundedPlaces]] places instead of failing. For the voting thresholds and the prices, which
       * the codecs this replaces read at a fixed precision: a writer with only a `Double` for a
       * fraction without a short decimal, as Blockfrost's, emits values such as
@@ -108,7 +108,7 @@ private[ledger] object ProtocolParamsJson {
         value match
             case Num(_) | Str(_) =>
                 val exact = decimal(field, value)
-                if exact.signum > 0 && exact.scale > RoundedPlaces && !hasLongTerms(field, exact)
+                if exact.signum > 0 && exact.scale > RoundedPlaces && !hasWord64Terms(field, exact)
                 then
                     fractionOf(
                       field,
@@ -117,10 +117,10 @@ private[ledger] object ProtocolParamsJson {
                 else fractionOf(field, exact)
             case _ => fraction(field, value)
 
-    private def hasLongTerms(field: String, decimal: BigDecimal): Boolean = {
+    private def hasWord64Terms(field: String, decimal: BigDecimal): Boolean = {
         val (num, den) = terms(field, decimal)
         val g = num.gcd(den)
-        (num / g).isValidLong && (den / g).isValidLong
+        (num / g).bitLength <= 64 && (den / g).bitLength <= 64
     }
 
     private def unitInterval(field: String, value: Json): UnitInterval =
@@ -205,11 +205,12 @@ private[ledger] object ProtocolParamsJson {
     }
 
     private def num(value: Long): Json = Num(BigDecimal(value))
+    private def num(value: BigInt): Json = Num(BigDecimal(value))
     private def num(value: Coin): Json = Num(BigDecimal(value.toBigInt))
 
     private def termsOf(r: UnitInterval | NonNegativeInterval): NonNegativeInterval = r match
-        case u: UnitInterval        => NonNegativeInterval.reduce(u.numerator, u.denominator)
-        case n: NonNegativeInterval => NonNegativeInterval.reduce(n.numerator, n.denominator)
+        case u: UnitInterval        => NonNegativeInterval.reduceBigInt(u.numerator, u.denominator)
+        case n: NonNegativeInterval => n.reduce
 
     /** The decimal of `r`, given in lowest terms, if it has one of at most `maxPlaces` places: its
       * denominator is `2^a * 5^b`, and the places are `max(a, b)`.
@@ -227,7 +228,7 @@ private[ledger] object ProtocolParamsJson {
         val places = math.max(twos, fives)
         if rest != 1 || places > maxPlaces then None
         else
-            val unscaled = BigInt(r.numerator) * BigInt(2).pow(places - twos) *
+            val unscaled = r.numerator * BigInt(2).pow(places - twos) *
                 BigInt(5).pow(places - fives)
             Some(BigDecimal(unscaled, places))
     }

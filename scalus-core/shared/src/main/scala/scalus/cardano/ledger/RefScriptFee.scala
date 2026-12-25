@@ -44,7 +44,7 @@ object RefScriptFee {
         val denominator = BigInt(5).pow(tiers)
         // Sum the full tiers as a geometric series: sum((6/5)^i) = 5 * ((6/5)^tiers - 1).
         // Keep the partial tier over the same denominator and floor only the final total.
-        val total = BigInt(costPerByte.numerator) * (
+        val total = costPerByte.numerator * (
           BigInt(sizeIncrement) * 5 * (numerator - denominator) + remainder * numerator
         ) / (denominator * costPerByte.denominator)
         Coin.fromBigInt(total)

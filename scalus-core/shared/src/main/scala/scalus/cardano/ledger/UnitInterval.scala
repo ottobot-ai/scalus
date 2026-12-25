@@ -15,16 +15,24 @@ import scalus.uplc.builtin.Builtins.{iData, listData, unIData, unListData}
   * which is always in lowest terms (cardano-ledger BaseTypes.hs, `BoundedRatio`). The terms are
   * kept as given, and the CBOR encoder writes them so.
   *
+  * The terms are below 2^64: the ledger reads and holds each as a `Word64`.
+  *
   * @param numerator
   *   The numerator of the fraction
   * @param denominator
   *   The denominator of the fraction
   */
-case class UnitInterval(numerator: Long, denominator: Long) {
+case class UnitInterval(numerator: BigInt, denominator: BigInt) {
     // Validate constraints
     require(denominator > 0, "Denominator must be positive")
     require(numerator <= denominator, "Numerator must be less than or equal to denominator")
     require(numerator >= 0, "Numerator must be non-negative")
+    require(
+      denominator.bitLength <= 64,
+      s"The terms of $numerator/$denominator must be below 2^64"
+    )
+
+    def this(numerator: Long, denominator: Long) = this(BigInt(numerator), BigInt(denominator))
 
     override def equals(obj: Any): Boolean = obj match
         case other: UnitInterval =>
@@ -41,16 +49,17 @@ case class UnitInterval(numerator: Long, denominator: Long) {
     /** Returns the nearest double to this fraction, rounding ties to even. */
     def toDouble: Double = RationalToDouble(numerator, denominator)
 
-    /** Reduces to lowest terms. Mirrors `NonNegativeInterval.reduce`, so the two sibling types
-      * share one notion of reduction instead of each carrying its own gcd.
-      */
+    /** Reduces to lowest terms. */
     def reduce: UnitInterval = {
-        val g = NonNegativeInterval.gcdOf(numerator, denominator)
+        val g = numerator.gcd(denominator)
         UnitInterval(numerator / g, denominator / g)
     }
 }
 
 object UnitInterval {
+
+    def apply(numerator: Long, denominator: Long): UnitInterval =
+        new UnitInterval(BigInt(numerator), BigInt(denominator))
 
     /** Creates a UnitInterval from a double value. Uses a precision of 1,000,000 for the
       * conversion.
@@ -87,8 +96,8 @@ object UnitInterval {
     given Encoder[UnitInterval] = (w: Writer, value: UnitInterval) =>
         w.writeTag(Tag.Other(30))
             .writeArrayOpen(2)
-            .writeLong(value.numerator)
-            .writeLong(value.denominator)
+            .write(value.numerator)
+            .write(value.denominator)
             .writeArrayClose()
 
     /** CBOR Decoder for UnitInterval. Decodes from a tagged array [numerator, denominator] with tag
@@ -133,8 +142,8 @@ object UnitInterval {
     given FromData[UnitInterval] = (data: Data) => {
         val list = unListData(data)
         UnitInterval(
-          unIData(list.head).toLong,
-          unIData(list.tail.head).toLong
+          unIData(list.head),
+          unIData(list.tail.head)
         )
     }
 }
