@@ -97,7 +97,7 @@ object TxBalance {
               certState.pstate.stakePools.contains,
               protocolParams
             )
-        val proposalDeposits = producedProposalDeposits(tx)
+        val proposalDeposits = producedProposalDeposits(tx, protocolParams)
         val donation = producedDonation(tx)
 
         val getTotalDepositsTxBody = conwayTotalDepositsTxCerts + proposalDeposits
@@ -119,7 +119,7 @@ object TxBalance {
         protocolParams: ProtocolParams
     ): BigInt =
         conwayTotalDepositsTxCerts(tx, certState.pstate.stakePools.contains, protocolParams)
-            + producedProposalDeposits(tx)
+            + producedProposalDeposits(tx, protocolParams)
             - conwayTotalRefundsTxCerts(tx, certState, protocolParams)
 
     private def consumedInputs(
@@ -221,11 +221,13 @@ object TxBalance {
         BigInt(tx.body.value.donation.getOrElse(Coin.zero).value)
     }
 
+    /** As Haskell `conwayProposalsDeposits`: each proposal pays the current `govActionDeposit`,
+      * whatever deposit it states. The governance rules compare the stated one, and they do not run
+      * for a phase-2-invalid tx.
+      */
     private def producedProposalDeposits(
-        tx: Transaction
-    ): BigInt = {
-        tx.body.value.proposalProcedures.toSeq
-            .map(_.deposit)
-            .foldLeft(BigInt(0))(_ + _.value)
-    }
+        tx: Transaction,
+        protocolParams: ProtocolParams
+    ): BigInt =
+        BigInt(protocolParams.govActionDeposit) * tx.body.value.proposalProcedures.toSeq.size
 }

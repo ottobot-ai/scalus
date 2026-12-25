@@ -295,6 +295,9 @@
 
 ### Fixed
 
+- The balance of a transaction counts the current `govActionDeposit` for each proposal, as the ledger
+  does, and not the deposit that the proposal states, so a phase-2-invalid transaction with a wrong
+  one got the wrong verdict.
 - The balance of a transaction counts the current protocol parameter for the deposit of a key or DRep
   registration, the held deposit for the refund of a key deregistration (the stated one from protocol
   version 12), and the stated refund for a DRep deregistration, as in the ledger. It counted the

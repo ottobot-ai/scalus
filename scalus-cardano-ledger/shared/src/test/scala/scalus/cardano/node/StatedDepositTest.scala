@@ -10,12 +10,13 @@ import scalus.testing.kit.Party.*
 import scalus.uplc.builtin.{ByteString, Data}
 import scalus.uplc.{PlutusV3, Term}
 
-/** The balance of a transaction whose certificates state another deposit or refund than the ledger
-  * holds.
+/** The balance of a transaction whose certificates or proposals state another deposit or refund
+  * than the ledger holds.
   *
-  * Only the certificate rules check a stated amount, and they do not run for a phase-2-invalid
-  * transaction (`conwayLedgerTransitionTRC`, eras/conway/impl/src/Cardano/Ledger/Conway/Rules/
-  * Ledger.hs), while the balance is always checked.
+  * Only the certificate and governance rules check a stated amount, and they do not run for a
+  * phase-2-invalid transaction (`conwayLedgerTransitionTRC`,
+  * eras/conway/impl/src/Cardano/Ledger/Conway/Rules/ Ledger.hs), while the balance is always
+  * checked.
   */
 class StatedDepositTest extends AnyFunSuite {
 
@@ -53,7 +54,7 @@ class StatedDepositTest extends AnyFunSuite {
     /** An emulator with Alice's UTxOs and one UTxO locked by `script`. */
     private def emulator(script: Script): Emulator = {
         val utxos: Utxos =
-            (0 until 10).map(i => Input(genesis, i) -> Output(alice, Value.ada(10_000))).toMap +
+            (0 until 10).map(i => Input(genesis, i) -> Output(alice, Value.ada(300_000))).toMap +
                 (scriptInput -> Output(
                   Address(Network.Mainnet, Credential.ScriptHash(script.scriptHash)),
                   Value.ada(10),
@@ -279,5 +280,66 @@ class StatedDepositTest extends AnyFunSuite {
                 Certificate.UnregCert(held, Some(Coin(keyDeposit)))
               ) == heldKeyDeposit
             )
+    }
+
+    // ------------------------------------------------------------------ proposals
+
+    private val proposalDeposit = params.govActionDeposit
+
+    /** Proposals that state these deposits, each with its own anchor. */
+    private def proposals(stated: Long*)(body: TransactionBody): TransactionBody =
+        body.copy(proposalProcedures = TaggedOrderedSet.from(stated.zipWithIndex.map {
+            (deposit, index) =>
+                ProposalProcedure(
+                  deposit = Coin(deposit),
+                  rewardAccount = RewardAccount(Bob.account.stakeAddress(Network.Mainnet)),
+                  govAction = GovAction.InfoAction,
+                  anchor = Anchor(s"https://example.org/$index", DataHash.fromHex("00" * 32))
+                )
+        }))
+
+    for (name, stated) <- Seq(
+          "a proposal that states too much" -> Seq(proposalDeposit + 1_500_000),
+          "a proposal that states too little" -> Seq(proposalDeposit - 1_500_000),
+          "two proposals, one that states too much" ->
+              Seq(proposalDeposit, proposalDeposit + 1_500_000),
+          "two proposals that state too little" ->
+              Seq(proposalDeposit - 1_500_000, proposalDeposit - 2_500_000)
+        )
+    do {
+        val counted = stated.size * proposalDeposit
+
+        test(s"$name: a phase-2-invalid transaction is accepted") {
+            assert(failures(isValid = false, counted)(proposals(stated*)) == Nil)
+        }
+
+        test(s"$name: the other balance is refused") {
+            assert(
+              failures(isValid = false, stated.sum)(proposals(stated*)) ==
+                  Seq("ValueNotConservedUTxO")
+            )
+        }
+
+        test(s"$name, in a valid transaction") {
+            val found = failures(isValid = true, counted)(proposals(stated*))
+            assert(found.contains("ProposalDepositIncorrect"), found)
+            assert(!found.contains("ValueNotConservedUTxO"), found)
+        }
+    }
+
+    test("the builder balances a proposal by the current deposit, at protocol version 12 too") {
+        val input = Input(genesis, 0)
+        val utxos: Utxos = Map(input -> Output(alice, Value.ada(1_000_000)))
+        val body = TransactionBody(TaggedSortedSet(input), IndexedSeq.empty, Coin.zero)
+        for
+            version <- Seq(params.protocolVersion, ProtocolVersion(12, 0))
+            stated <- Seq(Seq(proposalDeposit), Seq(5L), Seq(5L, proposalDeposit + 5))
+        do
+            val change = TransactionBuilder.calculateChangeValue(
+              Transaction(proposals(stated*)(body)),
+              utxos,
+              params.copy(protocolVersion = version)
+            )
+            assert(change == Value.ada(1_000_000) - Value.lovelace(stated.size * proposalDeposit))
     }
 }
