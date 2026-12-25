@@ -295,6 +295,9 @@
 
 ### Fixed
 
+- Metadata decodes however deep it nests, as in the ledger; past 1000 levels it failed. Its
+  equality, hash and printing and the metadata rule no longer depend on the stack of the thread. The
+  hash of a list or a map is computed when it is made.
 - An integer in metadata decodes from -2^64 to 2^64 - 1, as in the ledger. Outside the range of a
   `Long` it failed; it is the new `Metadatum.LargeInt`, and `Metadatum.integer` makes the case for a
   number. A match on `Metadatum` needs the new case.

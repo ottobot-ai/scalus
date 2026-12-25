@@ -7,10 +7,10 @@ import scalus.serialization.cbor.Cbor
 import scalus.uplc.test.SmallStack
 import scalus.utils.Hex.hexToBytes
 
-/** The decoders of metadata and of native scripts read as deep as their limit on a thread with a
-  * small stack, and fail with their `Overflow` beyond it; their encoders write as deep. How deep a
-  * value nests does not depend on the stack of the thread that reads or writes it.
-  * RecursiveNestingTest has the limits.
+/** The decoders of metadata and of native scripts read as deep as the limit of native scripts on a
+  * thread with a small stack; their encoders write as deep. How deep a value nests does not depend
+  * on the stack of the thread that reads or writes it. RecursiveNestingTest has the limit, and
+  * MetadatumNestingTest reads deeper metadata.
   *
   * The decoders that recursed once per level of nesting needed about the JVM's default stack of a
   * thread, 1 MiB on a 64-bit platform, to read as deep as the limit: in a suite run in parallel
@@ -117,16 +117,6 @@ class NestingStackTest extends AnyFunSuite {
         for hex <- List(nestedLists(limit), nestedIndefiniteLists(limit), nestedMaps(limit)) do
             val metadatum = SmallStack.run(Cbor.decode[Metadatum](hex.hexToBytes))
             assert(levels(metadatum) == limit, hex.take(8))
-    }
-
-    test("metadata deeper than the limit fails with Overflow on a small stack, not by the stack") {
-        requireSmallStack()
-        val inputs = List(nestedLists, nestedIndefiniteLists, nestedMaps).map(_(limit + 1))
-        for deeper <- inputs do
-            val error = SmallStack.run(
-              intercept[Borer.Error.Overflow[?]](Cbor.decode[Metadatum](deeper.hexToBytes))
-            )
-            assert(error.getMessage.contains(s"Exceeded $limit nesting levels of metadata"))
     }
 
     test("metadata as deep as the limit encodes on a small stack") {

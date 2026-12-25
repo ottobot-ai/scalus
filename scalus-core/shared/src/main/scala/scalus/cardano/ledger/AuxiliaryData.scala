@@ -6,18 +6,60 @@ import scalus.uplc.builtin.ByteString
 
 import java.nio.charset.StandardCharsets
 import scala.collection.immutable
+import scala.runtime.ScalaRunTime
 
 /** Metadata is a map from metadatum labels to metadatum values */
 type Metadata = Map[Word64, Metadatum]
 
-/** Represents transaction metadata in Cardano */
+/** Represents transaction metadata in Cardano.
+  *
+  * Metadata may nest as deep as the size of a transaction allows, some 16,000 levels. No method
+  * here recurses over more than [[MetadatumNesting.recursiveLevels]] of them: a list and a map hold
+  * their hash, and compare and print deeper values with [[MetadatumNesting]]. Code that walks
+  * metadata must not recurse over the nesting either.
+  */
 sealed trait Metadatum
 object Metadatum:
     /** Map metadata */
-    final case class Map(entries: immutable.Map[Metadatum, Metadatum]) extends Metadatum
+    final case class Map(entries: immutable.Map[Metadatum, Metadatum]) extends Metadatum:
+        /** The levels of lists and maps, this one included */
+        private[ledger] val levels: scala.Int = 1 + entries.foldLeft(0) { case (most, (k, v)) =>
+            most.max(MetadatumNesting.levels(k)).max(MetadatumNesting.levels(v))
+        }
+
+        override val hashCode: scala.Int = ScalaRunTime._hashCode(this)
+
+        override def equals(other: Any): Boolean = other match
+            case that: Map =>
+                (this eq that) || (hashCode == that.hashCode && levels == that.levels && {
+                    if levels <= MetadatumNesting.recursiveLevels then entries == that.entries
+                    else MetadatumNesting.equal(this, that)
+                })
+            case _ => false
+
+        override def toString: String =
+            if levels <= MetadatumNesting.recursiveLevels then ScalaRunTime._toString(this)
+            else MetadatumNesting.print(this)
 
     /** List metadata */
-    final case class List(items: IndexedSeq[Metadatum]) extends Metadatum
+    final case class List(items: IndexedSeq[Metadatum]) extends Metadatum:
+        /** The levels of lists and maps, this one included */
+        private[ledger] val levels: scala.Int =
+            1 + items.foldLeft(0)((most, item) => most.max(MetadatumNesting.levels(item)))
+
+        override val hashCode: scala.Int = ScalaRunTime._hashCode(this)
+
+        override def equals(other: Any): Boolean = other match
+            case that: List =>
+                (this eq that) || (hashCode == that.hashCode && levels == that.levels && {
+                    if levels <= MetadatumNesting.recursiveLevels then items == that.items
+                    else MetadatumNesting.equal(this, that)
+                })
+            case _ => false
+
+        override def toString: String =
+            if levels <= MetadatumNesting.recursiveLevels then ScalaRunTime._toString(this)
+            else MetadatumNesting.print(this)
 
     /** Integer metadata, see [[LargeInt]] for an integer that is not a `Long` */
     final case class Int(value: Long) extends Metadatum
@@ -93,11 +135,8 @@ object Metadatum:
     /** CBOR decoder for TransactionMetadatum.
       *
       * It does not recurse over the nesting: it keeps the arrays and maps it has opened on the heap
-      * (`NestedCbor`), so how deep it reads does not depend on the stack of the thread that reads,
-      * with one exception: a map compares and hashes its keys, and the equality and the hash of a
-      * key recurse over it, as those of a case class do. It reads at most
-      * [[scalus.serialization.cbor.Cbor.maxMetadataAndScriptNestingLevels]] levels: a deeper
-      * metadatum fails to decode.
+      * (`NestedCbor`), so how deep it reads does not depend on the stack of the thread that reads.
+      * As in the ledger, only the size of the input bounds the nesting.
       *
       * An array is read as borer reads an `IndexedSeq`, into a `Vector`, and a map as borer reads
       * an `immutable.Map`: a later entry of a key replaces an earlier one.
@@ -150,10 +189,10 @@ object Metadatum:
           * most 64 bytes, in chunks too.
           */
         private[ledger] def readAt(r: Reader)(using ProtocolVersion): Metadatum = {
-            readItem(r, depth = 0) match
+            readItem(r) match
                 case metadatum: Metadatum => metadatum
                 case open: NestedCbor.Open[Metadatum @unchecked] =>
-                    NestedCbor.readNested(open, r)(depth => readItem(r, depth))
+                    NestedCbor.readNested(open, r)(_ => readItem(r))
         }
 
         private def checkSize(r: Reader, what: String, size: scala.Int)(using
@@ -162,24 +201,19 @@ object Metadatum:
             if pv.toMajor > MajorProtocolVersion.shelleyPV && size > 64 then
                 r.validationFailure(s"$what in metadata must be at most 64 bytes, got $size")
 
-        /** Reads a metadatum held in `depth` arrays and maps that holds no other, or opens an array
-          * or a map.
-          */
+        /** Reads a metadatum that holds no other, or opens an array or a map. */
         private def readItem(
-            r: Reader,
-            depth: scala.Int
+            r: Reader
         )(using ProtocolVersion): Metadatum | NestedCbor.Open[Metadatum] = {
             import io.bullet.borer.DataItem as DI
             r.dataItem() match {
                 case DI.MapHeader | DI.MapStart =>
-                    NestedCbor.checkDepth(r, depth, "metadata")
                     if r.hasMapHeader then OpenMap(NestedCbor.definite(r, r.readMapHeader(), "Map"))
                     else
                         r.readMapStart()
                         OpenMap(-1)
 
                 case DI.ArrayHeader | DI.ArrayStart =>
-                    NestedCbor.checkDepth(r, depth, "metadata")
                     if r.hasArrayHeader then
                         OpenList(NestedCbor.definite(r, r.readArrayHeader(), "Iterable"))
                     else

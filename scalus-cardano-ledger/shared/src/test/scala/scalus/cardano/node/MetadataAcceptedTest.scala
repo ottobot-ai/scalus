@@ -42,4 +42,11 @@ class MetadataAcceptedTest extends AnyFunSuite {
         for value <- Seq(two63, two63 * 2 - 1, -two63 - 1, -two63 * 2) do
             assertAccepted(Metadatum.integer(value))
     }
+
+    test("lists and maps nested 15,900 levels deep, as deep as a transaction holds") {
+        val zero: Metadatum = Metadatum.Int(0)
+        assertAccepted((1 to 15_900).foldLeft(zero)((held, _) => Metadatum.List(Vector(held))))
+        assertAccepted((1 to 7_900).foldLeft(zero)((held, _) => Metadatum.Map(Map(zero -> held))))
+        assertAccepted((1 to 7_900).foldLeft(zero)((held, _) => Metadatum.Map(Map(held -> zero))))
+    }
 }

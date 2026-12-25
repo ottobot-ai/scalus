@@ -87,7 +87,7 @@ private[scalus] object NestedCbor {
     }
 
     /** Fails where an array or a map held in `depth` arrays and maps would be deeper than
-      * [[Cbor.maxMetadataAndScriptNestingLevels]]: `of` says what is read, as `metadata`.
+      * [[Cbor.maxMetadataAndScriptNestingLevels]]: `of` says what is read, as `a native script`.
       */
     def checkDepth(r: Reader, depth: Int, of: String): Unit = {
         if depth >= Cbor.maxMetadataAndScriptNestingLevels then

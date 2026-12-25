@@ -4,6 +4,7 @@ package rules
 import scalus.uplc.builtin.{platform, ByteString}
 
 import java.nio.charset.StandardCharsets
+import scala.collection.mutable.ArrayBuffer
 
 // It's part of Shelley.validateMetadata in cardano-ledger
 object MetadataValidator extends STS.Validator {
@@ -79,19 +80,23 @@ object MetadataValidator extends STS.Validator {
         auxiliaryData.getMetadata.view.values.forall(isValidMetadatum)
     }
 
+    /** It keeps what is left to check on the heap: metadata may nest deeper than a stack allows. */
     private def isValidMetadatum(metadatum: Metadatum): Boolean = {
-        metadatum match {
-            case Metadatum.Int(_)       => true
-            case Metadatum.LargeInt(_)  => true
-            case Metadatum.Bytes(bytes) => bytes.length <= MaxSize
-            case Metadatum.Text(str) =>
-                str.getBytes(StandardCharsets.UTF_8).length <= MaxSize
-            case Metadatum.List(items) => items.forall(isValidMetadatum)
-            case Metadatum.Map(entries) =>
-                entries.forall { (key, value) =>
-                    isValidMetadatum(key) && isValidMetadatum(value)
-                }
-        }
+        val held = ArrayBuffer(Iterator(metadatum))
+        var valid = true
+        while valid && held.nonEmpty do
+            if held.last.hasNext then
+                held.last.next() match
+                    case Metadatum.Int(_)       => ()
+                    case Metadatum.LargeInt(_)  => ()
+                    case Metadatum.Bytes(bytes) => valid = bytes.length <= MaxSize
+                    case Metadatum.Text(str) =>
+                        valid = str.getBytes(StandardCharsets.UTF_8).length <= MaxSize
+                    case Metadatum.List(items) => held += items.iterator
+                    case Metadatum.Map(entries) =>
+                        held += entries.iterator.flatMap((key, value) => Iterator(key, value))
+            else held.dropRightInPlace(1)
+        valid
     }
 
     private def isValidAuxiliaryPlutusScripts(

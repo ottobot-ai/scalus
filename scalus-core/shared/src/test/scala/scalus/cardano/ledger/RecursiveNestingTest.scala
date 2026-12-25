@@ -8,9 +8,9 @@ import scalus.utils.Hex.hexToBytes
 import scalus.utils.Utils
 
 /** Transactions are read without borer's limit of 1000 nesting levels, which a datum may exceed
-  * (#423). The decoders of metadata and of native scripts keep that limit themselves: a deeper
-  * value fails to decode with borer's `Overflow`. How deep they read and write does not depend on
-  * the stack (NestingStackTest, on the JVM).
+  * (#423), and metadata too. The decoder of native scripts keeps that limit itself: a deeper script
+  * fails to decode with borer's `Overflow`. How deep they read and write does not depend on the
+  * stack (NestingStackTest and MetadatumNestingTest, on the JVM).
   */
 class RecursiveNestingTest extends AnyFunSuite {
 
@@ -20,22 +20,10 @@ class RecursiveNestingTest extends AnyFunSuite {
 
     private val limit = Cbor.maxMetadataAndScriptNestingLevels
 
-    test("metadata nested as deep as the limit decodes") {
-        val hex = nestedLists(limit)
-        assert(reencoded(Cbor.decode[Metadatum](hex.hexToBytes)) == hex)
-        val maps = nestedMaps(limit)
-        assert(reencoded(Cbor.decode[Metadatum](maps.hexToBytes)) == maps)
-    }
-
-    test("metadata nested deeper than the limit fails to decode") {
-        val lists = intercept[Borer.Error.Overflow[?]] {
-            Cbor.decode[Metadatum](nestedLists(limit + 1).hexToBytes)
-        }
-        assert(lists.getMessage.contains(s"Exceeded $limit nesting levels of metadata"))
-        val maps = intercept[Borer.Error.Overflow[?]] {
-            Cbor.decode[Metadatum](nestedMaps(limit + 1).hexToBytes)
-        }
-        assert(maps.getMessage.contains(s"Exceeded $limit nesting levels of metadata"))
+    test("metadata nested deeper than the limit of native scripts decodes") {
+        for levels <- Seq(limit, limit + 1, 16_000) do
+            for hex <- Seq(nestedLists(levels), nestedMaps(levels)) do
+                assert(reencoded(Cbor.decode[Metadatum](hex.hexToBytes)) == hex)
     }
 
     test("metadata in indefinite-length arrays and maps decodes as in definite ones") {
@@ -50,13 +38,8 @@ class RecursiveNestingTest extends AnyFunSuite {
                 Map(Metadatum.Int(0) -> Metadatum.Map(Map(Metadatum.Int(1) -> Metadatum.Int(2))))
               )
         )
-        // as deep as the limit, and one level deeper fails
-        val hex = nestedIndefiniteLists(limit)
-        assert(reencoded(Cbor.decode[Metadatum](hex.hexToBytes)) == nestedLists(limit))
-        val deeper = intercept[Borer.Error.Overflow[?]] {
-            Cbor.decode[Metadatum](nestedIndefiniteLists(limit + 1).hexToBytes)
-        }
-        assert(deeper.getMessage.contains(s"Exceeded $limit nesting levels of metadata"))
+        val hex = nestedIndefiniteLists(16_000)
+        assert(reencoded(Cbor.decode[Metadatum](hex.hexToBytes)) == nestedLists(16_000))
     }
 
     test("a break between a key and its value does not end an indefinite-length map") {
@@ -69,7 +52,7 @@ class RecursiveNestingTest extends AnyFunSuite {
         )
     }
 
-    test("a transaction with metadata nested 20000 levels deep fails to decode") {
+    test("a transaction with metadata nested 20000 levels deep decodes") {
         val input =
             TransactionInput(TransactionHash.fromByteString(ByteString.fromHex("1" * 64)), 0)
         val body = TransactionBody(TaggedSortedSet(input), IndexedSeq.empty, Coin.zero)
@@ -78,7 +61,10 @@ class RecursiveNestingTest extends AnyFunSuite {
         // the auxiliary data, `{0: 0}`, comes last: put the deep metadatum under its key
         assert(cbor.endsWith("a10000"))
         val deep = cbor.dropRight(2) + nestedLists(20000)
-        intercept[Borer.Error.Overflow[?]](Transaction.fromCbor(deep.hexToBytes))
+        val decoded = Transaction.fromCbor(deep.hexToBytes)
+        val nested = decoded.auxiliaryData.get.value.getMetadata(Word64(0))
+        assert(reencoded(nested) == nestedLists(20000))
+        assert(Utils.bytesToHex(decoded.toCbor) == deep)
     }
 
     test("a native script nested as deep as the limit decodes") {
