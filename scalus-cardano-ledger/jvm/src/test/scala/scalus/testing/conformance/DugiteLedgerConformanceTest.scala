@@ -94,6 +94,8 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
             "ConwayCommitteeHasPreviouslyResigned" -> 2,
             "ConwayCommitteeIsUnknown" -> 3,
             "ConwayDRepAlreadyRegistered" -> 1,
+            "ConwayDRepIncorrectDeposit" -> 1,
+            "ConwayDRepIncorrectRefund" -> 1,
             "ConwayDRepNotRegistered" -> 1,
             "ConwayIncompleteWithdrawals" -> 2,
             "ConwayTxRefScriptsSizeTooBig" -> 1,
@@ -119,7 +121,7 @@ class DugiteLedgerConformanceTest extends AnyFunSuite {
             "TreasuryWithdrawalReturnAccountsDoNotExist" -> 2,
             "UnelectedCommitteeVoters" -> 4,
             "UnspendableUTxONoDatumHash" -> 2,
-            "ValueNotConservedUTxO" -> 3,
+            "ValueNotConservedUTxO" -> 1,
             "VotersDoNotExist" -> 2,
             "ZeroTreasuryWithdrawals" -> 3
           ),

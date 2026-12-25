@@ -295,6 +295,11 @@
 
 ### Fixed
 
+- The balance of a transaction counts the current protocol parameter for the deposit of a key or DRep
+  registration, the held deposit for the refund of a key deregistration (the stated one from protocol
+  version 12), and the stated refund for a DRep deregistration, as in the ledger. It counted the
+  other amount in each case, so a phase-2-invalid transaction whose certificate states a wrong amount
+  got the wrong verdict.
 - A negative metadata label fails to decode, as in the ledger, and so does any negative integer read as
   a `Word64`; it was read as the unsigned number of the same bits, and accepted.
 - A transaction with a negative time to live or validity start fails to decode, as in the ledger, and

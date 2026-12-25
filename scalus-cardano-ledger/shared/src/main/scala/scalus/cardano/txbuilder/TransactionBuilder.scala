@@ -1059,36 +1059,20 @@ object TransactionBuilder {
         // Both totals are exact: a token's total on each side can pass `Long.MaxValue` while the
         // change, their difference, still fits.
         val produced = TxBalance.producedExact(tx, certState, params)
-        // `certState` need not hold the DRep deposits, so DRep deregistration refunds (whose
-        // amounts live in ledger state) would be lost. Add the amounts declared on the
-        // transaction's own deregistration certificates. The ledger enforces these declared
-        // amounts equal the actual deposits (GOVCERT `ConwayDRepIncorrectRefund`), so this yields
-        // exactly the refund a node computes. Stake-key refunds don't need this when `UnregCert`
-        // carries its refund, which `TxBalance` uses. A legacy `UnregCert(cred, None)` states
-        // none, so its account gets the current key deposit unless `certState` holds it.
-        val assumed = withAssumedStakeDeposits(tx, withDeclaredDRepRefunds(tx, certState), params)
+        // The ledger refunds the deposit held for a stake key, which `certState` need not hold.
+        val assumed = withAssumedStakeDeposits(tx, certState, params)
         val consumed = TxBalance.consumedExact(tx, assumed, utxo, params).toTry.get
         (consumed - produced).toValue
     }
 
-    /** `certState` with the DRep deposits that the deregistration certificates of `tx` declare,
-      * using the refund amount stated on each `UnregDRepCert`.
-      */
-    private def withDeclaredDRepRefunds(tx: Transaction, certState: CertState): CertState = {
-        val drepDeposits = tx.body.value.certificates.toSeq.collect {
-            case Certificate.UnregDRepCert(cred, refund) =>
-                cred -> DRepState(expiry = 0L, anchor = None, refund, delegates = Set.empty)
-        }.toMap
-        val vstate = certState.vstate
-        certState.copy(vstate = vstate.copy(dreps = vstate.dreps ++ drepDeposits))
-    }
-
-    /** `certState` with an account for each legacy `UnregCert(cred, None)` of `tx` that `certState`
-      * does not hold, its deposit the current `stakeAddressDeposit`.
+    /** `certState` with an account for each `UnregCert` of `tx` that `certState` does not hold. Its
+      * deposit is the refund the certificate states, or the current `stakeAddressDeposit` if it
+      * states none.
       *
-      * The ledger refunds the deposit recorded when the key was registered. Without that record the
-      * current key deposit is the best estimate: it differs only if `stakeAddressDeposit` changed
-      * since, and then the ledger rejects the tx with `ValueNotConserved`.
+      * The ledger refunds the deposit recorded when the key was registered, and rejects a stated
+      * refund that differs from it. Without that record and a stated refund the current key deposit
+      * is the best estimate: it differs only if `stakeAddressDeposit` changed since, and then the
+      * ledger rejects the tx with `ValueNotConserved`.
       */
     private def withAssumedStakeDeposits(
         tx: Transaction,
@@ -1097,16 +1081,20 @@ object TransactionBuilder {
     ): CertState = {
         val accounts = certState.dstate.accounts
         val assumed = tx.body.value.certificates.toSeq.collect {
-            case Certificate.UnregCert(cred, None) if !accounts.contains(cred) =>
+            case Certificate.UnregCert(cred, refund) if !accounts.contains(cred) =>
                 cred -> ConwayAccountState(
                   balance = Coin.zero,
-                  deposit = Coin(params.stakeAddressDeposit),
+                  deposit = refund.getOrElse(Coin(params.stakeAddressDeposit)),
                   stakePoolDelegation = None,
                   dRepDelegation = None
                 )
         }
         if assumed.isEmpty then certState
-        else certState.copy(dstate = certState.dstate.copy(accounts = accounts ++ assumed))
+        else
+            // `reverse`: the first deregistration of a credential refunds the recorded deposit, and
+            // a later one that of a registration in between
+            val held = accounts ++ assumed.reverse
+            certState.copy(dstate = certState.dstate.copy(accounts = held))
     }
 
     // -------------------------------------------------------------------------

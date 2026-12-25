@@ -164,19 +164,11 @@ object TxBalance {
             certState.dstate.accounts.get(cred).map(_.deposit)
         }
 
-        def lookupDRepDeposit(cred: Credential): Option[Coin] = {
-            certState.vstate.dreps.get(cred).map(_.deposit)
-        }
-
         Certificate.shelleyTotalRefundsTxCertsExact(
           lookupStakingDeposit,
           protocolParams,
           certificates
-        ) + Certificate
-            .conwayDRepRefundsTxCertsExact(
-              lookupDRepDeposit,
-              certificates
-            )
+        ) + Certificate.conwayDRepRefundsTxCertsExact(certificates)
     }
 
     private def producedFee(

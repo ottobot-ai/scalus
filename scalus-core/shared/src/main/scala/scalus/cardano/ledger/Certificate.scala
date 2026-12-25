@@ -143,81 +143,58 @@ object Certificate {
     ): Coin =
         Coin.exact(shelleyTotalRefundsTxCertsExact(lookupStakingDeposit, params, certificates))
 
-    /** [[shelleyTotalRefundsTxCerts]] as an unbounded sum. A certificate that states its refund
-      * adds that amount, where the ledger takes every refund from its state; the certificate rules
-      * reject a stated refund that differs. The value-conservation rule does not depend on those
-      * rules having run, so a stated refund of up to `Long.MaxValue` must not wrap the total.
+    /** [[shelleyTotalRefundsTxCerts]] as an unbounded sum, as Haskell `shelleyTotalRefundsTxCerts`:
+      * a deregistration refunds the current key deposit if an earlier certificate of the tx
+      * registered the credential, else the deposit held for it, and nothing if it is not
+      * registered. The refund that a certificate states does not count: the certificate rules
+      * compare it, and they do not run for a phase-2-invalid tx.
+      *
+      * From protocol version 12 the stated refund counts, as in Haskell
+      * `dijkstraTotalRefundsTxCerts`.
       */
     private[ledger] def shelleyTotalRefundsTxCertsExact(
         lookupStakingDeposit: Credential => Option[Coin],
         params: ProtocolParams,
         certificates: Iterable[Certificate]
-    ): BigInt = {
-        val keyDeposit = params.stakeAddressDeposit
-        val regCreds = mutable.Set.empty[Credential]
-        var totalRefunds = BigInt(0)
-        certificates.foreach { cert =>
-            cert.lookupRegStakeTxCert match
-                case Some(cred) =>
-                    // Need to track new delegations in case that the same key is later deregistered in the same transaction.
-                    regCreds += cred
-                case None =>
-                    cert match
-                        case Certificate.UnregCert(cred, maybeRefund) =>
-                            // If the credential was registered in this same tx, refund that deposit
-                            if regCreds.contains(cred) then
-                                totalRefunds += keyDeposit
-                                regCreds -= cred // Remove to avoid double refund
-                            else
-                                // Use explicit refund from certificate if available,
-                                // otherwise look up the original deposit from ledger state
-                                maybeRefund match
-                                    case Some(refund) => totalRefunds += refund.value
-                                    case None =>
-                                        lookupStakingDeposit(cred) match
-                                            case Some(deposit) => totalRefunds += deposit.value
-                                            case None          =>
+    ): BigInt =
+        if params.protocolVersion.major >= 12 then
+            certificates.foldLeft(BigInt(0)) {
+                case (total, Certificate.UnregCert(_, Some(refund))) => total + refund.value
+                case (total, _)                                      => total
+            }
+        else
+            val regCreds = mutable.Set.empty[Credential]
+            var totalRefunds = BigInt(0)
+            certificates.foreach { cert =>
+                // Track new registrations, in case the same key is deregistered later in the tx
+                cert.lookupRegStakeTxCert.foreach(regCreds += _)
+                cert.lookupUnRegStakeTxCert.foreach { cred =>
+                    if regCreds.remove(cred) then totalRefunds += params.stakeAddressDeposit
+                    else lookupStakingDeposit(cred).foreach(totalRefunds += _.value)
+                }
+            }
+            totalRefunds
 
-                        case _ =>
-        }
-        totalRefunds
-    }
-
-    /** Total DRep-deregistration refunds; throws `ArithmeticException` when the sum does not fit in
-      * a `Long`.
+    /** Total DRep-deregistration refunds, the ones the certificates state; throws
+      * `ArithmeticException` when the sum does not fit in a `Long`.
+      *
+      * @param lookupDRepDeposit
+      *   not used: the ledger counts the stated refund, and its certificate rules compare it with
+      *   the deposit held for the DRep
       */
     def conwayDRepRefundsTxCerts(
         lookupDRepDeposit: Credential => Option[Coin],
         certificates: Iterable[Certificate]
-    ): Coin = Coin.exact(conwayDRepRefundsTxCertsExact(lookupDRepDeposit, certificates))
+    ): Coin = Coin.exact(conwayDRepRefundsTxCertsExact(certificates))
 
-    /** [[conwayDRepRefundsTxCerts]] as an unbounded sum: a DRep registered and deregistered in the
-      * same transaction refunds the deposit its registration states, up to `Long.MaxValue` each.
-      */
+    /** [[conwayDRepRefundsTxCerts]] as an unbounded sum, as Haskell `conwayDRepRefundsTxCerts`. */
     private[ledger] def conwayDRepRefundsTxCertsExact(
-        lookupDRepDeposit: Credential => Option[Coin],
         certificates: Iterable[Certificate]
-    ): BigInt = {
-        val drepRegsInTx = mutable.Map.empty[Credential, Coin]
-        var totalRefund = BigInt(0)
-
-        certificates.foreach {
-            case Certificate.RegDRepCert(cred, deposit, _) =>
-                // Track registrations
-                drepRegsInTx.put(cred, deposit)
-            case Certificate.UnregDRepCert(cred, _) =>
-                // DRep previously registered in the same tx
-                drepRegsInTx.remove(cred) match
-                    case Some(deposit) =>
-                        totalRefund += deposit.value
-                    case None =>
-                        // DRep previously registered in some other tx
-                        lookupDRepDeposit(cred).foreach { deposit => totalRefund += deposit.value }
-
-            case _ => // Do nothing for other certificate types
+    ): BigInt =
+        certificates.foldLeft(BigInt(0)) {
+            case (total, Certificate.UnregDRepCert(_, refund)) => total + refund.value
+            case (total, _)                                    => total
         }
-        totalRefund
-    }
 
     /** Calculate total deposits required for Shelley-era certificates (stake pool and delegation)
       *
@@ -256,41 +233,26 @@ object Certificate {
         certificates: Iterable[Certificate]
     ): Coin = Coin.exact(shelleyTotalDepositsExact(params, isRegisteredPool, certificates))
 
-    /** [[shelleyTotalDeposits]] as an unbounded sum. A certificate that states its deposit adds
-      * that amount, where the ledger counts the protocol-parameter deposit; the certificate rules
-      * reject a stated deposit that differs. The value-conservation rule does not depend on those
-      * rules having run, so a stated deposit of up to `Long.MaxValue` must not wrap the total.
+    /** [[shelleyTotalDeposits]] as an unbounded sum. A registration pays the current key deposit,
+      * whatever deposit it states: the certificate rules compare the stated one, and they do not
+      * run for a phase-2-invalid tx.
       */
     private[ledger] def shelleyTotalDepositsExact(
         params: ProtocolParams,
         isRegisteredPool: PoolKeyHash => Boolean,
         certificates: Iterable[Certificate]
     ): BigInt = {
-        val keyDeposit = params.stakeAddressDeposit
-        val poolDeposit = params.stakePoolDeposit
         val newPools = mutable.Set.empty[PoolKeyHash]
         var totalDeposits = BigInt(0)
 
         certificates.foreach {
-            case Certificate.RegCert(_, Some(deposit)) =>
-                // Conway-style registration with explicit deposit
-                totalDeposits += deposit.value
-            case Certificate.RegCert(_, None) =>
-                // Shelley-style registration using protocol parameter
-                totalDeposits += keyDeposit
-            case Certificate.StakeRegDelegCert(_, _, deposit) =>
-                // Registration and delegation with deposit
-                totalDeposits += deposit.value
-            case Certificate.VoteRegDelegCert(_, _, deposit) =>
-                // Registration and vote delegation with deposit
-                totalDeposits += deposit.value
-            case Certificate.StakeVoteRegDelegCert(_, _, _, deposit) =>
-                // Registration, pool delegation and vote delegation with deposit
-                totalDeposits += deposit.value
             case registration: Certificate.PoolRegistration =>
                 val pool = PoolKeyHash.fromByteString(registration.operator)
-                if !isRegisteredPool(pool) && newPools.add(pool) then totalDeposits += poolDeposit
-            case _ => // Other certificates don't require deposits
+                if !isRegisteredPool(pool) && newPools.add(pool) then
+                    totalDeposits += params.stakePoolDeposit
+            case cert =>
+                if cert.lookupRegStakeTxCert.isDefined then
+                    totalDeposits += params.stakeAddressDeposit
         }
         totalDeposits
     }
@@ -311,22 +273,17 @@ object Certificate {
         certificates: Iterable[Certificate]
     ): Coin = Coin.exact(conwayDRepDepositsExact(params, certificates))
 
-    /** [[conwayDRepDeposits]] as an unbounded sum of the deposits the registrations state. */
+    /** [[conwayDRepDeposits]] as an unbounded sum, as Haskell `conwayDRepDepositsTxCerts`: a
+      * registration pays the current DRep deposit, whatever deposit it states.
+      */
     private[ledger] def conwayDRepDepositsExact(
         params: ProtocolParams,
         certificates: Iterable[Certificate]
-    ): BigInt = {
-        val drepDeposit = params.dRepDeposit
-        var totalDeposits = BigInt(0)
-
-        certificates.foreach {
-            case Certificate.RegDRepCert(_, deposit, _) =>
-                // Use explicit deposit from certificate
-                totalDeposits += deposit.value
-            case _ => // Other certificates don't require DRep deposits
+    ): BigInt =
+        BigInt(params.dRepDeposit) * certificates.count {
+            case _: Certificate.RegDRepCert => true
+            case _                          => false
         }
-        totalDeposits
-    }
 
     given Encoder[Certificate] with
         def write(w: Writer, value: Certificate): Writer = value match
