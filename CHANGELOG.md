@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- An input, a collateral input or a reference input with an index above 65535 fails to decode, as in
+  the ledger.
 - A redeemer with a negative index in the map form of the redeemers fails to decode, as in the ledger
   and as in the array form.
 - The balance of a transaction counts the current `govActionDeposit` for each proposal, as the ledger

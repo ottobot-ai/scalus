@@ -24,6 +24,9 @@ final case class TransactionInput(
 object TransactionInput {
     import Doc.*
 
+    /** The ledger reads the index as a `Word16`, at every protocol version. */
+    private given Decoder[Int] = Decoder(LedgerBounds.readWord16(_, "The index of an input"))
+
     given Ordering[TransactionInput] with
         def compare(x: TransactionInput, y: TransactionInput): Int =
             summon[Ordering[ByteString]].compare(x.transactionId, y.transactionId) match
