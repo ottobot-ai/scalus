@@ -273,9 +273,22 @@ object ProtocolParamUpdate {
                 adaPerUtxoByte = Some(r.read[Coin]())
                 true
             // An update exists only from protocol version 9, where the ledger's
-            // `decodeMapByKey` fails on a repeated language.
+            // `decodeMapByKey` fails on a repeated language. A language is a `Word8`
+            // (`mkCostModelsLenient`, cardano-ledger-core Plutus/CostModels.hs), known or not.
             case 18 =>
-                costModels = Some(CostModels(LedgerMap.readDistinct[Int, IndexedSeq[Long]](r)))
+                val language: Decoder[Int] = Decoder { r =>
+                    val id = r.readInt()
+                    if id < 0 || id > 0xff then
+                        r.validationFailure(
+                          s"The language of a cost model must be between 0 and 255, got $id"
+                        )
+                    id
+                }
+                costModels = Some(
+                  CostModels(
+                    LedgerMap.readDistinct(r)(using language, summon[Decoder[IndexedSeq[Long]]])
+                  )
+                )
                 true
             case 19 =>
                 executionCosts = Some(r.read[ExUnitPrices]())

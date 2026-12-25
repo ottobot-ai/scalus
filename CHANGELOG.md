@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A protocol-parameter update with a cost model for a language outside 0 to 255 fails to decode, as in
+  the ledger; it was accepted.
 - A protocol-parameter update with a negative whole number, or with one above 65535 for a parameter
   of 16 bits, fails to decode, as in the ledger; it was accepted.
 - A pool relay with a port below 0 or above 65535 fails to decode, as in the ledger; it was accepted.
