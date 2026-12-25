@@ -421,7 +421,7 @@ private trait DataApi {
         private def readBoundedSizedBytes(r: Reader): Array[Byte] = {
             val bytes = r.readSizedBytes()(using ByteAccess.ForByteArray)
             if bytes.length > maxCborByteArraySize then
-                r.overflow(s"Bytes chunk ${bytes.length} must be <= 64 bytes")
+                r.validationFailure(s"Bytes chunk ${bytes.length} must be <= 64 bytes")
             bytes
         }
 

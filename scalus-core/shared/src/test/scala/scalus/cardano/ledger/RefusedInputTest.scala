@@ -44,7 +44,12 @@ class RefusedInputTest extends RawTransactionTest {
         for (witnesses, reason) <- Seq(
               s"a10081825821${"00" * 33}5840${"00" * 64}" -> "key must be 32 bytes, got 33",
               s"a10081825820${hash32}583f${"00" * 63}" -> "Signature must be 64 bytes, got 63",
-              "a1058184002000820101" -> "edeemer index must be from 0"
+              "a1058184002000820101" -> "edeemer index must be from 0",
+              "a1058184000000822001" -> "ExUnits memory must be non-negative, got -1",
+              "a1058184000000820120" -> "ExUnits steps must be non-negative, got -1",
+              s"a104815841${"00" * 65}" -> "Bytes chunk 65 must be <= 64 bytes",
+              s"a104815f5841${"00" * 65}ff" -> "Bytes chunk 65 must be <= 64 bytes",
+              s"a10481c25841${"01" * 65}" -> "Bytes chunk 65 must be <= 64 bytes"
             )
         do
             refusal(

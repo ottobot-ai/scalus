@@ -620,15 +620,9 @@ object ExUnits {
     /** CBOR decoder for ExUnits with validation for non-negative values */
     given Decoder[ExUnits] = deriveDecoder[ExUnits].mapWithReader { (r, exUnits) =>
         if exUnits.memory < 0 then
-            throw Borer.Error.Unsupported(
-              r.position,
-              s"ExUnits memory must be non-negative, got ${exUnits.memory}"
-            )
+            r.validationFailure(s"ExUnits memory must be non-negative, got ${exUnits.memory}")
         if exUnits.steps < 0 then
-            throw Borer.Error.Unsupported(
-              r.position,
-              s"ExUnits steps must be non-negative, got ${exUnits.steps}"
-            )
+            r.validationFailure(s"ExUnits steps must be non-negative, got ${exUnits.steps}")
         exUnits
     }
 

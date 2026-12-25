@@ -521,6 +521,9 @@
   compares them in source order; the order followed a hash before.
 - A CBOR byte string of an indefinite length, and a metadata text of one, with a chunk that itself
   has an indefinite length fails to decode, as in the ledger.
+- Negative execution units and a chunk of more than 64 bytes in `Data` fail with borer's
+  `ValidationFailure`. The errors were `Unsupported` and `Overflow`, which stand for a limit of
+  the decoder.
 
 ## 1.5.0 (2026-11-04)
 
