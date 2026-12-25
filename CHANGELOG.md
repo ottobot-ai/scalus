@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A pool relay with an IPv4 address that is not 4 bytes long, or an IPv6 address that is not 16, fails
+  to decode, as in the ledger; it was accepted.
 - A pool registration that lists an owner twice fails to decode from protocol version 9, as in the
   ledger; the repeat was merged.
 - A transaction whose voting procedures name a voter without votes fails to decode, as in the ledger;

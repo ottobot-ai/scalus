@@ -49,6 +49,18 @@ object Relay {
         LedgerBounds.requireTextBytes("DNS name", name, 128)
     }
 
+    /** Reads an IP address or null. As the ledger's `decodeIPv4` and `decodeIPv6`
+      * (cardano-ledger-binary, Decoding/Decoder.hs), it fails unless the address has exactly `size`
+      * bytes.
+      */
+    private def readIpAddress(r: Reader, name: String, size: Int): Option[ByteString] =
+        if r.tryReadNull() then None
+        else
+            val address = r.read[ByteString]()
+            if address.size != size then
+                r.validationFailure(s"An $name address must have $size bytes, got ${address.size}")
+            Some(address)
+
     /** CBOR Encoder for Relay. Encodes as a tagged array based on the relay type.
       */
     given Encoder[Relay] = new Encoder[Relay] {
@@ -96,10 +108,10 @@ object Relay {
                     val port = r.read[Option[Int]]()
 
                     // Read IPv4
-                    val ipv4 = r.read[Option[ByteString]]()
+                    val ipv4 = readIpAddress(r, "IPv4", 4)
 
                     // Read IPv6
-                    val ipv6 = r.read[Option[ByteString]]()
+                    val ipv6 = readIpAddress(r, "IPv6", 16)
 
                     (4, Relay.SingleHostAddr(port, ipv4, ipv6))
 
