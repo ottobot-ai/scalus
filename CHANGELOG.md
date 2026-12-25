@@ -295,6 +295,9 @@
 
 ### Fixed
 
+- A fraction below protocol version 12 decodes from any two integers whose reduced fraction is in the
+  bounds, as in the ledger: `[-1, -2]` is 1/2, and the terms may be big numbers. They failed. A reduced
+  term from 2^63 still fails.
 - An output or redeemers in a map whose length is written in 8 bytes fail to decode, as in the ledger.
 - An input, a collateral input or a reference input with an index above 65535 fails to decode, as in
   the ledger.

@@ -305,14 +305,10 @@ object NonNegativeInterval {
 
     /** CBOR Decoder for NonNegativeInterval. Decodes from a tagged array [numerator, denominator]
       * with tag 30.
+      *
+      * It reads as the ledger does below protocol version 12, see [[LedgerDecoders]].
       */
-    given Decoder[NonNegativeInterval] = (r: Reader) => {
-        r.readTag(Tag.Other(30)) // the ledger fails on another tag, `assertTag 30`
-        val unbounded = r.readArrayOpen(2)
-        val numerator = r.readLong()
-        val denominator = r.readLong()
-        r.readArrayClose(unbounded, NonNegativeInterval(numerator, denominator))
-    }
+    given Decoder[NonNegativeInterval] = Decoder(LedgerDecoders.conway.nonNegativeInterval.read(_))
 
     /** ToData instance for NonNegativeInterval. Encodes as array [numerator, denominator] in Plutus
       * Data. Note: The tag (30) is NOT included in the Plutus Data representation, only the array

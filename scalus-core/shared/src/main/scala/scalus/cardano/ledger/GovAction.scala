@@ -189,70 +189,72 @@ object GovAction {
 
     /** CBOR Decoder for GovAction. Decodes from a tagged structure based on the action type.
       */
-    given Decoder[GovAction] = new Decoder[GovAction] {
-        def read(r: Reader): GovAction = {
-            LedgerRecord.readSum(r, "GovAction") {
-                case 0 => // ParameterChange
-                    val prevActionId = r.read[Option[GovActionId]]()
-                    val protocolParamUpdate = r.read[ProtocolParamUpdate]()
-                    val policyHash = r.read[Option[PolicyHash]]()
-                    (4, GovAction.ParameterChange(prevActionId, protocolParamUpdate, policyHash))
+    given Decoder[GovAction] = Decoder(read(_)(using LedgerDecoders.conway))
 
-                case 1 => // HardForkInitiation
-                    val prevActionId = r.read[Option[GovActionId]]()
-                    val protocolVersion = r.read[ProtocolVersion]()
-                    if protocolVersion.major > MaxHardForkMajor then
-                        r.validationFailure(
-                          s"Protocol version ${protocolVersion.major} exceeds the maximum " +
-                              s"expected version of $MaxHardForkMajor"
-                        )
-                    (3, GovAction.HardForkInitiation(prevActionId, protocolVersion))
+    private[ledger] def read(r: Reader)(using decoders: LedgerDecoders): GovAction = {
+        import decoders.given
 
-                case 2 => // TreasuryWithdrawals
-                    val withdrawals = LedgerMap.readDistinct[RewardAccount, Coin](r)
-                    val policyHash = r.read[Option[PolicyHash]]()
-                    (3, GovAction.TreasuryWithdrawals(withdrawals, policyHash))
+        LedgerRecord.readSum(r, "GovAction") {
+            case 0 => // ParameterChange
+                val prevActionId = r.read[Option[GovActionId]]()
+                val protocolParamUpdate = r.read[ProtocolParamUpdate]()
+                val policyHash = r.read[Option[PolicyHash]]()
+                (4, GovAction.ParameterChange(prevActionId, protocolParamUpdate, policyHash))
 
-                case 3 => // NoConfidence
-                    val prevActionId = r.read[Option[GovActionId]]()
-                    (2, GovAction.NoConfidence(prevActionId))
-
-                case 4 => // UpdateCommittee
-                    val prevActionId = r.read[Option[GovActionId]]()
-                    // `set<committee_cold_credential>` (conway.cddl:749): Conway encodes sets
-                    // with the optional 258 tag. A plain Set decoder rejects the tag outright,
-                    // so read it tag-aware; readTagged accepts both tagged and untagged input.
-                    // The ledger's `decodeSet` rejects a repeated member from protocol version 9,
-                    // but accepts an empty set, so this is not a `TaggedOrderedStrictSet`.
-                    val removedMembers = TaggedOrderedSet
-                        .checkDuplicates(TaggedOrderedSet.readTagged[Credential](r))
-                        .toSet
-                    // the term of a member ends at an `EpochNo`, a `Word64` in the ledger
-                    val addedMembers = LedgerMap.readDistinct[Credential, Long](r)
-                    for (member, epoch) <- addedMembers if epoch < 0 do
-                        r.validationFailure(
-                          s"An epoch number must not be negative, got $epoch for $member"
-                        )
-                    val threshold = r.read[UnitInterval]()
-                    (
-                      5,
-                      GovAction.UpdateCommittee(
-                        prevActionId,
-                        removedMembers,
-                        addedMembers,
-                        threshold
-                      )
+            case 1 => // HardForkInitiation
+                val prevActionId = r.read[Option[GovActionId]]()
+                val protocolVersion = r.read[ProtocolVersion]()
+                if protocolVersion.major > MaxHardForkMajor then
+                    r.validationFailure(
+                      s"Protocol version ${protocolVersion.major} exceeds the maximum " +
+                          s"expected version of $MaxHardForkMajor"
                     )
+                (3, GovAction.HardForkInitiation(prevActionId, protocolVersion))
 
-                case 5 => // NewConstitution
-                    val prevActionId = r.read[Option[GovActionId]]()
-                    val constitution = r.read[Constitution]()
-                    (3, GovAction.NewConstitution(prevActionId, constitution))
-                case 6 => (1, GovAction.InfoAction)
+            case 2 => // TreasuryWithdrawals
+                val withdrawals = LedgerMap.readDistinct[RewardAccount, Coin](r)
+                val policyHash = r.read[Option[PolicyHash]]()
+                (3, GovAction.TreasuryWithdrawals(withdrawals, policyHash))
 
-                case tag =>
-                    throw new IllegalArgumentException(s"Invalid GovAction tag: $tag")
-            }
+            case 3 => // NoConfidence
+                val prevActionId = r.read[Option[GovActionId]]()
+                (2, GovAction.NoConfidence(prevActionId))
+
+            case 4 => // UpdateCommittee
+                val prevActionId = r.read[Option[GovActionId]]()
+                // `set<committee_cold_credential>` (conway.cddl:749): Conway encodes sets
+                // with the optional 258 tag. A plain Set decoder rejects the tag outright,
+                // so read it tag-aware; readTagged accepts both tagged and untagged input.
+                // The ledger's `decodeSet` rejects a repeated member from protocol version 9,
+                // but accepts an empty set, so this is not a `TaggedOrderedStrictSet`.
+                val removedMembers = TaggedOrderedSet
+                    .checkDuplicates(TaggedOrderedSet.readTagged[Credential](r))
+                    .toSet
+                // the term of a member ends at an `EpochNo`, a `Word64` in the ledger
+                val addedMembers = LedgerMap.readDistinct[Credential, Long](r)
+                for (member, epoch) <- addedMembers if epoch < 0 do
+                    r.validationFailure(
+                      s"An epoch number must not be negative, got $epoch for $member"
+                    )
+                val threshold = r.read[UnitInterval]()
+                (
+                  5,
+                  GovAction.UpdateCommittee(
+                    prevActionId,
+                    removedMembers,
+                    addedMembers,
+                    threshold
+                  )
+                )
+
+            case 5 => // NewConstitution
+                val prevActionId = r.read[Option[GovActionId]]()
+                val constitution = r.read[Constitution]()
+                (3, GovAction.NewConstitution(prevActionId, constitution))
+            case 6 => (1, GovAction.InfoAction)
+
+            case tag =>
+                throw new IllegalArgumentException(s"Invalid GovAction tag: $tag")
         }
     }
 }

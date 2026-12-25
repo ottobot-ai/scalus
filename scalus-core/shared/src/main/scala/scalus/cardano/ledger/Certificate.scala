@@ -455,6 +455,8 @@ object Certificate {
       *     key. Below 12 either fails.
       */
     given decoder(using pv: ProtocolVersion): Decoder[Certificate] = Decoder { r =>
+        val decoders = LedgerDecoders.at(pv)
+        import decoders.given
         val size: Long = if r.tryReadArrayStart() then -1L else r.readArrayHeader()
         val tag = r.readInt()
         // the elements read, the tag included

@@ -186,7 +186,11 @@ object ProtocolParamUpdate {
     /** CBOR Decoder for ProtocolParamUpdate. Decodes from a map with integer keys and corresponding
       * values.
       */
-    given Decoder[ProtocolParamUpdate] = (r: Reader) => {
+    given Decoder[ProtocolParamUpdate] = Decoder(read(_)(using LedgerDecoders.conway))
+
+    private[ledger] def read(r: Reader)(using decoders: LedgerDecoders): ProtocolParamUpdate = {
+        import decoders.given
+
         // Initialize all fields
         var minFeeA: Option[Coin] = None
         var minFeeB: Option[Coin] = None

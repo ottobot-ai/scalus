@@ -44,7 +44,9 @@ object PoolVotingThresholds {
 
     /** CBOR Decoder for PoolVotingThresholds. Decodes from an array of 5 UnitIntervals.
       */
-    given Decoder[PoolVotingThresholds] = (r: Reader) => {
+    given Decoder[PoolVotingThresholds] = Decoder(read(_))
+
+    private[ledger] def read(r: Reader)(using Decoder[UnitInterval]): PoolVotingThresholds = {
         val unbounded = r.readArrayOpen(5)
         val motionNoConfidence = r.read[UnitInterval]()
         val committeeNormal = r.read[UnitInterval]()
@@ -154,7 +156,9 @@ object DRepVotingThresholds {
 
     /** CBOR Decoder for DRepVotingThresholds. Decodes from an array of 10 UnitIntervals.
       */
-    given Decoder[DRepVotingThresholds] = (r: Reader) => {
+    given Decoder[DRepVotingThresholds] = Decoder(read(_))
+
+    private[ledger] def read(r: Reader)(using Decoder[UnitInterval]): DRepVotingThresholds = {
         val unbounded = r.readArrayOpen(10)
         val motionNoConfidence = r.read[UnitInterval]()
         val committeeNormal = r.read[UnitInterval]()

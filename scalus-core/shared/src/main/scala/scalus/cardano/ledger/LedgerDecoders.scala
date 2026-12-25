@@ -1,0 +1,93 @@
+package scalus.cardano.ledger
+
+import io.bullet.borer.derivation.ArrayBasedCodecs.*
+import io.bullet.borer.{Decoder, Reader, Tag}
+
+/** The decoders of the types that the ledger reads in another way from protocol version 12, but
+  * whose public decoders take no protocol version. Those read as below version 12, or more loosely.
+  *
+  * A decoder that knows the version imports the givens of [[LedgerDecoders.at]], which come before
+  * the ones in the companion objects.
+  *
+  * @param dijkstra
+  *   whether the version is 12 or later
+  */
+private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
+
+    given unitInterval: Decoder[UnitInterval] = Decoder { r =>
+        val (numerator, denominator) = readRatio(r)
+        if numerator > denominator then
+            r.validationFailure(s"$numerator/$denominator is not in the unit interval")
+        UnitInterval(numerator, denominator)
+    }
+
+    given nonNegativeInterval: Decoder[NonNegativeInterval] = Decoder { r =>
+        val (numerator, denominator) = readRatio(r)
+        NonNegativeInterval(numerator, denominator)
+    }
+
+    given Decoder[ExUnitPrices] = deriveDecoder
+
+    given Decoder[PoolVotingThresholds] = Decoder(PoolVotingThresholds.read(_))
+
+    given Decoder[DRepVotingThresholds] = Decoder(DRepVotingThresholds.read(_))
+
+    given Decoder[ProtocolParamUpdate] = Decoder(ProtocolParamUpdate.read(_)(using this))
+
+    given Decoder[GovAction] = Decoder(GovAction.read(_)(using this))
+
+    given Decoder[ProposalProcedure] = deriveDecoder
+
+    /** Reads the terms of a `BoundedRatio b Word64` (cardano-ledger-core, BaseTypes.hs), which is
+      * not negative.
+      *
+      *   - Below version 12 (`decodeRationalWithTag` in cardano-ledger-binary, Plain.hs) the terms
+      *     are any two integers, big ones too, and the bounds hold for the reduced fraction:
+      *     `-1/-2` is `1/2`.
+      *   - From version 12 (`decodeIntegralRational`) each term is a `Word64`.
+      *
+      * It returns the terms as written if each fits in a `Long` and is not negative, else the
+      * reduced ones. A reduced term from 2^63, which the ledger accepts below 2^64, fails: the
+      * intervals hold their terms in a `Long`.
+      */
+    private def readRatio(r: Reader): (Long, Long) = {
+        r.readTag(Tag.Other(30))
+        val unbounded = r.readArrayOpen(2)
+        val numerator = readTerm(r)
+        val denominator = readTerm(r)
+        r.readArrayClose(unbounded, ())
+        if denominator == 0 then r.validationFailure("The denominator of a fraction is 0")
+
+        def isLong(term: BigInt) = term >= 0 && term.isValidLong
+        if isLong(numerator) && isLong(denominator) then (numerator.toLong, denominator.toLong)
+        else
+            val divisor = numerator.gcd(denominator) * denominator.signum
+            val reduced = (numerator / divisor, denominator / divisor)
+            if !isLong(reduced._1) || !isLong(reduced._2) then
+                r.validationFailure(
+                  s"The terms of $numerator/$denominator must reduce to numbers from 0 to 2^63 - 1"
+                )
+            (reduced._1.toLong, reduced._2.toLong)
+    }
+
+    private def readTerm(r: Reader): BigInt = {
+        if dijkstra && !(r.hasLong || r.hasOverLong) then
+            r.unexpectedDataItem(expected = "Unsigned integer")
+        val term = BigInt(r.read[java.math.BigInteger]())
+        if dijkstra && term < 0 then
+            r.validationFailure(s"A term of a fraction must not be negative, got $term")
+        term
+    }
+}
+
+private[ledger] object LedgerDecoders {
+
+    /** The decoders below version 12 */
+    val conway: LedgerDecoders = new LedgerDecoders(dijkstra = false)
+
+    private val from12: LedgerDecoders = new LedgerDecoders(dijkstra = true)
+
+    /** The decoders at the protocol version */
+    def at(pv: ProtocolVersion): LedgerDecoders =
+        if pv >= ProtocolVersion.dijkstraPV then from12 else conway
+}

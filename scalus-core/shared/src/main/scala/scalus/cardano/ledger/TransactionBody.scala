@@ -758,6 +758,8 @@ object TransactionBody:
             val pv = summon[ProtocolVersion]
             // Outputs and the collateral return read their addresses at this protocol version
             given Decoder[TransactionOutput] = TransactionOutput.read(_)
+            val decoders = LedgerDecoders.at(pv)
+            import decoders.given
 
             var inputs: Option[TaggedSortedSet[TransactionInput]] = None
             var outputs: Option[IndexedSeq[Sized[TransactionOutput]]] = None

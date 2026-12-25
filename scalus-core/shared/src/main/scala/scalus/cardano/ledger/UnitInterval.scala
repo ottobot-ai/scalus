@@ -93,14 +93,10 @@ object UnitInterval {
 
     /** CBOR Decoder for UnitInterval. Decodes from a tagged array [numerator, denominator] with tag
       * 30.
+      *
+      * It reads as the ledger does below protocol version 12, see [[LedgerDecoders]].
       */
-    given Decoder[UnitInterval] = (r: Reader) => {
-        r.readTag(Tag.Other(30)) // Read and discard tag 30
-        val unbounded = r.readArrayOpen(2)
-        val numerator = r.readLong()
-        val denominator = r.readLong()
-        r.readArrayClose(unbounded, UnitInterval(numerator, denominator))
-    }
+    given Decoder[UnitInterval] = Decoder(LedgerDecoders.conway.unitInterval.read(_))
 
     given ReadWriter[UnitInterval] =
         readwriter[Double].bimap[UnitInterval](
