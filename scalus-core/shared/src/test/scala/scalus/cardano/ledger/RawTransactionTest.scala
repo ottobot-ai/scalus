@@ -31,12 +31,21 @@ trait RawTransactionTest extends AnyFunSuite {
         fields: Map[Int, String],
         isValid: Boolean,
         version: ProtocolVersion
+    ): Try[Transaction] = decodeParts(fields, "a0", isValid, "f6", version)
+
+    /** Decodes the transaction of [[decode]] with this witness set and this auxiliary data. */
+    protected def decodeParts(
+        fields: Map[Int, String],
+        witnesses: String,
+        isValid: Boolean,
+        auxiliaryData: String,
+        version: ProtocolVersion
     ): Try[Transaction] = {
         val all = (Map(0 -> s"81825820${hash32}00", 1 -> "80", 2 -> "00") ++ fields).toSeq.sorted
         val body = f"${0xa0 + all.size}%02x" + all.map((key, value) => f"$key%02x$value").mkString
         val flag = if isValid then "f5" else "f4"
         given ProtocolVersion = version
-        Try(Transaction.fromCbor(ByteString.fromHex(s"84${body}a0${flag}f6").bytes))
+        Try(Transaction.fromCbor(ByteString.fromHex(s"84$body$witnesses$flag$auxiliaryData").bytes))
     }
 
     /** The messages of `error` and its causes. */
@@ -58,9 +67,14 @@ trait RawTransactionTest extends AnyFunSuite {
             isValid <- Seq(true, false)
         do
             val decoded = decode(Map(field), isValid, version)
-            assert(decoded.isFailure, s"$field, isValid $isValid, $version")
-            val found = messages(decoded.failed.get)
-            assert(found.exists(_.contains(reason)), s"$field, $version: $found")
+            assertRefused(decoded, reason, s"$field, isValid $isValid, $version")
+
+    /** Asserts that decoding failed for `reason`. */
+    protected def assertRefused(decoded: Try[?], reason: String, clue: => String): Unit = {
+        assert(decoded.isFailure, clue)
+        val found = messages(decoded.failed.get)
+        assert(found.exists(_.contains(reason)), s"$clue: $found")
+    }
 
     /** Asserts that a transaction with `field` decodes, and that its body passes `check`. */
     protected def assertDecodes(
