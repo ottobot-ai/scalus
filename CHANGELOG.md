@@ -333,6 +333,9 @@
 - A vote or a language that is not one of the known numbers fails to decode with borer's
   `ValidationFailure`, as an unknown redeemer tag does. It was a `NoSuchElementException` inside a
   `General` error, which stands for a defect of the decoder.
+- Input that a type refuses while it decodes, such as a hash of the wrong size, fails with borer's
+  `ValidationFailure`. It was a `General` error around an `IllegalArgumentException`, as for a defect of
+  the decoder. The message is the same.
 - A fraction whose reduced terms are from 2^63 to 2^64 - 1 decodes, as in the ledger: a pool margin, the
   threshold of a committee and the parameters that are fractions. One in JSON parameters reads too.
 - The fee of reference scripts counts a `minFeeRefScriptCostPerByte` with a fraction in full, as the

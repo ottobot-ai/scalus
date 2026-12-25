@@ -336,7 +336,7 @@ object Timelock:
       *   The Timelock script
       */
     def fromCbor(cbor: Array[Byte], protocolVersion: ProtocolVersion): Timelock =
-        Cbor.decode(cbor).to[Timelock](using decoder(using protocolVersion)).value
+        scalus.serialization.cbor.Cbor.decode(cbor)(using decoder(using protocolVersion))
 
     /** Reads a Timelock script from a CBOR encoded byte array, as at protocol version 9. */
     @deprecated("use fromCbor(cbor, protocolVersion)", "1.5.0")

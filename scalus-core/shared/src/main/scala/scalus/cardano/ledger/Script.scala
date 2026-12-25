@@ -353,7 +353,7 @@ object Script {
     def fromCbor(cbor: Array[Byte], protocolVersion: ProtocolVersion): Script = {
         given OriginalCborByteArray = OriginalCborByteArray(cbor)
         given ProtocolVersion = protocolVersion
-        Cbor.decode(cbor).to[Script].value
+        ScalusCbor.decode[Script](cbor)
     }
 
     /** A script decoded from `cbor` as at protocol version 9, that keeps the bytes of a native

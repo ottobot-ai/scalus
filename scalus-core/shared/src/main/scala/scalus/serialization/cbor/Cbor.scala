@@ -69,11 +69,39 @@ object Cbor {
       * @return
       *   the decoded object of type A
       * @throws io.bullet.borer.Borer.Error
-      *   if the data cannot be decoded to the specified type
+      *   if the data cannot be decoded to the specified type: a
+      *   [[io.bullet.borer.Borer.Error.General]] only where a decoder has a defect, see
+      *   [[inputError]]
       */
     def decode[A: Decoder](data: Array[Byte]): A = {
-        Cborer.decode(data).withConfig(decodingConfig).to[A].value
+        Cborer.decode(data).withConfig(decodingConfig).to[A].valueEither match
+            case Right(value) => value
+            case Left(error)  => throw inputError(error)
     }
+
+    /** `error`, with an `IllegalArgumentException` in a decoder as borer's `ValidationFailure`.
+      *
+      * The types that a decoder makes check what they hold with `require`, such as the size of a
+      * hash, and borer the number of a tag. What they refuse while decoding is invalid input, but
+      * borer wraps their exception in a `General` error as it does any other, such as a
+      * `NoSuchElementException`, which is a defect of the decoder. The exception is among the
+      * suppressed ones of the error.
+      */
+    private def inputError(
+        error: Borer.Error[Input.Position]
+    ): Borer.Error[Input.Position] = error match
+        case general: Borer.Error.General[Input.Position @unchecked] =>
+            general.getCause match
+                case refusal: IllegalArgumentException =>
+                    val failure =
+                        Borer.Error.ValidationFailure(
+                          general.io,
+                          String.valueOf(refusal.getMessage)
+                        )
+                    failure.addSuppressed(refusal)
+                    failure
+                case _ => general
+        case _ => error
 
     /** Decodes the first CBOR item of `data` and ignores the bytes after it, with
       * [[decodingConfig]].
