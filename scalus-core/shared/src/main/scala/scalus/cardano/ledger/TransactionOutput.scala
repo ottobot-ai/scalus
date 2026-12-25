@@ -318,7 +318,7 @@ object TransactionOutput:
         var datumOption: Option[DatumOption] = None
         var scriptRef: Option[ScriptRef] = None
 
-        LedgerMap.readFields(r, "BabbageTransactionOutput") {
+        LedgerMap.readFields(r, "BabbageTransactionOutput", afterPeek = true) {
             case 0 =>
                 address = Some(Address.readPaymentAddress(r))
                 true

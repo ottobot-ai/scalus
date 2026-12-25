@@ -22,10 +22,22 @@ private[ledger] object LedgerMap {
         map
     }
 
-    /** Reads the entries of a map of a definite or an indefinite length, each with `readEntry`. */
-    def readEntries(r: Reader)(readEntry: => Unit): Unit = {
+    /** Reads the entries of a map of a definite or an indefinite length, each with `readEntry`.
+      *
+      * @param afterPeek
+      *   whether the ledger takes the item for a map by its `peekTokenType`, matching `TypeMapLen`
+      *   and `TypeMapLenIndef` but not `TypeMapLen64`: then a length written in 8 bytes fails. This
+      *   needs a reader that parses the bytes as it goes, as every Scalus entry point does: one
+      *   that replays items, from a borer stash or from a DOM, does not move its cursor.
+      */
+    def readEntries(r: Reader, afterPeek: Boolean = false)(readEntry: => Unit): Unit = {
         if r.hasMapHeader then
+            val head = r.cursor
             val size = r.readMapHeader()
+            if afterPeek then
+                r.dataItem() // moves the cursor to the end of the head
+                if r.cursor - head > 5 then
+                    r.validationFailure("Expected a map whose length is not in 8 bytes")
             var i = 0L
             while i < size do
                 readEntry
@@ -48,10 +60,14 @@ private[ledger] object LedgerMap {
       * @param readField
       *   reads the field of a key and returns true, or returns false, reading nothing, for a key it
       *   does not know
+      * @param afterPeek
+      *   see [[readEntries]]
       */
-    def readFields(r: Reader, typeName: String)(readField: Int => Boolean): Unit = {
+    def readFields(r: Reader, typeName: String, afterPeek: Boolean = false)(
+        readField: Int => Boolean
+    ): Unit = {
         var seen = Set.empty[Int]
-        readEntries(r) {
+        readEntries(r, afterPeek) {
             val key = r.readInt()
             if seen.contains(key) then r.validationFailure(s"Repeated key $key in $typeName")
             seen += key

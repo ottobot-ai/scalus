@@ -194,7 +194,7 @@ object Redeemers:
             val distinct = pv >= ProtocolVersion.dijkstraPV
             given Decoder[Int] = Decoder(LedgerBounds.readWord32(_, "The index of a redeemer"))
             var map = immutable.VectorMap.empty[(RedeemerTag, Int), (Data, ExUnits)]
-            LedgerMap.readEntries(r) {
+            LedgerMap.readEntries(r, afterPeek = true) {
                 val key = r.read[(RedeemerTag, Int)]()
                 if distinct && map.contains(key) then r.validationFailure(s"Repeated redeemer $key")
                 map = map.updated(key, r.read[(Data, ExUnits)]())
