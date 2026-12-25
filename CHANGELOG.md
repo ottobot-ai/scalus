@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A pool retirement in an epoch below 0 fails to decode, as in the ledger; with `isValid` false it was
+  accepted.
 - A transaction with an output to a reward account, or to an address whose header is that of no
   address, fails to decode, as in the ledger; an output to a reward account was accepted. A Byron
   address that the ledger cannot decode, such as one with a wrong checksum or bytes after it, fails to

@@ -554,6 +554,9 @@ object Certificate {
             case 4 =>
                 val poolKeyHash = field[PoolKeyHash]
                 val epochNo = field[Long]
+                // an `EpochNo` is a `Word64` in the ledger
+                if epochNo < 0 then
+                    r.validationFailure(s"An epoch number must not be negative, got $epochNo")
                 Certificate.PoolRetirement(poolKeyHash, epochNo)
             case 7 =>
                 val credential = field[Credential]
