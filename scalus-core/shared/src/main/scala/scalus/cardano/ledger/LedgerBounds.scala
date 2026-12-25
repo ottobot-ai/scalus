@@ -1,5 +1,7 @@
 package scalus.cardano.ledger
 
+import io.bullet.borer.Reader
+
 /** Shared bounds checks for ledger types.
   */
 private[ledger] object LedgerBounds {
@@ -16,5 +18,22 @@ private[ledger] object LedgerBounds {
     def requireTextBytes(what: String, text: String, maxBytes: Int): Unit = {
         val size = text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
         require(size <= maxBytes, s"$what must be at most $maxBytes UTF-8 bytes, got $size")
+    }
+
+    /** Reads a number that the ledger reads as a `Word16`: it fails below 0 and above 65535. */
+    def readWord16(r: Reader, what: String): Int = {
+        val value = r.readInt()
+        if value < 0 || value > 0xffff then
+            r.validationFailure(s"$what must be between 0 and 65535, got $value")
+        value
+    }
+
+    /** Reads a number that the ledger reads as a `Word32`: it fails below 0. It also fails from
+      * 2^31, which the ledger accepts below 2^32, because the value is an `Int`.
+      */
+    def readWord32(r: Reader, what: String): Int = {
+        val value = r.readInt()
+        if value < 0 then r.validationFailure(s"$what must be between 0 and 2^32 - 1, got $value")
+        value
     }
 }

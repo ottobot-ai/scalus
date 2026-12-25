@@ -224,6 +224,8 @@ object ProtocolParamUpdate {
         // `SparseKeyed` below version 12 and `decodeSparseKeyed` from it). The known keys are those
         // of the Conway parameters. Keys 34 to 37, which the ledger knows from version 12, fail too:
         // this class has no fields for them, and an update without them would be another update.
+        // Each number has the width that `ConwayPParams` gives it (Conway/PParams.hs); an
+        // `EpochInterval` is a `Word32`.
         LedgerMap.readFields(r, "ProtocolParamUpdate") {
             // Basic parameters
             case 0 =>
@@ -233,13 +235,13 @@ object ProtocolParamUpdate {
                 minFeeB = Some(r.read[Coin]())
                 true
             case 2 =>
-                maxBlockBodySize = Some(r.readInt())
+                maxBlockBodySize = Some(LedgerBounds.readWord32(r, "maxBlockBodySize"))
                 true
             case 3 =>
-                maxTxSize = Some(r.readInt())
+                maxTxSize = Some(LedgerBounds.readWord32(r, "maxTxSize"))
                 true
             case 4 =>
-                maxBlockHeaderSize = Some(r.readInt())
+                maxBlockHeaderSize = Some(LedgerBounds.readWord16(r, "maxBlockHeaderSize"))
                 true
             case 5 =>
                 keyDeposit = Some(r.read[Coin]())
@@ -248,10 +250,10 @@ object ProtocolParamUpdate {
                 poolDeposit = Some(r.read[Coin]())
                 true
             case 7 =>
-                maxEpoch = Some(r.readInt())
+                maxEpoch = Some(LedgerBounds.readWord32(r, "maxEpoch"))
                 true
             case 8 =>
-                nOpt = Some(r.readInt())
+                nOpt = Some(LedgerBounds.readWord16(r, "nOpt"))
                 true
             case 9 =>
                 poolPledgeInfluence = Some(r.read[NonNegativeInterval]())
@@ -285,13 +287,13 @@ object ProtocolParamUpdate {
                 maxBlockExUnits = Some(r.read[ExUnits]())
                 true
             case 22 =>
-                maxValueSize = Some(r.readInt())
+                maxValueSize = Some(LedgerBounds.readWord32(r, "maxValueSize"))
                 true
             case 23 =>
-                collateralPercentage = Some(r.readInt())
+                collateralPercentage = Some(LedgerBounds.readWord16(r, "collateralPercentage"))
                 true
             case 24 =>
-                maxCollateralInputs = Some(r.readInt())
+                maxCollateralInputs = Some(LedgerBounds.readWord16(r, "maxCollateralInputs"))
                 true
 
             // Governance parameters
@@ -302,13 +304,14 @@ object ProtocolParamUpdate {
                 drepVotingThresholds = Some(r.read[DRepVotingThresholds]())
                 true
             case 27 =>
-                minCommitteeSize = Some(r.readInt())
+                minCommitteeSize = Some(LedgerBounds.readWord16(r, "minCommitteeSize"))
                 true
             case 28 =>
-                committeeTermLimit = Some(r.readInt())
+                committeeTermLimit = Some(LedgerBounds.readWord32(r, "committeeTermLimit"))
                 true
             case 29 =>
-                governanceActionValidityPeriod = Some(r.readInt())
+                governanceActionValidityPeriod =
+                    Some(LedgerBounds.readWord32(r, "governanceActionValidityPeriod"))
                 true
             case 30 =>
                 governanceActionDeposit = Some(r.read[Coin]())
@@ -317,7 +320,7 @@ object ProtocolParamUpdate {
                 drepDeposit = Some(r.read[Coin]())
                 true
             case 32 =>
-                drepInactivityPeriod = Some(r.readInt())
+                drepInactivityPeriod = Some(LedgerBounds.readWord32(r, "drepInactivityPeriod"))
                 true
 
             // Reference scripts parameters

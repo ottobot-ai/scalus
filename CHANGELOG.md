@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A protocol-parameter update with a negative whole number, or with one above 65535 for a parameter
+  of 16 bits, fails to decode, as in the ledger; it was accepted.
 - A pool relay with a port below 0 or above 65535 fails to decode, as in the ledger; it was accepted.
 - A pool relay with an IPv4 address that is not 4 bytes long, or an IPv6 address that is not 16, fails
   to decode, as in the ledger; it was accepted.

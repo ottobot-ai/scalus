@@ -827,7 +827,20 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
         given Arbitrary[Int] = Arbitrary(Gen.choose(0, Int.MaxValue))
 
         val result: Arbitrary[ProtocolParamUpdate] = autoDerived
-        result
+
+        // These are a `Word16` in the ledger
+        def word16(value: Option[Int]) = value.map(_ & 0xffff)
+        Arbitrary(
+          result.arbitrary.map(update =>
+              update.copy(
+                maxBlockHeaderSize = word16(update.maxBlockHeaderSize),
+                nOpt = word16(update.nOpt),
+                collateralPercentage = word16(update.collateralPercentage),
+                maxCollateralInputs = word16(update.maxCollateralInputs),
+                minCommitteeSize = word16(update.minCommitteeSize)
+              )
+          )
+        )
     }
 
     given Arbitrary[GovAction] = {
