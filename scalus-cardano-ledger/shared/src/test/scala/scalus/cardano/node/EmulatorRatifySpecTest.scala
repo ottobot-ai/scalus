@@ -116,7 +116,7 @@ class EmulatorRatifySpecTest extends AnyFunSuite {
         def addMember(member: Party): GovAction = GovAction.UpdateCommittee(
           None,
           Set.empty,
-          Map(keyOf(member) -> (curEpochNo + 10)),
+          Map(keyOf(member) -> Word64(curEpochNo + 10)),
           UnitInterval(75, 100)
         )
         val addCCGaid = propose(addMember(cc), returnTo = delegator)

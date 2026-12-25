@@ -25,7 +25,10 @@ class UpdateCommitteeEncodingTest extends AnyFunSuite {
         threshold: UnitInterval
     ): Data = {
         LedgerToPlutusTranslation
-            .getGovernanceActionV3(GovAction.UpdateCommittee(None, removed, added, threshold))
+            .getGovernanceActionV3(
+              GovAction
+                  .UpdateCommittee(None, removed, added.map((k, v) => k -> Word64(v)), threshold)
+            )
             .toData
     }
 

@@ -153,7 +153,7 @@ class RepeatedElementsTest extends AnyFunSuite {
           unordered.get == GovAction.UpdateCommittee(
             None,
             Set(key("02"), script("01")),
-            Map(key("04") -> 7L),
+            Map(key("04") -> Word64(7)),
             UnitInterval(1, 2)
           )
         )
@@ -166,7 +166,7 @@ class RepeatedElementsTest extends AnyFunSuite {
           updateCommittee(cborArray(), indefinite).get == GovAction.UpdateCommittee(
             None,
             Set.empty,
-            Map(key("04") -> 1L, script("03") -> 2L),
+            Map(key("04") -> Word64(1), script("03") -> Word64(2)),
             UnitInterval(1, 2)
           )
         )

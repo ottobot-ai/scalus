@@ -535,6 +535,14 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
       // scalacOptions += "-Yretain-trees",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The epoch of a pool retirement is a Word64 (in the spirit of #566), a recorded break listed
+        // under Upgrading in CHANGELOG.md.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.Certificate#PoolRetirement*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Certificate#PoolRetirement*"
+        ),
         // The slots that a transaction states are Word64 (in the spirit of #566), a recorded break
         // listed under Upgrading in CHANGELOG.md.
         ProblemFilters.exclude[IncompatibleResultTypeProblem](

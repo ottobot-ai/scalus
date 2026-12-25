@@ -643,17 +643,21 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         // Retirement of an unregistered pool is rejected
         val unknownPool = PoolKeyHash.fromHex("e" * 56)
         val unknownResult =
-            emulator.submitSync(certTx(Certificate.PoolRetirement(unknownPool, currentEpoch + 1)))
+            emulator.submitSync(
+              certTx(Certificate.PoolRetirement(unknownPool, Word64(currentEpoch + 1)))
+            )
         assert(unknownResult.isLeft, "Retirement of unregistered pool should fail")
 
         // Retirement with a non-future epoch is rejected
         val pastResult =
-            emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, currentEpoch)))
+            emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, Word64(currentEpoch))))
         assert(pastResult.isLeft, "Retirement with non-future epoch should fail")
 
         // Valid retirement is scheduled
         val retireResult =
-            emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, currentEpoch + 1)))
+            emulator.submitSync(
+              certTx(Certificate.PoolRetirement(poolId, Word64(currentEpoch + 1)))
+            )
         assert(retireResult.isRight, s"Pool retirement should succeed: $retireResult")
         assert(emulator.certState.pstate.retiring.get(poolId).contains(currentEpoch + 1))
 
@@ -772,7 +776,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         }
         val owners = Set(Alice, Bob, Charles)
         val retirement =
-            Certificate.PoolRetirement(PoolKeyHash.fromByteString(Bob.addrKeyHash), 209L)
+            Certificate.PoolRetirement(PoolKeyHash.fromByteString(Bob.addrKeyHash), Word64(209))
 
         val registered = submit(
           owners,
@@ -910,12 +914,16 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         emulator.setSlot(slotConfig.firstSlotOfEpoch(epoch))
 
         // Not in the future
-        assert(emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, epoch))).isLeft)
+        assert(
+          emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, Word64(epoch)))).isLeft
+        )
         // Beyond currentEpoch + poolRetireMaxEpoch
         val tooFar = epoch + params.poolRetireMaxEpoch + 1
-        assert(emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, tooFar))).isLeft)
+        assert(
+          emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, Word64(tooFar)))).isLeft
+        )
         // Within bounds
-        val ok = emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, epoch + 1)))
+        val ok = emulator.submitSync(certTx(Certificate.PoolRetirement(poolId, Word64(epoch + 1))))
         assert(ok.isRight, s"Retirement within bounds should succeed: $ok")
         assert(emulator.certState.pstate.retiring.get(poolId).contains(epoch + 1))
     }

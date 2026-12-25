@@ -17,7 +17,7 @@ object StakePoolCertificatesValidator extends STS.Validator {
         notRegistered: Set[PoolKeyHash] = Set.empty,
         rewardAccountMismatches: Set[(PoolKeyHash, Network, Network)] = Set.empty,
         costTooLow: Map[PoolKeyHash, (Coin, Coin)] = Map.empty,
-        invalidRetirementEpochs: Map[PoolKeyHash, (Long, Long, Long)] = Map.empty,
+        invalidRetirementEpochs: Map[PoolKeyHash, (Word64, Long, Long)] = Map.empty,
         metadataHashesTooBig: Map[PoolKeyHash, Int] = Map.empty
     ) {
         def hasErrors: Boolean =
@@ -61,16 +61,16 @@ object StakePoolCertificatesValidator extends STS.Validator {
             else withMetadataCheck
         }
 
-        def handlePoolRetirement(poolId: PoolKeyHash, epochNo: Long): ValidationState =
+        def handlePoolRetirement(poolId: PoolKeyHash, epochNo: Word64): ValidationState =
             if !existingPools.contains(poolId) then copy(notRegistered = notRegistered + poolId)
-            else if epochNo <= currentEpoch then
+            else if epochNo <= Word64.fromLong(currentEpoch) then
                 copy(invalidRetirementEpochs =
                     invalidRetirementEpochs.updated(
                       poolId,
                       (epochNo, currentEpoch, maxRetirementEpoch)
                     )
                 )
-            else if epochNo > maxRetirementEpoch then
+            else if epochNo > Word64.fromLong(maxRetirementEpoch) then
                 copy(invalidRetirementEpochs =
                     invalidRetirementEpochs.updated(
                       poolId,

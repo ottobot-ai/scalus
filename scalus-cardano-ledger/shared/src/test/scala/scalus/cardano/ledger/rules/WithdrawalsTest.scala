@@ -120,7 +120,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         // spec [SC-3e]
         val state = stateWith(Coin.zero)
         val nextEpoch = slotConfig.epochOf(0) + 1
-        val retire = phase2Failed(certTx(Certificate.PoolRetirement(poolId, nextEpoch)))
+        val retire = phase2Failed(certTx(Certificate.PoolRetirement(poolId, Word64(nextEpoch))))
         CertsMutator.transit(context(state.certState), state, retire).value shouldBe state
     }
 
@@ -155,7 +155,8 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         val state = stateWith(Coin.zero)
         val unknownPool = PoolKeyHash.fromHex("e" * 56)
         val nextEpoch = slotConfig.epochOf(0) + 1
-        val retire = phase2Failed(certTx(Certificate.PoolRetirement(unknownPool, nextEpoch)))
+        val retire =
+            phase2Failed(certTx(Certificate.PoolRetirement(unknownPool, Word64(nextEpoch))))
         StakePoolCertificatesValidator.validate(context(state.certState), state, retire) shouldBe
             Right(())
     }
@@ -244,7 +245,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         // Haskell POOL checks the retirement against the pools after the earlier certificates
         val result = step(
           stateWith(Coin.zero),
-          certTx(newPool, Certificate.PoolRetirement(newPoolId, nextEpoch))
+          certTx(newPool, Certificate.PoolRetirement(newPoolId, Word64(nextEpoch)))
         ).value
         result.certState.pstate.stakePools.keySet should contain(newPoolId)
         result.certState.pstate.retiring.get(newPoolId) shouldBe Some(nextEpoch)
@@ -253,7 +254,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
     test("a pool retirement before its registration in the tx is rejected") {
         val error = step(
           stateWith(Coin.zero),
-          certTx(Certificate.PoolRetirement(newPoolId, nextEpoch), newPool)
+          certTx(Certificate.PoolRetirement(newPoolId, Word64(nextEpoch)), newPool)
         ).left.value
         error shouldBe a[TransactionException.StakePoolException]
     }
@@ -263,7 +264,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         val result = step(
           stateWith(Coin.zero),
           certTx(
-            Certificate.PoolRetirement(poolId, nextEpoch),
+            Certificate.PoolRetirement(poolId, Word64(nextEpoch)),
             Certificate.StakeDelegation(credential, poolId)
           )
         ).value

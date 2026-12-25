@@ -252,7 +252,7 @@ class EmulatorEpochTest extends AnyFunSuite {
               e,
               TxBuilder(testEnv).addSteps(
                 TransactionBuilderStep.IssueCertificate(
-                  Certificate.PoolRetirement(id, epoch),
+                  Certificate.PoolRetirement(id, Word64(epoch)),
                   PubKeyWitness
                 )
               ),

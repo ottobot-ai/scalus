@@ -77,7 +77,7 @@ class MissingKeyHashesValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
             IndexedSeq.empty,
             None
           ),
-          Certificate.PoolRetirement(PoolKeyHash.fromByteString(keyHash), 1),
+          Certificate.PoolRetirement(PoolKeyHash.fromByteString(keyHash), Word64(1)),
           Certificate.RegCert(credential, Some(deposit)),
           Certificate.UnregCert(credential, Some(deposit)),
           Certificate.VoteDelegCert(credential, drep),

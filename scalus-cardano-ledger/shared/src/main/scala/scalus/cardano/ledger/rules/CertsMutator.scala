@@ -305,7 +305,8 @@ object CertsMutator extends STS.Mutator {
             case Certificate.PoolRetirement(poolId, epochNo) =>
                 // Schedule the pool for retirement. The removal and the deposit refund happen
                 // at the epoch boundary, POOLREAP in `EpochTransition`, ledger-rules spec [EB-8].
-                Right(pstate.copy(retiring = pstate.retiring.updated(poolId, epochNo)))
+                // `StakePoolCertificatesValidator` has bounded the epoch, so it fits in a `Long`.
+                Right(pstate.copy(retiring = pstate.retiring.updated(poolId, epochNo.toLong)))
             case _ => Right(pstate)
 
     /** The GOVCERT step for DRep certificates: checks one against the DReps and changes the DReps

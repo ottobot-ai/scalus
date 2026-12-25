@@ -322,7 +322,7 @@ object TransactionException {
         notRegistered: Set[PoolKeyHash],
         rewardAccountNetworkMismatch: Set[(PoolKeyHash, Network, Network)],
         costBelowMinimum: Map[PoolKeyHash, (Coin, Coin)],
-        invalidRetirementEpochs: Map[PoolKeyHash, (Long, Long, Long)]
+        invalidRetirementEpochs: Map[PoolKeyHash, (Word64, Long, Long)]
     ) extends TransactionException(
           s"""Pool certificate validation failed for transactionId $transactionId.
              |not registered: $notRegistered,

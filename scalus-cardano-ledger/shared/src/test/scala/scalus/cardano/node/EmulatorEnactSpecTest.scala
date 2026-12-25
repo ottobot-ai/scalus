@@ -192,7 +192,12 @@ class EmulatorEnactSpecTest extends AnyFunSuite {
         val committeeMap = Map(keyOf(fresh.head) -> (e.currentEpoch + 50))
         // submitCommitteeElection (ImpTest.hs:1335-1355)
         val election = propose(
-          GovAction.UpdateCommittee(None, initialMembers, committeeMap, UnitInterval.half)
+          GovAction.UpdateCommittee(
+            None,
+            initialMembers,
+            committeeMap.map((k, v) => k -> Word64(v)),
+            UnitInterval.half
+          )
         )
         yesDRep(0, election)
         yesPool(0, election)

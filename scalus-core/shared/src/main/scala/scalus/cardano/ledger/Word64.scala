@@ -84,6 +84,18 @@ case class Word64(value: Long) {
     def compareUnsigned(other: Word64): Int =
         java.lang.Long.compareUnsigned(value, other.value)
 
+    /** Whether this value is less than another, both unsigned */
+    def <(other: Word64): Boolean = compareUnsigned(other) < 0
+
+    /** Whether this value is less than or equal to another, both unsigned */
+    def <=(other: Word64): Boolean = compareUnsigned(other) <= 0
+
+    /** Whether this value is greater than another, both unsigned */
+    def >(other: Word64): Boolean = compareUnsigned(other) > 0
+
+    /** Whether this value is greater than or equal to another, both unsigned */
+    def >=(other: Word64): Boolean = compareUnsigned(other) >= 0
+
     /** Returns true if this Word64 represents a value greater than Long.MAX_VALUE.
       *
       * Such values are stored as negative longs in two's complement.

@@ -31,7 +31,7 @@ enum Certificate {
         poolMetadata: Option[PoolMetadata],
         blsKey: Option[BlsKey] = None
     )
-    case PoolRetirement(poolKeyHash: PoolKeyHash, epochNo: Long)
+    case PoolRetirement(poolKeyHash: PoolKeyHash, epochNo: Word64)
     // register staking credential and pay deposit, old StakeRegistration when coin is None
     case RegCert(credential: Credential, coin: Option[Coin]) // old StakeRegistration
     // deregister staking credential and pay deposit, old StakeDeregistration when coin is None
@@ -346,7 +346,7 @@ object Certificate {
                 w.writeArrayHeader(3)
                     .writeInt(4)
                     .write(poolKeyHash)
-                    .writeLong(epochNo)
+                    .write(epochNo)
 
             case Certificate.RegCert(credential, Some(coin)) =>
                 w.writeArrayHeader(3)
@@ -506,10 +506,8 @@ object Certificate {
                 )
             case 4 =>
                 val poolKeyHash = field[PoolKeyHash]
-                val epochNo = field[Long]
                 // an `EpochNo` is a `Word64` in the ledger
-                if epochNo < 0 then
-                    r.validationFailure(s"An epoch number must not be negative, got $epochNo")
+                val epochNo = field[Word64]
                 Certificate.PoolRetirement(poolKeyHash, epochNo)
             case 7 =>
                 val credential = field[Credential]

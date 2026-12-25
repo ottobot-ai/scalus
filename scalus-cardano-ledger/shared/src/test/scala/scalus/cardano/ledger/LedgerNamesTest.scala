@@ -131,7 +131,7 @@ class LedgerNamesTest extends AnyFunSuite, ArbitraryInstances {
         Set(pool),
         Set((pool, Network.Mainnet, Network.Testnet)),
         Map(pool -> (Coin(1), Coin(0))),
-        Map(pool -> (1L, 2L, 3L))
+        Map(pool -> (Word64(1), 2L, 3L))
       ) -> Seq(
         "WrongNetworkPOOL",
         "StakePoolCostTooLowPOOL",

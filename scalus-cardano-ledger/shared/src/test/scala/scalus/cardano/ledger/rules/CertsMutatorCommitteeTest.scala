@@ -28,7 +28,7 @@ class CertsMutatorCommitteeTest
     private val otherHot = keyCredential("d1")
 
     private def addFuture(prev: Option[GovActionId]) =
-        GovAction.UpdateCommittee(prev, Set.empty, Map(future -> 200L), UnitInterval(1, 2))
+        GovAction.UpdateCommittee(prev, Set.empty, Map(future -> Word64(200L)), UnitInterval(1, 2))
 
     private val committee = Committee(Map(member -> 100L), UnitInterval(1, 2))
 

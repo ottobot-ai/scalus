@@ -28,6 +28,9 @@
   `ValidityStartSlot` and `ValidityEndSlot`. Write `Word64.fromLong(slot)`. The slot of a chain,
   `SlotNo`, stays a `Long`. `Timelock.blockfrostReadWriter` writes a slot above 2^53 as a string. `TxBuilder.validFrom` with a time before slot 0 gives slot 0, and
   `validTo` refuses one: both gave a negative slot, which the ledger does not decode.
+- The epoch of `Certificate.PoolRetirement` and the terms of the members that
+  `GovAction.UpdateCommittee` adds are `Word64`, where they were `Long`, and so is the epoch that
+  `StakePoolCertificatesException` reports. Write `Word64.fromLong(epoch)`.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -319,6 +322,8 @@
 
 ### Fixed
 
+- A pool retirement and a new committee member with an epoch from 2^63 to 2^64 - 1 decode, as in the
+  ledger; they failed to decode.
 - A transaction whose native scripts or validity interval state a slot from 2^63 to 2^64 - 1 decodes,
   as in the ledger, and its slots are compared without a sign. A native script with such a slot failed
   to decode, and a time to live from 2^63 counted as one before slot 0.

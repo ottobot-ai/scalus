@@ -146,7 +146,10 @@ object GovMutator extends STS.Mutator {
                             )
                     case GovAction.UpdateCommittee(_, removed, added, _) =>
                         val conflicting = added.keySet.intersect(removed)
-                        val ending = added.filter((_, term) => term <= epoch)
+                        val ending = added.collect {
+                            case (member, term) if term <= Word64.fromLong(epoch) =>
+                                member -> term.toLong
+                        }
                         check(conflicting.isEmpty, ConflictingCommitteeUpdate(conflicting)) ++
                             check(ending.isEmpty, ExpirationEpochTooSmall(ending))
                     case GovAction.ParameterChange(_, _, policy) =>

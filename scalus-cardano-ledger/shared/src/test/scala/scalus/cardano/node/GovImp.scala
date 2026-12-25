@@ -155,7 +155,7 @@ final class GovImp(
           GovAction.UpdateCommittee(
             parent.getOrElse(e.govState.roots.committee),
             remove.map(keyOf),
-            add.map((p, interval) => keyOf(p) -> (e.currentEpoch + interval)).toMap,
+            add.map((p, interval) => keyOf(p) -> Word64(e.currentEpoch + interval)).toMap,
             threshold
           )
         )

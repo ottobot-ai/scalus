@@ -82,7 +82,7 @@ class EnactTest extends AnyFunSuite {
         val action = GovAction.UpdateCommittee(
           None,
           Set(credential(1)),
-          Map(credential(1) -> 30L, credential(3) -> 40L),
+          Map(credential(1) -> Word64(30), credential(3) -> Word64(40)),
           UnitInterval(2, 3)
         )
         val (after, _) = enact(action, state.copy(committee = None))
@@ -100,7 +100,7 @@ class EnactTest extends AnyFunSuite {
         val action = GovAction.UpdateCommittee(
           state.roots.committee,
           Set(credential(1), credential(2)),
-          Map(credential(2) -> 25L, credential(3) -> 40L),
+          Map(credential(2) -> Word64(25), credential(3) -> Word64(40)),
           UnitInterval(3, 4)
         )
         val (after, left) = enact(action)
@@ -119,7 +119,7 @@ class EnactTest extends AnyFunSuite {
         val action = GovAction.UpdateCommittee(
           None,
           Set.empty,
-          Map(credential(1) -> 99L),
+          Map(credential(1) -> Word64(99)),
           UnitInterval(1, 2)
         )
         val (after, _) = enact(action)

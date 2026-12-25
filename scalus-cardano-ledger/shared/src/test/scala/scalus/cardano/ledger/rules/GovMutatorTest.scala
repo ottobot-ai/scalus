@@ -380,7 +380,7 @@ class GovMutatorTest
             GovAction.UpdateCommittee(
               None,
               Set(newMember),
-              Map(newMember -> 20L),
+              Map(newMember -> Word64(20)),
               UnitInterval(1, 2)
             )
         failureOf(run(tx(proposals = Seq(propose(conflicting))))) shouldBe
@@ -389,13 +389,18 @@ class GovMutatorTest
         val ending = GovAction.UpdateCommittee(
           None,
           Set.empty,
-          Map(newMember -> 10L, cold -> 11L),
+          Map(newMember -> Word64(10), cold -> Word64(11)),
           UnitInterval(1, 2)
         )
         failureOf(run(tx(proposals = Seq(propose(ending))))) shouldBe
             GovFailure.ExpirationEpochTooSmall(Map(newMember -> 10L))
         val next =
-            GovAction.UpdateCommittee(None, Set.empty, Map(newMember -> 11L), UnitInterval(1, 2))
+            GovAction.UpdateCommittee(
+              None,
+              Set.empty,
+              Map(newMember -> Word64(11L)),
+              UnitInterval(1, 2)
+            )
         run(tx(proposals = Seq(propose(next)))).isRight shouldBe true
     }
 
@@ -526,7 +531,7 @@ class GovMutatorTest
             GovAction.UpdateCommittee(
               None,
               Set(newMember),
-              Map(newMember -> 10L),
+              Map(newMember -> Word64(10)),
               UnitInterval(1, 2)
             )
         failureOf(run(tx(proposals = Seq(propose(conflictingAndEnding))))) shouldBe
@@ -538,7 +543,7 @@ class GovMutatorTest
         val ending = GovAction.UpdateCommittee(
           None,
           Set.empty,
-          Map(newMember -> 10L, cold -> 11L),
+          Map(newMember -> Word64(10), cold -> Word64(11)),
           UnitInterval(1, 2)
         )
         failureOf(run(tx(proposals = Seq(propose(ending))), committeeRoot)) shouldBe

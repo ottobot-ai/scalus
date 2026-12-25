@@ -267,7 +267,7 @@ class EmulatorJsTest extends AnyFunSuite {
 
     test("Emulator.create rejects a pool registration with both params and poolId") {
         val pool = PoolKeyHash.fromHex("33" * 28)
-        val cert: Certificate = Certificate.PoolRetirement(pool, 1)
+        val cert: Certificate = Certificate.PoolRetirement(pool, Word64(1))
         val both = js.Dynamic.literal(
           params = ByteString.fromArray(Cbor.encode(cert).toByteArray).toUint8Array,
           poolId = pool.toHex

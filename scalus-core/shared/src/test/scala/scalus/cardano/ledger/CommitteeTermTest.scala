@@ -10,12 +10,16 @@ class CommitteeTermTest extends RawTransactionTest {
 
     test("a committee member with a term that ends below 0 is refused") {
         for epoch <- Seq("20", "3b7fffffffffffffff") do
-            assertRefused(update(epoch), "An epoch number must not be negative")
+            assertRefused(update(epoch), "A Word64 must not be negative")
     }
 
-    // the ledger accepts up to 2^64 - 1, which a Long cannot hold
-    test("a committee member with a term that ends at 0 and Long.MaxValue decodes") {
-        for (hex, epoch) <- Seq("00" -> 0L, "1b7fffffffffffffff" -> Long.MaxValue) do
+    test("a committee member with a term that ends at 0, 2^63 and 2^64 - 1 decodes") {
+        for (hex, epoch) <- Seq(
+              "00" -> Word64.Zero,
+              "1b8000000000000000" -> Word64(1L << 63),
+              "1bffffffffffffffff" -> Word64.MaxValue
+            )
+        do
             assertDecodes(update(hex))(
               _.proposalProcedures.toSeq.map(_.govAction).exists {
                   case GovAction.UpdateCommittee(_, _, added, _) => added.values.toSeq == Seq(epoch)

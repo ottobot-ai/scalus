@@ -1,6 +1,6 @@
 package scalus.cardano.ledger.epoch.internal
 
-import scalus.cardano.ledger.{Certificate, Coin, Committee, CommitteeAuthorization, ConwayAccountState, Credential, DRep, DRepState, DRepVotingThresholds, EpochNo, GovAction, GovActionId, GovActionPurpose, GovActionState, GovState, PoolKeyHash, ProtocolParamUpdate, ProtocolParams, UnitInterval, Vote}
+import scalus.cardano.ledger.{Certificate, Coin, Committee, CommitteeAuthorization, ConwayAccountState, Credential, DRep, DRepState, DRepVotingThresholds, EpochNo, GovAction, GovActionId, GovActionPurpose, GovActionState, GovState, PoolKeyHash, ProtocolParamUpdate, ProtocolParams, UnitInterval, Vote, Word64}
 import scalus.cardano.ledger.epoch.{EnactState, RatifyState, StakeSnapshot}
 import scalus.cardano.ledger.rules.{CertsMutator, State}
 
@@ -134,7 +134,8 @@ object Ratify {
         currentEpoch: EpochNo
     ): Boolean = action match
         case GovAction.UpdateCommittee(_, _, added, _) =>
-            added.values.forall(_ <= currentEpoch + params.committeeMaxTermLength)
+            val last = Word64.fromLong(currentEpoch + params.committeeMaxTermLength)
+            added.values.forall(_ <= last)
         case _ => true
 
     /** Spec [RT-5d] (`withdrawalCanWithdraw`, conway Rules/Ratify.hs:292-295). */
@@ -501,15 +502,18 @@ object Ratify {
 
     /** Spec [EN-5] (`updatedCommittee`, conway Rules/Enact.hs:118-134): with no committee, the
       * added members and the threshold, the removed members ignored; else the added members and the
-      * old members not removed, an added member's term winning (`Map.union` is left-biased).
+      * old members not removed, an added member's term winning (`Map.union` is left-biased). RATIFY
+      * has bounded the terms ([[validCommitteeTerm]]), so they fit in a `Long`.
       */
     private def updatedCommittee(
         committee: Option[Committee],
         removed: Set[Credential],
-        added: Map[Credential, Long],
+        added: Map[Credential, Word64],
         threshold: UnitInterval
-    ): Committee =
+    ): Committee = {
+        val terms = added.map((member, term) => member -> term.toLong)
         committee match
-            case None          => Committee(added, threshold)
-            case Some(current) => Committee((current.members -- removed) ++ added, threshold)
+            case None          => Committee(terms, threshold)
+            case Some(current) => Committee((current.members -- removed) ++ terms, threshold)
+    }
 }

@@ -463,7 +463,7 @@ object LedgerToPlutusTranslation {
             case Certificate.PoolRetirement(poolKeyHash, epochNo) =>
                 v1.DCert.PoolRetire(
                   v1.PubKeyHash(poolKeyHash),
-                  BigInt(epochNo)
+                  BigInt(epochNo.toBigInteger)
                 )
 
             // Conway-era governance certificates are not supported in Plutus V1/V2:
@@ -498,7 +498,7 @@ object LedgerToPlutusTranslation {
             case Certificate.PoolRetirement(poolKeyHash, epochNo) =>
                 v3.TxCert.PoolRetire(
                   v1.PubKeyHash(poolKeyHash),
-                  BigInt(epochNo)
+                  BigInt(epochNo.toBigInteger)
                 )
             case Certificate.RegCert(credential, coin) =>
                 v3.TxCert.RegStaking(
@@ -955,7 +955,7 @@ object LedgerToPlutusTranslation {
                       .from(membersToRemove.toSeq.sorted.map(getCredential)),
                   addedMembers = SortedMap.fromList(
                     prelude.List.from(membersToAdd.map { case (cred, epoch) =>
-                        getCredential(cred) -> BigInt(epoch)
+                        getCredential(cred) -> BigInt(epoch.toBigInteger)
                     }.toSeq)
                   ),
                   // `transBoundedRational` goes through a Haskell `Ratio`, so a script always sees

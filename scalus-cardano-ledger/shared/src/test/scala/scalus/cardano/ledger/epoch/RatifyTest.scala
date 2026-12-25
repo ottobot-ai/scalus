@@ -338,7 +338,7 @@ class RatifyTest extends AnyFunSuite {
     private def withdrawal(amount: Long, to: Int = 5): GovAction =
         GovAction.TreasuryWithdrawals(Map(rewardAccount(to) -> Coin(amount)), None)
     private val updateCommittee: GovAction =
-        GovAction.UpdateCommittee(None, Set.empty, Map(cold(4) -> 20L), UnitInterval.half)
+        GovAction.UpdateCommittee(None, Set.empty, Map(cold(4) -> Word64(20L)), UnitInterval.half)
     private val hardFork: GovAction = GovAction.HardForkInitiation(None, ProtocolVersion(11, 1))
     private val noConfidence: GovAction = GovAction.NoConfidence(None)
     private val feeChange = ProtocolParamUpdate(minFeeA = Some(Coin(45)))
@@ -414,7 +414,12 @@ class RatifyTest extends AnyFunSuite {
         // spec [RT-5b] (validCommitteeTerm, Ratify.hs:369-381): epoch 10 + 100
         def update(term: EpochNo) = proposal(
           1,
-          GovAction.UpdateCommittee(None, Set.empty, Map(cold(4) -> term), UnitInterval.half)
+          GovAction.UpdateCommittee(
+            None,
+            Set.empty,
+            Map(cold(4) -> Word64(term)),
+            UnitInterval.half
+          )
         )
         assert(enacts()(update(110)))
         assert(!enacts()(update(111)))

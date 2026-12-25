@@ -10,12 +10,16 @@ class PoolRetirementEpochTest extends RawTransactionTest {
 
     test("a pool retirement in an epoch below 0 is refused") {
         for epoch <- Seq("20", "3b7fffffffffffffff") do
-            assertRefused(retirement(epoch), "An epoch number must not be negative", versions)
+            assertRefused(retirement(epoch), "A Word64 must not be negative", versions)
     }
 
-    // the ledger accepts up to 2^64 - 1, which a Long cannot hold
-    test("a pool retirement in the epoch 0 and Long.MaxValue decodes") {
-        for (hex, epoch) <- Seq("00" -> 0L, "1b7fffffffffffffff" -> Long.MaxValue) do
+    test("a pool retirement in the epoch 0, 2^63 and 2^64 - 1 decodes") {
+        for (hex, epoch) <- Seq(
+              "00" -> Word64.Zero,
+              "1b8000000000000000" -> Word64(1L << 63),
+              "1bffffffffffffffff" -> Word64.MaxValue
+            )
+        do
             assertDecodes(retirement(hex), versions)(
               _.certificates.toSeq.exists {
                   case Certificate.PoolRetirement(_, epochNo) => epochNo == epoch

@@ -70,7 +70,8 @@ class StakePoolCertificatesValidatorTest
     }
 
     test("retirement fails when pool not registered") {
-        val error = runValidator(Seq(Certificate.PoolRetirement(poolId, 10))).left.value.poolError
+        val error =
+            runValidator(Seq(Certificate.PoolRetirement(poolId, Word64(10)))).left.value.poolError
         error.notRegistered should contain(poolId)
     }
 
@@ -81,7 +82,7 @@ class StakePoolCertificatesValidatorTest
         val validRetirementEpoch = currentEpoch + 1 // Must be > currentEpoch
 
         val result = runValidator(
-          Seq(Certificate.PoolRetirement(poolId, validRetirementEpoch)),
+          Seq(Certificate.PoolRetirement(poolId, Word64(validRetirementEpoch))),
           state,
           epoch = currentEpoch
         )
@@ -95,7 +96,7 @@ class StakePoolCertificatesValidatorTest
 
         val error = runValidator(
           Seq(
-            Certificate.PoolRetirement(poolId, currentEpoch)
+            Certificate.PoolRetirement(poolId, Word64(currentEpoch))
           ), // epochNo == currentEpoch is invalid
           state,
           epoch = currentEpoch
@@ -108,14 +109,14 @@ class StakePoolCertificatesValidatorTest
         val state = certState(pools = Map(poolId -> existing))
         val currentEpoch = 100L
         val maxRetirementEpoch = currentEpoch + params.poolRetireMaxEpoch
-        val tooFarEpoch = maxRetirementEpoch + 1
-
-        val error = runValidator(
-          Seq(Certificate.PoolRetirement(poolId, tooFarEpoch)),
-          state,
-          epoch = currentEpoch
-        ).left.value.poolError
-        error.invalidRetirementEpochs should contain key poolId
+        for tooFarEpoch <- Seq(Word64(maxRetirementEpoch + 1), Word64(1L << 63), Word64.MaxValue)
+        do
+            val error = runValidator(
+              Seq(Certificate.PoolRetirement(poolId, tooFarEpoch)),
+              state,
+              epoch = currentEpoch
+            ).left.value.poolError
+            error.invalidRetirementEpochs should contain key poolId
     }
 
     test("registration fails when the metadata hash is longer than 32 bytes, spec [TX-2]") {
