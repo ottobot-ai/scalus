@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A transaction whose voting procedures name a voter without votes fails to decode, as in the ledger;
+  a known voter without votes was accepted, and with `isValid` false any voter.
 - A transaction with a network id other than 0 and 1 in the header of an address or a reward account
   fails to decode, as in the ledger. With `isValid` false, such a reward account of a pool or of a
   proposal was accepted. `Address.fromBytes` and `fromBech32` still parse a `Network.Other`; the CBOR
