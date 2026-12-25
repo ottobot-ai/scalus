@@ -43,6 +43,6 @@ class EmulatorGenesisDepositedTest extends AnyFunSuite with Matchers {
         val state =
             EmulatorState.initial(Utxos.empty, certState, context, Map.empty, ChainConfig.instant)
         state.ledger.deposited shouldBe
-            Coin(params.stakeAddressDeposit) + Coin(params.stakePoolDeposit) + drepDeposit
+            params.stakeAddressDeposit + params.stakePoolDeposit + drepDeposit
     }
 }

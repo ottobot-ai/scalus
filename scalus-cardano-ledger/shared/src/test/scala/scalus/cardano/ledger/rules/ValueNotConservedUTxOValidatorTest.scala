@@ -691,14 +691,14 @@ class ValueNotConservedUTxOValidatorTest extends AnyFunSuite, ValidatorRulesTest
       operator = poolOperator,
       vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
       pledge = Coin.ada(100),
-      cost = Coin(defaultContext.env.params.minPoolCost),
+      cost = defaultContext.env.params.minPoolCost,
       margin = UnitInterval.one,
       rewardAccount = rewardAccount(1),
       poolOwners = Set(poolOperator),
       relays = IndexedSeq.empty,
       poolMetadata = None
     )
-    private val poolDeposit = defaultContext.env.params.stakePoolDeposit
+    private val poolDeposit = defaultContext.env.params.stakePoolDeposit.value
 
     /** A tx that spends 10 ADA, pays `deposit` lovelace, the 0.1 ADA fee, and the rest to an
       * output, and carries `certificates`.

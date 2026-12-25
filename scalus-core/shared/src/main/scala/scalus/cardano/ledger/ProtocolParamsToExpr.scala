@@ -71,6 +71,9 @@ object ProtocolParamsToExpr {
             })
             '{ CostModels(${ modelsExpr }.toMap) }
 
+    private def coin(amount: Coin)(using Quotes): Expr[Coin] =
+        '{ Coin.fromBigInt(${ Expr(amount.toBigInt) }) }
+
     given ToExpr[ProtocolParams] with
         def apply(pp: ProtocolParams)(using Quotes): Expr[ProtocolParams] =
             '{
@@ -80,10 +83,10 @@ object ProtocolParamsToExpr {
                   committeeMinSize = ${ Expr(pp.committeeMinSize) },
                   costModels = ${ Expr(pp.costModels) },
                   dRepActivity = ${ Expr(pp.dRepActivity) },
-                  dRepDeposit = ${ Expr(pp.dRepDeposit) },
+                  dRepDeposit = ${ coin(pp.dRepDeposit) },
                   dRepVotingThresholds = ${ Expr(pp.dRepVotingThresholds) },
                   executionUnitPrices = ${ Expr(pp.executionUnitPrices) },
-                  govActionDeposit = ${ Expr(pp.govActionDeposit) },
+                  govActionDeposit = ${ coin(pp.govActionDeposit) },
                   govActionLifetime = ${ Expr(pp.govActionLifetime) },
                   maxBlockBodySize = ${ Expr(pp.maxBlockBodySize) },
                   maxBlockExecutionUnits = ${ Expr(pp.maxBlockExecutionUnits) },
@@ -93,19 +96,19 @@ object ProtocolParamsToExpr {
                   maxTxSize = ${ Expr(pp.maxTxSize) },
                   maxValueSize = ${ Expr(pp.maxValueSize) },
                   minFeeRefScriptCostPerByte = ${ Expr(pp.minFeeRefScriptCostPerByte) },
-                  minPoolCost = ${ Expr(pp.minPoolCost) },
+                  minPoolCost = ${ coin(pp.minPoolCost) },
                   monetaryExpansion = ${ Expr(pp.monetaryExpansion) },
                   poolPledgeInfluence = ${ Expr(pp.poolPledgeInfluence) },
                   poolRetireMaxEpoch = ${ Expr(pp.poolRetireMaxEpoch) },
                   poolVotingThresholds = ${ Expr(pp.poolVotingThresholds) },
                   protocolVersion = ${ Expr(pp.protocolVersion) },
-                  stakeAddressDeposit = ${ Expr(pp.stakeAddressDeposit) },
-                  stakePoolDeposit = ${ Expr(pp.stakePoolDeposit) },
+                  stakeAddressDeposit = ${ coin(pp.stakeAddressDeposit) },
+                  stakePoolDeposit = ${ coin(pp.stakePoolDeposit) },
                   stakePoolTargetNum = ${ Expr(pp.stakePoolTargetNum) },
                   treasuryCut = ${ Expr(pp.treasuryCut) },
-                  txFeeFixed = ${ Expr(pp.txFeeFixed) },
-                  txFeePerByte = ${ Expr(pp.txFeePerByte) },
-                  utxoCostPerByte = ${ Expr(pp.utxoCostPerByte) }
+                  txFeeFixed = ${ coin(pp.txFeeFixed) },
+                  txFeePerByte = ${ coin(pp.txFeePerByte) },
+                  utxoCostPerByte = ${ coin(pp.utxoCostPerByte) }
                 )
             }
 }

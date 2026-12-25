@@ -48,7 +48,7 @@ class EmulatorGovTest extends AnyFunSuite with Matchers with EitherValues with O
             .withUtxos(initialUtxos)
             .withStakeRegistrations(Seq(EmulatorStakeRegistration.of(aliceKey)))
             .withDRepRegistrations(
-              Seq(EmulatorDRepRegistration.of(aliceKey, Coin(testEnv.protocolParams.dRepDeposit)))
+              Seq(EmulatorDRepRegistration.of(aliceKey, testEnv.protocolParams.dRepDeposit))
             )
             .withCommitteeHotKeys(hotKeys)
         val withCommittee = committee.fold(seeded)(seeded.withCommittee)
@@ -89,7 +89,7 @@ class EmulatorGovTest extends AnyFunSuite with Matchers with EitherValues with O
     )
 
     private val infoProposal = ProposalProcedure(
-      Coin(testEnv.protocolParams.govActionDeposit),
+      testEnv.protocolParams.govActionDeposit,
       returnAccount,
       GovAction.InfoAction,
       Anchor("https://example.com", DataHash.fromHex("0" * 64))
@@ -134,7 +134,7 @@ class EmulatorGovTest extends AnyFunSuite with Matchers with EitherValues with O
         stored.committeeVotes shouldBe Map(hotKey -> Vote.Yes)
         // spec [ES-9]: one DRep state is read from the cert state, D35
         e.certState.vstate.dreps.get(aliceKey).map(_.deposit) shouldBe
-            Some(Coin(testEnv.protocolParams.dRepDeposit))
+            Some(testEnv.protocolParams.dRepDeposit)
     }
 
     test("spec [ES-13], [ES-14]: with nothing seeded there is no committee and no guardrails") {

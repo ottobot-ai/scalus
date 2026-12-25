@@ -19,7 +19,7 @@ trait CertsTestKit extends RuleTestValues {
     /** The slot configuration of every context. A suite may override it. */
     def slotConfig: SlotConfig = CardanoInfo.preprod.slotConfig
 
-    def keyDeposit: Coin = Coin(params.stakeAddressDeposit)
+    def keyDeposit: Coin = params.stakeAddressDeposit
 
     /** A context on `Network.Testnet`, spec `[kit.context.one-builder]`. With its defaults it is
       * the context that the suites copied before: slot 0, the parameters as they are, no treasury.
@@ -90,7 +90,7 @@ trait CertsTestKit extends RuleTestValues {
     def poolRegistration(
         operator: AddrKeyHash,
         rewardAccount: RewardAccount,
-        cost: Coin = Coin(params.minPoolCost),
+        cost: Coin = params.minPoolCost,
         pledge: Coin = Coin.ada(1),
         owners: Set[AddrKeyHash] = Set.empty,
         vrfKeyHash: VrfKeyHash = VrfKeyHash.fromHex("a" * 64)

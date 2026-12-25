@@ -113,7 +113,7 @@ object StakePoolCertificatesValidator extends STS.Validator {
 
             val initialState = ValidationState(
               network = context.env.network,
-              minPoolCost = Coin(protocolParams.minPoolCost),
+              minPoolCost = protocolParams.minPoolCost,
               currentEpoch = currentEpoch,
               maxRetirementEpoch = currentEpoch + protocolParams.poolRetireMaxEpoch,
               existingPools = state.certState.pstate.stakePools.keySet

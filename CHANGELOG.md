@@ -10,6 +10,10 @@
   `BigInt` with `Coin.fromBigInt`. `Coin` is no longer a case class: `Coin(n)` in a pattern and `copy`
   do not compile. Arithmetic is exact and no longer throws. `TxBalancingError.InsufficientFunds` and
   `StepError.FeeAlreadySet` hold a `Coin`. Recompile code that uses them.
+- The amounts of lovelace in `ProtocolParams` and `ConwayProtocolParams` are `Coin`, where they were
+  `Long` (#566): the deposits, the fee coefficients, `minPoolCost` and `utxoCostPerByte`. Write
+  `txFeeFixed = Coin(155381)`, and read the amount with `toBigInt`. The constructor, `apply` and `copy`
+  that take rho, a0 and tau as `Double` still take `Long`. Recompile code that uses them.
 - The quantities in `MultiAsset`, and what `value.asset(policy, name)` returns, are `BigInt`, where
   they were `Long` (#566). `Long` arguments still compile, and `MultiAsset.fromPolicy`, `fromAssets`,
   `from`, `Value.assets` and `Value.fromPolicy` still take maps of `Long`; `MultiAsset(...)` does not.
@@ -301,6 +305,8 @@
 
 ### Fixed
 
+- Protocol parameters hold amounts of lovelace up to 2^64 - 1, as in the ledger, also when an enacted
+  proposal sets them, and in the JSON of cardano-cli, Blockfrost and Ogmios.
 - A transaction with an amount of lovelace from 2^63 to 2^64 - 1 decodes, as in the ledger, and the
   rules, the script context, the builder and the emulator use the exact amount. It failed to decode,
   and a sum of amounts past 2^63 - 1 threw or was reported as 2^63 - 1.

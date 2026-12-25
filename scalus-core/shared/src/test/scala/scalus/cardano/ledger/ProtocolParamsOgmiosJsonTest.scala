@@ -24,7 +24,7 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
         )
       ),
       dRepActivity = 21,
-      dRepDeposit = 500000001,
+      dRepDeposit = Coin(500000001),
       dRepVotingThresholds = DRepVotingThresholds(
         motionNoConfidence = u(51, 100),
         committeeNormal = u(52, 100),
@@ -41,7 +41,7 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
         priceMemory = NonNegativeInterval(577, 10000),
         priceSteps = NonNegativeInterval(721, 10000000)
       ),
-      govActionDeposit = 100000000001L,
+      govActionDeposit = Coin(100000000001L),
       govActionLifetime = 8,
       maxBlockBodySize = 90112,
       maxBlockExecutionUnits = ExUnits(memory = 62000001, steps = 20000000001L),
@@ -51,7 +51,7 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
       maxTxSize = 16385,
       maxValueSize = 5000,
       minFeeRefScriptCostPerByte = 15,
-      minPoolCost = 170000000,
+      minPoolCost = Coin(170000000),
       monetaryExpansion = u(3, 1000),
       poolPledgeInfluence = NonNegativeInterval(3, 10),
       poolRetireMaxEpoch = 18,
@@ -63,13 +63,13 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
         ppSecurityGroup = u(66, 100)
       ),
       protocolVersion = ProtocolVersion(10, 2),
-      stakeAddressDeposit = 2000001,
-      stakePoolDeposit = 500000002,
+      stakeAddressDeposit = Coin(2000001),
+      stakePoolDeposit = Coin(500000002),
       stakePoolTargetNum = 500,
       treasuryCut = u(1, 5),
-      txFeeFixed = 155381,
-      txFeePerByte = 44,
-      utxoCostPerByte = 4310
+      txFeeFixed = Coin(155381),
+      txFeePerByte = Coin(44),
+      utxoCostPerByte = Coin(4310)
     )
 
     /** The Ogmios v7 `result` of `queryLedgerState/protocolParameters` that encodes [[expected]].
@@ -160,7 +160,7 @@ class ProtocolParamsOgmiosJsonTest extends AnyFunSuite {
     test("fromOgmiosJson reads a lovelace amount past 2^53 exactly") {
         val big = "9007199254740993"
         val json = edited(ogmios, List("governanceActionDeposit", "ada", "lovelace"), Some(big))
-        assert(ProtocolParams.fromOgmiosJson(json).govActionDeposit == 9007199254740993L)
+        assert(ProtocolParams.fromOgmiosJson(json).govActionDeposit == Coin(9007199254740993L))
     }
 
     test("fromOgmiosJson fails on a missing required field and names it") {

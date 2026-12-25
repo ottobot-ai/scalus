@@ -33,7 +33,7 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
           operator = owner.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex(vrf * 32),
           pledge = Coin.zero,
-          cost = Coin(testEnv.protocolParams.minPoolCost),
+          cost = testEnv.protocolParams.minPoolCost,
           margin = UnitInterval.zero,
           rewardAccount = RewardAccount(owner.account.stakeAddress(Network.Mainnet)),
           poolOwners = Set(owner.addrKeyHash),
@@ -61,7 +61,7 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
         val params = context.env.params
         val newParams = params.copy(
           govActionLifetime = 2,
-          govActionDeposit = deposit.value,
+          govActionDeposit = deposit,
           committeeMinSize = 1,
           dRepVotingThresholds =
               params.dRepVotingThresholds.copy(ppEconomicGroup = UnitInterval.one),
@@ -78,7 +78,7 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
                 )
               )
               .withPoolRegistrations(Seq(pool1, pool2, pool3).map(EmulatorPoolRegistration(_)))
-              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, Coin(params.dRepDeposit))))
+              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, params.dRepDeposit)))
               .withCommittee(Committee(Map(coldKey -> (startEpoch + 100)), UnitInterval.half))
               .withCommitteeHotKeys(Map(coldKey -> hotKey)),
           context.copy(env = context.env.copy(params = newParams)),
@@ -107,12 +107,12 @@ class EmulatorLedgerStateTest extends AnyFunSuite {
       * emulator.
       */
     private val proposalEnv: CardanoInfo =
-        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit.value))
+        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit))
 
     /** A ParameterChange of `txFeePerByte`, voted Yes by the DRep and the committee. */
     private def votedFeeChange(e: Emulator): GovActionId = {
         submit(e, TxBuilder(testEnv).delegateVoteToDRep(aliceStake, DRep.KeyHash(Bob.addrKeyHash)))
-        val fee = EmulatorBase.stateOf(e).context.env.params.txFeePerByte
+        val fee = EmulatorBase.stateOf(e).context.env.params.txFeePerByte.value
         val proposal = ProposalProcedure(
           deposit,
           RewardAccount(aliceStake),

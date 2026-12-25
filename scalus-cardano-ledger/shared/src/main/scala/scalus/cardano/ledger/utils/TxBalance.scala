@@ -218,5 +218,5 @@ object TxBalance {
         tx: Transaction,
         protocolParams: ProtocolParams
     ): BigInt =
-        BigInt(protocolParams.govActionDeposit) * tx.body.value.proposalProcedures.toSeq.size
+        protocolParams.govActionDeposit.toBigInt * tx.body.value.proposalProcedures.toSeq.size
 }

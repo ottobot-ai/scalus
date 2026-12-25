@@ -264,6 +264,8 @@ object JBalancer {
                 if js.isUndefined(v) then None else Some(v)
             def long(field: String, current: Long): Long =
                 present(field).fold(current)(longOf(_, s"$name.$field"))
+            def coin(field: String, current: Coin): Coin =
+                present(field).fold(current)(v => Coin.fromBigInt(bigIntOf(v, s"$name.$field")))
             def price(field: String, current: NonNegativeInterval): NonNegativeInterval =
                 present(field).fold(current)(_ =>
                     NonNegativeInterval(priceOf(p, s"$name.$field", field), precision = 15)
@@ -279,12 +281,12 @@ object JBalancer {
             base.copy(
               collateralPercentage = long("collateralPercentage", base.collateralPercentage),
               costModels = costModels,
-              dRepDeposit = long("dRepDeposit", base.dRepDeposit),
+              dRepDeposit = coin("dRepDeposit", base.dRepDeposit),
               executionUnitPrices = ExUnitPrices(
                 priceMemory = price("priceMemory", base.executionUnitPrices.priceMemory),
                 priceSteps = price("priceSteps", base.executionUnitPrices.priceSteps)
               ),
-              govActionDeposit = long("govActionDeposit", base.govActionDeposit),
+              govActionDeposit = coin("govActionDeposit", base.govActionDeposit),
               maxCollateralInputs = long("maxCollateralInputs", base.maxCollateralInputs),
               maxTxExecutionUnits = ExUnits(
                 memory = long("maxTxExecutionMemory", base.maxTxExecutionUnits.memory),
@@ -297,11 +299,11 @@ object JBalancer {
               protocolVersion = present("protocolMajorVersion").fold(base.protocolVersion)(v =>
                   base.protocolVersion.copy(major = longOf(v, s"$name.protocolMajorVersion").toInt)
               ),
-              stakeAddressDeposit = long("stakeAddressDeposit", base.stakeAddressDeposit),
-              stakePoolDeposit = long("stakePoolDeposit", base.stakePoolDeposit),
-              txFeeFixed = long("txFeeFixed", base.txFeeFixed),
-              txFeePerByte = long("txFeePerByte", base.txFeePerByte),
-              utxoCostPerByte = long("utxoCostPerByte", base.utxoCostPerByte)
+              stakeAddressDeposit = coin("stakeAddressDeposit", base.stakeAddressDeposit),
+              stakePoolDeposit = coin("stakePoolDeposit", base.stakePoolDeposit),
+              txFeeFixed = coin("txFeeFixed", base.txFeeFixed),
+              txFeePerByte = coin("txFeePerByte", base.txFeePerByte),
+              utxoCostPerByte = coin("utxoCostPerByte", base.utxoCostPerByte)
             )
         }
 

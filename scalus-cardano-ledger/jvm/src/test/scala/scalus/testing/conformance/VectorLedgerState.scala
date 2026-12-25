@@ -58,9 +58,9 @@ object VectorLedgerState {
         )
         // Override deposit values to match conformance test expectations
         val params = baseParams.copy(
-          stakeAddressDeposit = 2, // keyDeposit = Coin 2 in conformance tests
-          stakePoolDeposit = 3, // poolDeposit = Coin 3 in some tests
-          dRepDeposit = 1000000 // Keep reasonable DRep deposit
+          stakeAddressDeposit = Coin(2), // keyDeposit = Coin 2 in conformance tests
+          stakePoolDeposit = Coin(3), // poolDeposit = Coin 3 in some tests
+          dRepDeposit = Coin(1000000) // Keep reasonable DRep deposit
         )
         rules.UtxoEnv(
           slot,

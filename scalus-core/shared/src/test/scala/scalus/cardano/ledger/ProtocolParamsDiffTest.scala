@@ -12,7 +12,7 @@ class ProtocolParamsDiffTest extends AnyFunSuite {
     }
 
     test("diff with one field changed returns exactly that field") {
-        val modified = baseParams.copy(txFeeFixed = baseParams.txFeeFixed + 1)
+        val modified = baseParams.copy(txFeeFixed = baseParams.txFeeFixed + Coin(1))
         val diffs = ProtocolParams.diff(baseParams, modified)
         assert(diffs.size == 1)
         assert(diffs.head.field == "txFeeFixed")
@@ -22,9 +22,9 @@ class ProtocolParamsDiffTest extends AnyFunSuite {
 
     test("diff with multiple fields changed returns all of them") {
         val modified = baseParams.copy(
-          txFeeFixed = baseParams.txFeeFixed + 1,
+          txFeeFixed = baseParams.txFeeFixed + Coin(1),
           maxTxSize = baseParams.maxTxSize + 100,
-          minPoolCost = baseParams.minPoolCost + 50
+          minPoolCost = baseParams.minPoolCost + Coin(50)
         )
         val diffs = ProtocolParams.diff(baseParams, modified)
         val fieldNames = diffs.map(_.field).toSet
@@ -58,7 +58,7 @@ class ProtocolParamsDiffTest extends AnyFunSuite {
     test("CardanoInfo.verify returns Left with protocol param diffs") {
         val expected = CardanoInfo.mainnet
         val actual = expected.copy(
-          protocolParams = expected.protocolParams.copy(txFeePerByte = 99)
+          protocolParams = expected.protocolParams.copy(txFeePerByte = Coin(99))
         )
         val result = CardanoInfo.verify(expected, actual)
         assert(result.isLeft)

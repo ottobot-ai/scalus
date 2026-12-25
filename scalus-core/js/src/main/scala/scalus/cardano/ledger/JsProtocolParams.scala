@@ -88,16 +88,16 @@ class JsProtocolParams() extends js.Object {
 
     private var params: ProtocolParams = JsProtocolParams.zero
 
-    def txFeePerByte: Double = params.txFeePerByte.toDouble
-    def txFeeFixed: Double = params.txFeeFixed.toDouble
+    def txFeePerByte: Double = params.txFeePerByte.toBigInt.toDouble
+    def txFeeFixed: Double = params.txFeeFixed.toBigInt.toDouble
     def maxTxSize: Double = params.maxTxSize.toDouble
     def maxValueSize: Double = params.maxValueSize.toDouble
 
-    def stakeAddressDeposit: js.BigInt = params.stakeAddressDeposit.toJsBigInt
-    def stakePoolDeposit: js.BigInt = params.stakePoolDeposit.toJsBigInt
-    def dRepDeposit: js.BigInt = params.dRepDeposit.toJsBigInt
-    def govActionDeposit: js.BigInt = params.govActionDeposit.toJsBigInt
-    def utxoCostPerByte: js.BigInt = params.utxoCostPerByte.toJsBigInt
+    def stakeAddressDeposit: js.BigInt = params.stakeAddressDeposit.toBigInt.toJsBigInt
+    def stakePoolDeposit: js.BigInt = params.stakePoolDeposit.toBigInt.toJsBigInt
+    def dRepDeposit: js.BigInt = params.dRepDeposit.toBigInt.toJsBigInt
+    def govActionDeposit: js.BigInt = params.govActionDeposit.toBigInt.toJsBigInt
+    def utxoCostPerByte: js.BigInt = params.utxoCostPerByte.toBigInt.toJsBigInt
 
     def priceMemory: Double = params.executionUnitPrices.priceMemory.toDouble
     def priceSteps: Double = params.executionUnitPrices.priceSteps.toDouble
@@ -180,7 +180,7 @@ object JsProtocolParams {
       committeeMinSize = 0,
       costModels = CostModels(Map.empty),
       dRepActivity = 0,
-      dRepDeposit = 0,
+      dRepDeposit = Coin.zero,
       dRepVotingThresholds = DRepVotingThresholds(
         motionNoConfidence = UnitInterval.zero,
         committeeNormal = UnitInterval.zero,
@@ -194,7 +194,7 @@ object JsProtocolParams {
         treasuryWithdrawal = UnitInterval.zero
       ),
       executionUnitPrices = ExUnitPrices(NonNegativeInterval.zero, NonNegativeInterval.zero),
-      govActionDeposit = 0,
+      govActionDeposit = Coin.zero,
       govActionLifetime = 0,
       maxBlockBodySize = 0,
       maxBlockExecutionUnits = ExUnits.zero,
@@ -204,7 +204,7 @@ object JsProtocolParams {
       maxTxSize = 0,
       maxValueSize = 0,
       minFeeRefScriptCostPerByte = 0,
-      minPoolCost = 0,
+      minPoolCost = Coin.zero,
       monetaryExpansion = UnitInterval.zero,
       poolPledgeInfluence = NonNegativeInterval.zero,
       poolRetireMaxEpoch = 0,
@@ -216,13 +216,13 @@ object JsProtocolParams {
         ppSecurityGroup = UnitInterval.zero
       ),
       protocolVersion = ProtocolVersion(1, 0),
-      stakeAddressDeposit = 0,
-      stakePoolDeposit = 0,
+      stakeAddressDeposit = Coin.zero,
+      stakePoolDeposit = Coin.zero,
       stakePoolTargetNum = 0,
       treasuryCut = UnitInterval.zero,
-      txFeeFixed = 0,
-      txFeePerByte = 0,
-      utxoCostPerByte = 0
+      txFeeFixed = Coin.zero,
+      txFeePerByte = Coin.zero,
+      utxoCostPerByte = Coin.zero
     )
 
     /** Internal bridge: wrap a ledger value without copying. Not exported. */

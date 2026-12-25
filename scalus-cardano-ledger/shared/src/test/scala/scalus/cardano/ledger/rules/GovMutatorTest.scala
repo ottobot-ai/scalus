@@ -28,7 +28,7 @@ class GovMutatorTest
         SlotConfig(zeroTime = 0, zeroSlot = 0, slotLength = 1000, epochLength = 100, zeroEpoch = 0)
     override lazy val params: ProtocolParams =
         CardanoInfo.preprod.protocolParams.copy(govActionLifetime = 6)
-    private val deposit = Coin(params.govActionDeposit)
+    private val deposit = params.govActionDeposit
 
     private def accountOf(hex: String, network: Network): RewardAccount =
         RewardAccount(StakeAddress(network, StakePayload.Stake(StakeKeyHash.fromHex(hex * 56))))
@@ -45,7 +45,7 @@ class GovMutatorTest
     private val scriptDRepHash = ScriptHash.fromHex("d" * 56)
     private val scriptDRep = Credential.ScriptHash(scriptDRepHash)
     private val scriptDRepVoter = Voter.DRepScript(scriptDRepHash)
-    private val drepState = DRepState(100, None, Coin(params.dRepDeposit), Set.empty)
+    private val drepState = DRepState(100, None, params.dRepDeposit, Set.empty)
 
     private val operator = AddrKeyHash.fromHex("1" * 56)
     private val poolId = PoolKeyHash.fromByteString(operator)
@@ -101,7 +101,7 @@ class GovMutatorTest
           Map[PoolKeyHash, Certificate.PoolRegistration](poolId -> pool),
           Map.empty,
           Map.empty,
-          Map[PoolKeyHash, Coin](poolId -> Coin(params.stakePoolDeposit)),
+          Map[PoolKeyHash, Coin](poolId -> params.stakePoolDeposit),
           Map.empty
         ),
         dstate = DelegationState(Map(returnAccount.address.credential -> accountState(Coin.zero)))
@@ -893,7 +893,7 @@ class GovMutatorTest
     }
 
     test("spec [GV-15]: unregistering a DRep removes its votes from every proposal") {
-        val drepDeposit = Coin(params.dRepDeposit)
+        val drepDeposit = params.dRepDeposit
         val secondId = govActionId(9)
         val withB = baseState.copy(
           certState = baseState.certState.copy(vstate =
@@ -923,7 +923,7 @@ class GovMutatorTest
 
     test("spec [GV-2a]: a DRep registered by the same tx can vote") {
         val registration =
-            Certificate.RegDRepCert(drepB, Coin(params.dRepDeposit), None)
+            Certificate.RegDRepCert(drepB, params.dRepDeposit, None)
         val transaction = tx(certs = Seq(registration), votes = Seq((drepVoterB, infoId, Vote.Yes)))
         runWithCerts(transaction).value.govState.proposal(infoId).value.drepVotes shouldBe
             Map(drepB -> Vote.Yes)

@@ -129,7 +129,7 @@ class EmulatorEnactSpecTest extends AnyFunSuite {
         passNEpochs(2)
         assert(e.govState.roots.pparamUpdate == Some(p2))
         assert(e.govState.proposals.isEmpty)
-        assert(e.currentParams.txFeePerByte == val3)
+        assert(e.currentParams.txFeePerByte == Coin(val3))
     }
 
     test("Committee enactment: CC re-election") {

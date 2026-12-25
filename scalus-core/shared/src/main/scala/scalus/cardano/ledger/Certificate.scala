@@ -167,7 +167,8 @@ object Certificate {
                 // Track new registrations, in case the same key is deregistered later in the tx
                 cert.lookupRegStakeTxCert.foreach(regCreds += _)
                 cert.lookupUnRegStakeTxCert.foreach { cred =>
-                    if regCreds.remove(cred) then totalRefunds += params.stakeAddressDeposit
+                    if regCreds.remove(cred) then
+                        totalRefunds += params.stakeAddressDeposit.toBigInt
                     else lookupStakingDeposit(cred).foreach(totalRefunds += _.toBigInt)
                 }
             }
@@ -244,10 +245,10 @@ object Certificate {
             case registration: Certificate.PoolRegistration =>
                 val pool = PoolKeyHash.fromByteString(registration.operator)
                 if !isRegisteredPool(pool) && newPools.add(pool) then
-                    totalDeposits += params.stakePoolDeposit
+                    totalDeposits += params.stakePoolDeposit.toBigInt
             case cert =>
                 if cert.lookupRegStakeTxCert.isDefined then
-                    totalDeposits += params.stakeAddressDeposit
+                    totalDeposits += params.stakeAddressDeposit.toBigInt
         }
         totalDeposits
     }
@@ -273,7 +274,7 @@ object Certificate {
         params: ProtocolParams,
         certificates: Iterable[Certificate]
     ): BigInt =
-        BigInt(params.dRepDeposit) * certificates.count {
+        params.dRepDeposit.toBigInt * certificates.count {
             case _: Certificate.RegDRepCert => true
             case _                          => false
         }

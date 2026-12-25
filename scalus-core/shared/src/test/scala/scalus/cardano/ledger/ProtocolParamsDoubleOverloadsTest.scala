@@ -15,10 +15,10 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           p.committeeMinSize,
           p.costModels,
           p.dRepActivity,
-          p.dRepDeposit,
+          p.dRepDeposit.value,
           p.dRepVotingThresholds,
           p.executionUnitPrices,
-          p.govActionDeposit,
+          p.govActionDeposit.value,
           p.govActionLifetime,
           p.maxBlockBodySize,
           p.maxBlockExecutionUnits,
@@ -28,19 +28,19 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           p.maxTxSize,
           p.maxValueSize,
           p.minFeeRefScriptCostPerByte,
-          p.minPoolCost,
+          p.minPoolCost.value,
           0.003,
           0.3,
           p.poolRetireMaxEpoch,
           p.poolVotingThresholds,
           p.protocolVersion,
-          p.stakeAddressDeposit,
-          p.stakePoolDeposit,
+          p.stakeAddressDeposit.value,
+          p.stakePoolDeposit.value,
           p.stakePoolTargetNum,
           0.2,
-          p.txFeeFixed,
-          p.txFeePerByte,
-          p.utxoCostPerByte
+          p.txFeeFixed.value,
+          p.txFeePerByte.value,
+          p.utxoCostPerByte.value
         )
         assert(built == p)
         assert(built.monetaryExpansion == UnitInterval(3, 1000))
@@ -53,10 +53,10 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           committeeMinSize = p.committeeMinSize,
           costModels = p.costModels,
           dRepActivity = p.dRepActivity,
-          dRepDeposit = p.dRepDeposit,
+          dRepDeposit = p.dRepDeposit.value,
           dRepVotingThresholds = p.dRepVotingThresholds,
           executionUnitPrices = p.executionUnitPrices,
-          govActionDeposit = p.govActionDeposit,
+          govActionDeposit = p.govActionDeposit.value,
           govActionLifetime = p.govActionLifetime,
           maxBlockBodySize = p.maxBlockBodySize,
           maxBlockExecutionUnits = p.maxBlockExecutionUnits,
@@ -66,19 +66,19 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           maxTxSize = p.maxTxSize,
           maxValueSize = p.maxValueSize,
           minFeeRefScriptCostPerByte = p.minFeeRefScriptCostPerByte,
-          minPoolCost = p.minPoolCost,
+          minPoolCost = p.minPoolCost.value,
           monetaryExpansion = 0.003,
           poolPledgeInfluence = 0.3,
           poolRetireMaxEpoch = p.poolRetireMaxEpoch,
           poolVotingThresholds = p.poolVotingThresholds,
           protocolVersion = p.protocolVersion,
-          stakeAddressDeposit = p.stakeAddressDeposit,
-          stakePoolDeposit = p.stakePoolDeposit,
+          stakeAddressDeposit = p.stakeAddressDeposit.value,
+          stakePoolDeposit = p.stakePoolDeposit.value,
           stakePoolTargetNum = p.stakePoolTargetNum,
           treasuryCut = 0.2,
-          txFeeFixed = p.txFeeFixed,
-          txFeePerByte = p.txFeePerByte,
-          utxoCostPerByte = p.utxoCostPerByte
+          txFeeFixed = p.txFeeFixed.value,
+          txFeePerByte = p.txFeePerByte.value,
+          utxoCostPerByte = p.utxoCostPerByte.value
         )
         assert(built == p)
     }
@@ -95,10 +95,10 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           p.committeeMinSize,
           p.costModels,
           p.dRepActivity,
-          p.dRepDeposit,
+          p.dRepDeposit.value,
           p.dRepVotingThresholds,
           p.executionUnitPrices,
-          p.govActionDeposit,
+          p.govActionDeposit.value,
           p.govActionLifetime,
           p.maxBlockBodySize,
           p.maxBlockExecutionUnits,
@@ -108,22 +108,22 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
           p.maxTxSize,
           p.maxValueSize,
           p.minFeeRefScriptCostPerByte,
-          p.minPoolCost,
+          p.minPoolCost.value,
           0.003,
           0.3,
           p.poolRetireMaxEpoch,
           p.poolVotingThresholds,
           p.protocolVersion,
-          p.stakeAddressDeposit,
-          p.stakePoolDeposit,
+          p.stakeAddressDeposit.value,
+          p.stakePoolDeposit.value,
           p.stakePoolTargetNum,
           0.2,
-          p.txFeeFixed,
-          p.txFeePerByte,
-          p.utxoCostPerByte
+          p.txFeeFixed.value,
+          p.txFeePerByte.value,
+          p.utxoCostPerByte.value
         )
         assert(back == p)
-        assert(p.copy(txFeeFixed = 1).txFeeFixed == 1)
+        assert(p.copy(txFeeFixed = Coin(1)).txFeeFixed == Coin(1))
     }
 
     test("a Double rho above 1 fails and names the field") {
@@ -134,10 +134,10 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
             p.committeeMinSize,
             p.costModels,
             p.dRepActivity,
-            p.dRepDeposit,
+            p.dRepDeposit.value,
             p.dRepVotingThresholds,
             p.executionUnitPrices,
-            p.govActionDeposit,
+            p.govActionDeposit.value,
             p.govActionLifetime,
             p.maxBlockBodySize,
             p.maxBlockExecutionUnits,
@@ -147,19 +147,19 @@ class ProtocolParamsDoubleOverloadsTest extends AnyFunSuite {
             p.maxTxSize,
             p.maxValueSize,
             p.minFeeRefScriptCostPerByte,
-            p.minPoolCost,
+            p.minPoolCost.value,
             1.5,
             0.3,
             p.poolRetireMaxEpoch,
             p.poolVotingThresholds,
             p.protocolVersion,
-            p.stakeAddressDeposit,
-            p.stakePoolDeposit,
+            p.stakeAddressDeposit.value,
+            p.stakePoolDeposit.value,
             p.stakePoolTargetNum,
             0.2,
-            p.txFeeFixed,
-            p.txFeePerByte,
-            p.utxoCostPerByte
+            p.txFeeFixed.value,
+            p.txFeePerByte.value,
+            p.utxoCostPerByte.value
           )
         )
         assert(e.getMessage.contains("monetaryExpansion"))

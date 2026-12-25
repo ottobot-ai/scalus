@@ -29,7 +29,7 @@ class JBalancerTest extends AnyFunSuite {
       operator = Bob.addrKeyHash,
       vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
       pledge = Coin.ada(100),
-      cost = Coin(params.minPoolCost),
+      cost = params.minPoolCost,
       margin = UnitInterval.one,
       rewardAccount = RewardAccount(Bob.account.stakeAddress(Mainnet)),
       poolOwners = Set(Bob.addrKeyHash, Charles.addrKeyHash),

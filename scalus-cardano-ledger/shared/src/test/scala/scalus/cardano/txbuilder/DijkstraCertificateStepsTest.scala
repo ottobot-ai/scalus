@@ -15,7 +15,7 @@ class DijkstraCertificateStepsTest extends AnyFunSuite {
     private val dijkstra = conway.copy(protocolParams =
         conway.protocolParams.copy(protocolVersion = ProtocolVersion.dijkstraPV)
     )
-    private val deposit = Coin(conway.protocolParams.stakeAddressDeposit)
+    private val deposit = conway.protocolParams.stakeAddressDeposit
 
     private val utxo = Utxo(
       Input(TransactionHash.fromByteString(ByteString.fromHex("0" * 64)), 0),

@@ -821,7 +821,7 @@ class TxBuilderCompleteTest extends AnyFunSuite, ArbitraryInstances {
         val aliceOutputs = outputsOf(Alice, tx)
         if aliceOutputs.nonEmpty then {
             val changeAda = aliceOutputs.head.value.value.coin.value
-            val minAda = testEnv.protocolParams.utxoCostPerByte * 160 // rough estimate
+            val minAda = testEnv.protocolParams.utxoCostPerByte.value * 160 // rough estimate
             assert(changeAda >= minAda, s"Change output ($changeAda) should meet min ADA ($minAda)")
         }
     }

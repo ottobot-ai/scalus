@@ -413,7 +413,7 @@ class ImmutableEmulatorTest extends AnyFunSuite {
           operator = Alice.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex("a1" * 32),
           pledge = Coin.zero,
-          cost = Coin(summon[CardanoInfo].protocolParams.minPoolCost),
+          cost = summon[CardanoInfo].protocolParams.minPoolCost,
           margin = UnitInterval.zero,
           rewardAccount = RewardAccount(alice),
           poolOwners = Set.empty,
@@ -466,7 +466,7 @@ class ImmutableEmulatorTest extends AnyFunSuite {
         )
         val params = summon[CardanoInfo].protocolParams
         val proposal = ProposalProcedure(
-          Coin(params.govActionDeposit),
+          params.govActionDeposit,
           RewardAccount(aliceStake),
           GovAction.InfoAction,
           Anchor("https://example.com", DataHash.fromHex("0" * 64))

@@ -73,7 +73,7 @@ class JEmulatorGovTest extends AnyFunSuite {
 
     /** A proposal of `action` with the deposit returned to Alice's registered stake credential. */
     private def proposal(action: GovAction): ProposalProcedure = ProposalProcedure(
-      Coin(testEnv.protocolParams.govActionDeposit),
+      testEnv.protocolParams.govActionDeposit,
       RewardAccount(
         StakeAddress(
           Network.Mainnet,

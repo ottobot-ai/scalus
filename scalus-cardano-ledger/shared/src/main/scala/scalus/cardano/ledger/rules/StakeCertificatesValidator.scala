@@ -178,7 +178,7 @@ object StakeCertificatesValidator extends STS.Validator {
         else {
             val initialState = ValidationState(
               accounts = accounts,
-              expectedDeposit = Coin(context.env.params.stakeAddressDeposit),
+              expectedDeposit = context.env.params.stakeAddressDeposit,
               pools = state.certState.pstate.stakePools.keySet,
               dreps = state.certState.vstate.dreps.keySet
             )

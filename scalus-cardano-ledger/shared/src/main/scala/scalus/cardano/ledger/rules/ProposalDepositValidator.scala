@@ -9,7 +9,7 @@ object ProposalDepositValidator extends STS.Validator {
       * runs GOV only when `isValid` is true.
       */
     override def validate(context: Context, state: State, event: Event): Result = {
-        val expected = Coin(context.env.params.govActionDeposit)
+        val expected = context.env.params.govActionDeposit
         val incorrect =
             if event.isValid then
                 event.body.value.proposalProcedures.toSeq.map(_.deposit).find(_ != expected)

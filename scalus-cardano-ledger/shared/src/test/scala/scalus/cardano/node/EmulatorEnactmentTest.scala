@@ -51,7 +51,7 @@ class EmulatorEnactmentTest extends AnyFunSuite {
         val params = context.env.params
         val newParams = params.copy(
           govActionLifetime = 2,
-          govActionDeposit = deposit.value,
+          govActionDeposit = deposit,
           committeeMinSize = 1,
           dRepVotingThresholds =
               params.dRepVotingThresholds.copy(ppEconomicGroup = UnitInterval.one),
@@ -62,7 +62,7 @@ class EmulatorEnactmentTest extends AnyFunSuite {
           EmulatorInitialState.empty
               .withUtxos(initialUtxos)
               .withStakeRegistrations(Seq(EmulatorStakeRegistration(aliceAccount, Coin.ada(10))))
-              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, Coin(params.dRepDeposit))))
+              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, params.dRepDeposit)))
               .withCommittee(Committee(Map(coldKey -> (startEpoch + 100)), UnitInterval.half))
               .withCommitteeHotKeys(Map(coldKey -> hotKey)),
           context.copy(env = context.env.copy(params = newParams)),
@@ -99,13 +99,13 @@ class EmulatorEnactmentTest extends AnyFunSuite {
         e.setSlot(slotConfig.firstSlotOfEpoch(startEpoch + n))
 
     private def txFeePerByte(e: Emulator): Long =
-        EmulatorBase.stateOf(e).context.env.params.txFeePerByte
+        EmulatorBase.stateOf(e).context.env.params.txFeePerByte.value
 
     /** The builder takes the deposit of a proposal from the pparams, so it needs that of the
       * emulator.
       */
     private val proposalEnv: CardanoInfo =
-        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit.value))
+        testEnv.copy(protocolParams = testEnv.protocolParams.copy(govActionDeposit = deposit))
 
     /** A ParameterChange of `txFeePerByte` to `initialFee + 300`, voted Yes by the DRep and the
       * committee in the first epoch, with Alice's stake delegated to the DRep. Returns its id.
@@ -143,7 +143,7 @@ class EmulatorEnactmentTest extends AnyFunSuite {
         boundary(e, 1)
         // RATIFY at boundary 1 accepts it with the votes of epoch 0; nothing is applied yet
         assert(e.pendingRatify.enacted == Vector(id))
-        assert(e.pendingRatify.enactState.params.txFeePerByte == initialFee + 300)
+        assert(e.pendingRatify.enactState.params.txFeePerByte == Coin(initialFee + 300))
         assert(txFeePerByte(e) == initialFee)
         assert(e.govState.proposal(id).isDefined)
 
@@ -189,7 +189,7 @@ class EmulatorEnactmentTest extends AnyFunSuite {
             (state.context.env.params, state.tipSnapshot.epoch.prevParams, e.pendingRewards)
         }
         val twoMoves = run(Seq(1, 2))
-        assert(twoMoves._1.txFeePerByte == initialFee + 300)
+        assert(twoMoves._1.txFeePerByte == Coin(initialFee + 300))
         assert(run(Seq(2)) == twoMoves)
     }
 
@@ -201,7 +201,7 @@ class EmulatorEnactmentTest extends AnyFunSuite {
         votedFeeChange(e, initialFee)
         val stream = new StreamingEmulator(e)
         def fee(next: Future[Option[ProtocolParams]]): Option[Long] =
-            next.value.flatMap(_.toOption).flatten.map(_.txFeePerByte)
+            next.value.flatMap(_.toOption).flatten.map(_.txFeePerByte.value)
         val early = stream.subscribeProtocolParams[ScalusAsyncSource]()
         assert(fee(early.pull()) == Some(initialFee))
         val update = early.pull()

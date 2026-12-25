@@ -247,7 +247,7 @@ class ChangeOutputDiffHandlerTest extends AnyFunSuite with ScalaCheckPropertyChe
         // so the balancer must count it on the consumed side or the change output ends up
         // short by the deposit and the transaction fails value conservation.
         val drepCred = Credential.KeyHash(AddrKeyHash.fromHex("dd" * 28))
-        val refund = Coin(params.dRepDeposit)
+        val refund = params.dRepDeposit
 
         // The input alone is enough to fund a change output (so balancing succeeds either
         // way); only value conservation against real ledger state reveals a missing refund.

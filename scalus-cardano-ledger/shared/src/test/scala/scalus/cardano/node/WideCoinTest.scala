@@ -52,8 +52,8 @@ class WideCoinTest extends BalancedTransactionTest {
       poolMetadata = None
     )
 
-    private val poolDeposit = Coin(params.stakePoolDeposit)
-    private val proposalDeposit = Coin(params.govActionDeposit)
+    private val poolDeposit = params.stakePoolDeposit
+    private val proposalDeposit = params.govActionDeposit
 
     /** What a transaction states, the deposits it pays, and how it states it */
     private type Case = (String, Coin, TransactionBody => TransactionBody)

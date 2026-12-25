@@ -31,7 +31,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         certState(
           accounts = Map(credential -> accountState(balance)),
           pools = Map(poolId -> pool),
-          dreps = Map(drepCredential -> DRepState(100, None, Coin(params.dRepDeposit), Set.empty))
+          dreps = Map(drepCredential -> DRepState(100, None, params.dRepDeposit, Set.empty))
         )
     )
 
@@ -128,7 +128,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
         // spec [SC-3e]
         val state = stateWith(Coin.zero)
         val unreg = phase2Failed(
-          certTx(Certificate.UnregDRepCert(drepCredential, Coin(params.dRepDeposit)))
+          certTx(Certificate.UnregDRepCert(drepCredential, params.dRepDeposit))
         )
         CertsMutator.transit(context(state.certState), state, unreg).value shouldBe state
     }
@@ -169,7 +169,7 @@ class WithdrawalsTest extends AnyFunSuite, Matchers, EitherValues, CertsTestKit 
 
     // spec [SC-22]: one ordered pass over the certificates, as Haskell CERTS folds them
 
-    private val drepDeposit = Coin(params.dRepDeposit)
+    private val drepDeposit = params.dRepDeposit
     private val drep = DRep.KeyHash(AddrKeyHash.fromHex("c" * 56))
     private val nextEpoch = slotConfig.epochOf(0) + 1
 

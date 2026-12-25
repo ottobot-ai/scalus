@@ -1851,7 +1851,7 @@ object JEmulator {
           operator = operator,
           vrfKeyHash = VrfKeyHash.fromByteString(ByteString.fromArray(new Array[Byte](32))),
           pledge = Coin.zero,
-          cost = Coin(env.params.minPoolCost),
+          cost = env.params.minPoolCost,
           margin = UnitInterval.zero,
           rewardAccount = RewardAccount(
             StakeAddress(env.network, StakePayload.Stake(StakeKeyHash.fromByteString(poolId)))

@@ -26,8 +26,8 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
         )
         import imp.*
         val initialParamValue = e.currentParams.txFeePerByte
-        val proposedValue = initialParamValue + 300
-        val gid = parameterChange(None, ProtocolParamUpdate(minFeeA = Some(Coin(proposedValue))))
+        val proposedValue = initialParamValue + Coin(300)
+        val gid = parameterChange(None, ProtocolParamUpdate(minFeeA = Some(proposedValue)))
         passEpoch()
         assert(!isDRepAccepted(gid))
         assert(e.pendingRatify.enacted.isEmpty)
@@ -68,6 +68,18 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
     private def moveTo(imp: GovImp, k: Long): Unit =
         imp.e.setSlot(imp.env.slotConfig.firstSlotOfEpoch(imp.epoch(k)))
 
+    test("the enacted parameters hold amounts up to 2^64 - 1 lovelace") {
+        val wide = Coin.fromBigInt(BigInt(2).pow(64) - 1)
+        val imp = GovImp(dRepStakes = Seq(1_000_000), hotKeys = true)
+        val change =
+            ProtocolParamUpdate(drepDeposit = Some(wide))
+        val id = imp.parameterChange(None, change)
+        yes(imp, id)
+        imp.passEpoch()
+        imp.passEpoch()
+        assert(imp.e.currentParams.dRepDeposit == wide)
+    }
+
     test(
       "lifecycle: votes of epoch 10 are ratified at boundary 11, enacted at 12 with the refund"
     ) {
@@ -83,8 +95,8 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
         moveTo(imp, 2)
         assert(e.govState.roots.pparamUpdate == Some(id))
         assert(e.govState.proposal(id).isEmpty)
-        assert(e.currentParams.dRepDeposit == 80_000_000L)
-        assert(balance(Alice) == before + Coin(params.govActionDeposit))
+        assert(e.currentParams.dRepDeposit == Coin(80_000_000L))
+        assert(balance(Alice) == before + params.govActionDeposit)
     }
 
     test("lifecycle: a vote cast in epoch 11 counts only from boundary 12") {
@@ -99,7 +111,7 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
         assert(e.pendingRatify.enacted == Vector(id))
         assert(e.currentParams.dRepDeposit == params.dRepDeposit)
         moveTo(imp, 3)
-        assert(e.currentParams.dRepDeposit == 80_000_000L)
+        assert(e.currentParams.dRepDeposit == Coin(80_000_000L))
     }
 
     test("lifecycle: the last ratify attempt is at boundary 17, removal and refund at 18") {
@@ -115,7 +127,7 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
         assert(e.govState.proposal(id).isDefined)
         moveTo(imp, 8)
         assert(e.govState.proposals.isEmpty)
-        assert(balance(Alice) == before + Coin(params.govActionDeposit))
+        assert(balance(Alice) == before + params.govActionDeposit)
         assert(e.currentParams.dRepDeposit == params.dRepDeposit)
     }
 
@@ -130,6 +142,6 @@ class EmulatorGovLifecycleTest extends AnyFunSuite {
         assert(e.pendingRatify.expired.isEmpty)
         moveTo(imp, 8)
         assert(e.govState.roots.pparamUpdate == Some(id))
-        assert(e.currentParams.dRepDeposit == 80_000_000L)
+        assert(e.currentParams.dRepDeposit == Coin(80_000_000L))
     }
 }

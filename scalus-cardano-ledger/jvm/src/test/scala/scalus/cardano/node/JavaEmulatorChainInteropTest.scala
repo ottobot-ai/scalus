@@ -198,7 +198,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
         // security parameter; the pools need no vote
         val govParams = params.copy(
           govActionLifetime = 2,
-          govActionDeposit = deposit.value,
+          govActionDeposit = deposit,
           committeeMinSize = 1,
           dRepVotingThresholds =
               params.dRepVotingThresholds.copy(ppEconomicGroup = UnitInterval.one),
@@ -212,7 +212,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
               .withStakeRegistrations(
                 Seq(EmulatorStakeRegistration(aliceStake.credential, Coin.ada(20), None))
               )
-              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, Coin(params.dRepDeposit))))
+              .withDRepRegistrations(Seq(EmulatorDRepRegistration(drep, params.dRepDeposit)))
               .withCommittee(Committee(Map(coldKey -> (startEpoch + 100)), UnitInterval.half))
               .withCommitteeHotKeys(Map(coldKey -> Credential.KeyHash(Dave.addrKeyHash))),
           context.copy(env = context.env.copy(params = govParams)),
@@ -227,7 +227,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
             tx
         }
         submit(TxBuilder(testEnv).delegateVoteToDRep(aliceStake, DRep.KeyHash(Bob.addrKeyHash)))
-        val newFee = Coin(govParams.txFeePerByte + 300)
+        val newFee = govParams.txFeePerByte + Coin(300)
         val proposal = ProposalProcedure(
           deposit,
           RewardAccount(aliceStake),
@@ -257,7 +257,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
         assert(e.pendingRatify.enacted == Vector(id))
         val future = JavaEmulatorChainInterop.futureParamsOrNull(e)
         assert(future != null)
-        assert(future.txFeePerByte == newFee.value)
+        assert(future.txFeePerByte == newFee)
         assert(future == e.pendingRatify.enactState.params)
     }
 
@@ -270,7 +270,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
           operator = Alice.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex("a1" * 32),
           pledge = Coin.zero,
-          cost = Coin(testEnv.protocolParams.minPoolCost),
+          cost = testEnv.protocolParams.minPoolCost,
           margin = UnitInterval.zero,
           rewardAccount = RewardAccount(aliceStake),
           poolOwners = Set(Alice.addrKeyHash),
@@ -331,7 +331,7 @@ class JavaEmulatorChainInteropTest extends AnyFunSuite {
         )
         val params = testEnv.protocolParams
         val proposal = ProposalProcedure(
-          Coin(params.govActionDeposit),
+          params.govActionDeposit,
           RewardAccount(aliceStake),
           GovAction.InfoAction,
           Anchor("https://example.com", DataHash.fromHex("0" * 64))

@@ -46,21 +46,21 @@ import java.util.concurrent.atomic.AtomicBoolean
   * extensions: trailing entries are read and discarded with a single warn-level log.
   */
 case class ConwayProtocolParams(
-    minFeeA: Long,
-    minFeeB: Long,
+    minFeeA: Coin,
+    minFeeB: Coin,
     maxBBSize: Long,
     maxTxSize: Long,
     maxBHSize: Long,
-    keyDeposit: Long,
-    poolDeposit: Long,
+    keyDeposit: Coin,
+    poolDeposit: Coin,
     eMax: Long,
     nOpt: Long,
     a0: NonNegativeInterval,
     rho: UnitInterval,
     tau: UnitInterval,
     protocolVersion: ProtocolVersion,
-    minPoolCost: Long,
-    coinsPerUTxOByte: Long,
+    minPoolCost: Coin,
+    coinsPerUTxOByte: Coin,
     costModels: CostModels,
     prices: ExUnitPrices,
     maxTxExUnits: ExUnits,
@@ -73,8 +73,8 @@ case class ConwayProtocolParams(
     committeeMinSize: Long,
     committeeMaxTermLength: Long,
     govActionLifetime: Long,
-    govActionDeposit: Long,
-    dRepDeposit: Long,
+    govActionDeposit: Coin,
+    dRepDeposit: Coin,
     dRepActivity: Long,
     minFeeRefScriptCostPerByte: NonNegativeInterval
 ):
@@ -134,13 +134,13 @@ object ConwayProtocolParams:
                   s"Expected at least $ConwayPParamsArity elements for Conway PParams, got $size"
                 )
 
-            val minFeeA = r.readLong()
-            val minFeeB = r.readLong()
+            val minFeeA = r.read[Coin]()
+            val minFeeB = r.read[Coin]()
             val maxBBSize = r.readLong()
             val maxTxSize = r.readLong()
             val maxBHSize = r.readLong()
-            val keyDeposit = r.readLong()
-            val poolDeposit = r.readLong()
+            val keyDeposit = r.read[Coin]()
+            val poolDeposit = r.read[Coin]()
             val eMax = r.readLong()
             val nOpt = r.readLong()
 
@@ -149,8 +149,8 @@ object ConwayProtocolParams:
             val tau = r.read[UnitInterval]()
             val protocolVersion = r.read[ProtocolVersion]()
 
-            val minPoolCost = r.readLong()
-            val coinsPerUTxOByte = r.readLong()
+            val minPoolCost = r.read[Coin]()
+            val coinsPerUTxOByte = r.read[Coin]()
 
             val costModels = r.read[CostModels]()
             val prices = r.read[ExUnitPrices]()
@@ -167,8 +167,8 @@ object ConwayProtocolParams:
             val committeeMinSize = r.readLong()
             val committeeMaxTermLength = r.readLong()
             val govActionLifetime = r.readLong()
-            val govActionDeposit = r.readLong()
-            val dRepDeposit = r.readLong()
+            val govActionDeposit = r.read[Coin]()
+            val dRepDeposit = r.read[Coin]()
             val dRepActivity = r.readLong()
 
             val minFeeRefScriptCostPerByte = r.read[NonNegativeInterval]()

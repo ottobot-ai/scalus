@@ -8,7 +8,7 @@ import scalus.cardano.ledger.*
 class ProposalDepositValidatorTest extends AnyFunSuite {
 
     private val cardanoInfo = CardanoInfo.preprod
-    private val govActionDeposit = Coin(cardanoInfo.protocolParams.govActionDeposit)
+    private val govActionDeposit = cardanoInfo.protocolParams.govActionDeposit
 
     private val context = Context(
       env = UtxoEnv(0, cardanoInfo.protocolParams, CertState.empty, Network.Testnet, Coin.zero),

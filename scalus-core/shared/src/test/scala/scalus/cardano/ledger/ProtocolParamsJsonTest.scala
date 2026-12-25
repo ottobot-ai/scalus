@@ -342,10 +342,26 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
 
     test("cardano-cli writes integers past 2^53 as JSON numbers and reads them back exactly") {
         val big = (1L << 53) + 1
-        val params = mainnet.copy(stakePoolDeposit = big, maxTxSize = big)
+        val params = mainnet.copy(stakePoolDeposit = Coin(big), maxTxSize = big)
         val json = ProtocolParams.toCardanoCliJson(params)
         assert(json.contains(s"\"stakePoolDeposit\":$big,"), json)
         assert(ProtocolParams.fromCardanoCliJson(json) == params)
+    }
+
+    test("every format holds amounts up to 2^64 - 1 lovelace") {
+        val wide = Coin.fromBigInt(BigInt(2).pow(64) - 1)
+        val params = mainnet.copy(
+          dRepDeposit = wide,
+          govActionDeposit = wide,
+          minPoolCost = wide,
+          stakeAddressDeposit = wide,
+          stakePoolDeposit = wide,
+          txFeeFixed = wide,
+          txFeePerByte = wide,
+          utxoCostPerByte = wide
+        )
+        assert(ProtocolParams.fromCardanoCliJson(ProtocolParams.toCardanoCliJson(params)) == params)
+        assert(ProtocolParams.fromBlockfrostJson(ProtocolParams.toBlockfrostJson(params)) == params)
     }
 
     test("minFeeRefScriptCostPerByte, a fraction in the ledger, reads as its whole part") {
@@ -361,7 +377,7 @@ class ProtocolParamsJsonTest extends AnyFunSuite {
 
     test("Blockfrost reads an integer past 2^53 exactly, as a number or as a string") {
         val big = (1L << 53) + 1
-        val params = mainnet.copy(stakePoolDeposit = big, maxTxSize = big)
+        val params = mainnet.copy(stakePoolDeposit = Coin(big), maxTxSize = big)
         val json = ProtocolParams.toBlockfrostJson(params)
         assert(json.contains(s"\"max_tx_size\":$big,"), json)
         assert(json.contains(s"\"pool_deposit\":\"$big\","), json)

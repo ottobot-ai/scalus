@@ -1044,7 +1044,7 @@ class TxBuilderTest extends AnyFunSuite, scalus.cardano.ledger.ArbitraryInstance
         val alice = Alice.address(Mainnet)
         val stakeAddress =
             StakeAddress(Mainnet, StakePayload.Stake(Alice.account.stakeKeyHash))
-        val keyDeposit = Coin(testEnv.protocolParams.stakeAddressDeposit)
+        val keyDeposit = testEnv.protocolParams.stakeAddressDeposit
 
         val initialUtxos = Map(
           Input(genesisHash, 0) -> Output(alice, Value.ada(100))

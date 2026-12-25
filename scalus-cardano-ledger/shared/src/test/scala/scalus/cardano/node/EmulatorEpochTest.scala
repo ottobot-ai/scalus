@@ -202,7 +202,7 @@ class EmulatorEpochTest extends AnyFunSuite {
       */
     private object alicePool {
         val id: PoolKeyHash = PoolKeyHash.fromByteString(Alice.addrKeyHash)
-        val deposit: Coin = Coin(testEnv.protocolParams.stakePoolDeposit)
+        val deposit: Coin = testEnv.protocolParams.stakePoolDeposit
         val bobStake: StakeAddress = Bob.account.stakeAddress(Network.Mainnet)
         val bob: Credential = bobStake.credential
         val charles: Credential = Charles.account.stakeAddress(Network.Mainnet).credential
@@ -222,7 +222,7 @@ class EmulatorEpochTest extends AnyFunSuite {
 
         val vrf: VrfKeyHash = VrfKeyHash.fromHex("a1" * 32)
         val registration: Certificate.PoolRegistration =
-            params(vrf, Coin(testEnv.protocolParams.minPoolCost))
+            params(vrf, testEnv.protocolParams.minPoolCost)
 
         /** An emulator at slot 10 of `startEpoch` with the pool, Bob's registered reward account
           * and Charles delegated to the pool.
@@ -394,7 +394,7 @@ class EmulatorEpochTest extends AnyFunSuite {
         val aliceAccount: Credential = aliceStake.credential
         val drep: Credential = Credential.KeyHash(Bob.addrKeyHash)
 
-        val drepDeposit: Coin = Coin(testEnv.protocolParams.dRepDeposit)
+        val drepDeposit: Coin = testEnv.protocolParams.dRepDeposit
 
         /** An emulator at slot 10 of `startEpoch` with Alice's stake account registered, `dreps`
           * registered as DReps, and the gov action `lifetime` and `deposit` and the `dRepActivity`
@@ -409,7 +409,7 @@ class EmulatorEpochTest extends AnyFunSuite {
             val context = rules.Context.testMainnet(slotConfig.firstSlotOfEpoch(startEpoch) + 10)
             val params = context.env.params.copy(
               govActionLifetime = lifetime,
-              govActionDeposit = deposit.value,
+              govActionDeposit = deposit,
               dRepActivity = dRepActivity
             )
             Emulator.withState(
@@ -439,7 +439,7 @@ class EmulatorEpochTest extends AnyFunSuite {
               Anchor("https://example.com", DataHash.fromHex("0" * 64))
             )
             // the builder takes the deposit from the pparams
-            val params = testEnv.protocolParams.copy(govActionDeposit = deposit.value)
+            val params = testEnv.protocolParams.copy(govActionDeposit = deposit)
             val builder = TxBuilder(testEnv.copy(protocolParams = params))
                 .addSteps(TransactionBuilderStep.SubmitProposal(proposal))
             val tx = builder.complete(e.utxos, alice).sign(Alice.signer).transaction
@@ -459,7 +459,7 @@ class EmulatorEpochTest extends AnyFunSuite {
               None
             )
 
-        def txFeePerByte(e: Emulator): Long = stateOf(e).context.env.params.txFeePerByte
+        def txFeePerByte(e: Emulator): Long = stateOf(e).context.env.params.txFeePerByte.value
 
         def isPresent(e: Emulator, id: GovActionId): Boolean = e.govState.proposal(id).isDefined
 

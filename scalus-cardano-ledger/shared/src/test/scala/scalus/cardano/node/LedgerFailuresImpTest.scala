@@ -295,7 +295,7 @@ class LedgerFailuresImpTest extends AnyFunSuite {
         val deposit = 100_000_000L
         val e = emulator(
           alwaysOk,
-          params => onlyV1V2(params).copy(govActionDeposit = deposit),
+          params => onlyV1V2(params).copy(govActionDeposit = Coin(deposit)),
           seed = _.withStakeRegistrations(Seq(EmulatorStakeRegistration.of(returnTo.credential)))
               .withConstitution(Constitution(anchor, Some(alwaysOk.scriptHash)))
         )
@@ -311,7 +311,7 @@ class LedgerFailuresImpTest extends AnyFunSuite {
           anchor
         )
         // the builder takes the deposit from the pparams
-        val params = env.protocolParams.copy(govActionDeposit = deposit)
+        val params = env.protocolParams.copy(govActionDeposit = Coin(deposit))
         val proposing = TxBuilder(
           env.copy(protocolParams = params),
           PlutusScriptEvaluator.const(ExUnits(100_000, 50_000_000))

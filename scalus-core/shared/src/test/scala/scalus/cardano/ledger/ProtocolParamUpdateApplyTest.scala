@@ -20,13 +20,13 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
       * `ProtocolParams` field it sets and the value it must hold after.
       */
     private val rows: Seq[(Int, ProtocolParamUpdate, String, Any)] = Seq(
-      (0, none.copy(minFeeA = Some(Coin(45))), "txFeePerByte", 45L),
-      (1, none.copy(minFeeB = Some(Coin(155_382))), "txFeeFixed", 155_382L),
+      (0, none.copy(minFeeA = Some(Coin(45))), "txFeePerByte", Coin(45L)),
+      (1, none.copy(minFeeB = Some(Coin(155_382))), "txFeeFixed", Coin(155_382L)),
       (2, none.copy(maxBlockBodySize = Some(90_113)), "maxBlockBodySize", 90_113L),
       (3, none.copy(maxTxSize = Some(16_385)), "maxTxSize", 16_385L),
       (4, none.copy(maxBlockHeaderSize = Some(1_101)), "maxBlockHeaderSize", 1_101L),
-      (5, none.copy(keyDeposit = Some(Coin(2_000_001))), "stakeAddressDeposit", 2_000_001L),
-      (6, none.copy(poolDeposit = Some(Coin(500_000_001))), "stakePoolDeposit", 500_000_001L),
+      (5, none.copy(keyDeposit = Some(Coin(2_000_001))), "stakeAddressDeposit", Coin(2_000_001L)),
+      (6, none.copy(poolDeposit = Some(Coin(500_000_001))), "stakePoolDeposit", Coin(500_000_001L)),
       (7, none.copy(maxEpoch = Some(19)), "poolRetireMaxEpoch", 19L),
       (8, none.copy(nOpt = Some(501)), "stakePoolTargetNum", 501L),
       (
@@ -49,8 +49,8 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
         "treasuryCut",
         UnitInterval(3, 10)
       ),
-      (16, none.copy(minPoolCost = Some(Coin(170_000_001))), "minPoolCost", 170_000_001L),
-      (17, none.copy(adaPerUtxoByte = Some(Coin(4_311))), "utxoCostPerByte", 4_311L),
+      (16, none.copy(minPoolCost = Some(Coin(170_000_001))), "minPoolCost", Coin(170_000_001L)),
+      (17, none.copy(adaPerUtxoByte = Some(Coin(4_311))), "utxoCostPerByte", Coin(4_311L)),
       (
         18,
         none.copy(costModels = Some(CostModels(Map(2 -> IndexedSeq(1L, 2L, 3L))))),
@@ -87,9 +87,9 @@ class ProtocolParamUpdateApplyTest extends AnyFunSuite {
         30,
         none.copy(governanceActionDeposit = Some(Coin(100_000_000_001L))),
         "govActionDeposit",
-        100_000_000_001L
+        Coin(100_000_000_001L)
       ),
-      (31, none.copy(drepDeposit = Some(Coin(500_000_001))), "dRepDeposit", 500_000_001L),
+      (31, none.copy(drepDeposit = Some(Coin(500_000_001))), "dRepDeposit", Coin(500_000_001L)),
       (32, none.copy(drepInactivityPeriod = Some(21)), "dRepActivity", 21L),
       (
         33,

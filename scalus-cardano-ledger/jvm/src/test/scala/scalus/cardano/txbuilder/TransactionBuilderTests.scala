@@ -1298,7 +1298,7 @@ class TransactionBuilderTest extends AnyFunSuite, ScalaCheckPropertyChecks {
           operator = Alice.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
           pledge = Coin.ada(100),
-          cost = Coin(params.minPoolCost),
+          cost = params.minPoolCost,
           margin = UnitInterval.one,
           rewardAccount = RewardAccount(Alice.account.stakeAddress(Mainnet)),
           poolOwners = Set(Alice.addrKeyHash),
@@ -1334,7 +1334,7 @@ class TransactionBuilderTest extends AnyFunSuite, ScalaCheckPropertyChecks {
         )
         assert(
           TransactionBuilder.calculateChangeValue(tx, utxos, params) ==
-              Value(Coin.ada(999) - Coin(params.stakePoolDeposit))
+              Value(Coin.ada(999) - params.stakePoolDeposit)
         )
     }
 
@@ -1360,7 +1360,7 @@ class TransactionBuilderTest extends AnyFunSuite, ScalaCheckPropertyChecks {
         // Without the account, the refund is the current key deposit
         assert(
           TransactionBuilder.calculateChangeValue(tx, utxos, params) ==
-              Value(Coin.ada(999) + Coin(params.stakeAddressDeposit))
+              Value(Coin.ada(999) + params.stakeAddressDeposit)
         )
         // With the account, the refund is its recorded deposit, as in the ledger
         assert(
@@ -1425,7 +1425,7 @@ class TransactionBuilderTest extends AnyFunSuite, ScalaCheckPropertyChecks {
         val newPool = finalized(CertState.empty)
         assert(
           change(newPool) ==
-              Coin.ada(1000) - newPool.body.value.fee - Coin(params.stakePoolDeposit)
+              Coin.ada(1000) - newPool.body.value.fee - params.stakePoolDeposit
         )
     }
 

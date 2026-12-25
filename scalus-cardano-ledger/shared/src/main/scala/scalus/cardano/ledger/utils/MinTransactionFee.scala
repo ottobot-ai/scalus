@@ -75,7 +75,7 @@ object MinTransactionFee {
         val txFeePerByte = protocolParams.txFeePerByte
         val transactionSize = transaction.toCborForFeeCalculation.length
 
-        Coin(txFeePerByte) * transactionSize + Coin(txFeeFixed)
+        txFeePerByte * transactionSize + txFeeFixed
     }
 
     /** The script fee of all redeemers. Like cardano-ledger `totExUnits`, it sums the units without

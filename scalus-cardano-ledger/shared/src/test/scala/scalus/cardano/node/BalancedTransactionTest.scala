@@ -17,8 +17,8 @@ abstract class BalancedTransactionTest extends AnyFunSuite {
 
     protected given env: CardanoInfo = CardanoInfo.mainnet
     protected val params = env.protocolParams
-    protected val keyDeposit = params.stakeAddressDeposit
-    protected val dRepDeposit = params.dRepDeposit
+    protected val keyDeposit = params.stakeAddressDeposit.value
+    protected val dRepDeposit = params.dRepDeposit.value
 
     protected val genesis = TransactionHash.fromByteString(ByteString.fromHex("0" * 64))
     protected val alice = Alice.address(Network.Mainnet)

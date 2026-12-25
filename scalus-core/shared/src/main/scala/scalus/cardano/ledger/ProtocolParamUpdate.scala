@@ -64,20 +64,20 @@ case class ProtocolParamUpdate(
       */
     def applyTo(params: ProtocolParams): ProtocolParams =
         params.copy(
-          txFeePerByte = minFeeA.fold(params.txFeePerByte)(_.value),
-          txFeeFixed = minFeeB.fold(params.txFeeFixed)(_.value),
+          txFeePerByte = minFeeA.getOrElse(params.txFeePerByte),
+          txFeeFixed = minFeeB.getOrElse(params.txFeeFixed),
           maxBlockBodySize = maxBlockBodySize.fold(params.maxBlockBodySize)(_.toLong),
           maxTxSize = maxTxSize.fold(params.maxTxSize)(_.toLong),
           maxBlockHeaderSize = maxBlockHeaderSize.fold(params.maxBlockHeaderSize)(_.toLong),
-          stakeAddressDeposit = keyDeposit.fold(params.stakeAddressDeposit)(_.value),
-          stakePoolDeposit = poolDeposit.fold(params.stakePoolDeposit)(_.value),
+          stakeAddressDeposit = keyDeposit.getOrElse(params.stakeAddressDeposit),
+          stakePoolDeposit = poolDeposit.getOrElse(params.stakePoolDeposit),
           poolRetireMaxEpoch = maxEpoch.fold(params.poolRetireMaxEpoch)(_.toLong),
           stakePoolTargetNum = nOpt.fold(params.stakePoolTargetNum)(_.toLong),
           poolPledgeInfluence = poolPledgeInfluence.fold(params.poolPledgeInfluence)(_.reduce),
           monetaryExpansion = expansionRate.fold(params.monetaryExpansion)(_.reduce),
           treasuryCut = treasuryGrowthRate.fold(params.treasuryCut)(_.reduce),
-          minPoolCost = minPoolCost.fold(params.minPoolCost)(_.value),
-          utxoCostPerByte = adaPerUtxoByte.fold(params.utxoCostPerByte)(_.value),
+          minPoolCost = minPoolCost.getOrElse(params.minPoolCost),
+          utxoCostPerByte = adaPerUtxoByte.getOrElse(params.utxoCostPerByte),
           costModels = costModels.fold(params.costModels)(update =>
               CostModels(params.costModels.models ++ update.models)
           ),
@@ -93,8 +93,8 @@ case class ProtocolParamUpdate(
           committeeMaxTermLength = committeeTermLimit.fold(params.committeeMaxTermLength)(_.toLong),
           govActionLifetime =
               governanceActionValidityPeriod.fold(params.govActionLifetime)(_.toLong),
-          govActionDeposit = governanceActionDeposit.fold(params.govActionDeposit)(_.value),
-          dRepDeposit = drepDeposit.fold(params.dRepDeposit)(_.value),
+          govActionDeposit = governanceActionDeposit.getOrElse(params.govActionDeposit),
+          dRepDeposit = drepDeposit.getOrElse(params.dRepDeposit),
           dRepActivity = drepInactivityPeriod.fold(params.dRepActivity)(_.toLong),
           minFeeRefScriptCostPerByte =
               minFeeRefScriptCoinsPerByte.fold(params.minFeeRefScriptCostPerByte)(_.floor)

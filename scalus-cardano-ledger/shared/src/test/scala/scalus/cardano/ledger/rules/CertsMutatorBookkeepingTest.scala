@@ -12,7 +12,7 @@ class CertsMutatorBookkeepingTest
     with EitherValues
     with CertsTestKit {
 
-    private val drepDeposit = Coin(params.dRepDeposit)
+    private val drepDeposit = params.dRepDeposit
 
     private val account = Credential.KeyHash(AddrKeyHash.fromHex("1" * 56))
     private val drepA = Credential.KeyHash(AddrKeyHash.fromHex("a" * 56))
@@ -71,9 +71,9 @@ class CertsMutatorBookkeepingTest
     }
 
     test("spec [BK-2]: a tx with a proposal and no certificate adds the proposal deposit") {
-        val info = proposal(GovAction.InfoAction, deposit = Coin(params.govActionDeposit))
+        val info = proposal(GovAction.InfoAction, deposit = params.govActionDeposit)
         val after = run(base, Seq.empty, Seq(info))
-        after.deposited shouldBe base.deposited + Coin(params.govActionDeposit)
+        after.deposited shouldBe base.deposited + params.govActionDeposit
     }
 
     test("spec [BK-3]: a vote delegation adds the account to the DRep") {

@@ -30,7 +30,7 @@ class StakeCertificatesMutatorTest
       pools = Map(poolId -> pool),
       dreps = Map(
         Credential.KeyHash(AddrKeyHash.fromHex("3" * 56)) ->
-            DRepState(100, None, Coin(params.dRepDeposit), Set.empty)
+            DRepState(100, None, params.dRepDeposit, Set.empty)
       )
     )
 

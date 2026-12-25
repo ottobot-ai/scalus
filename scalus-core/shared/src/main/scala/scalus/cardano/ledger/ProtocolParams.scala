@@ -21,10 +21,10 @@ case class ProtocolParams(
     committeeMinSize: Long,
     costModels: CostModels,
     dRepActivity: Long,
-    dRepDeposit: Long,
+    dRepDeposit: Coin,
     dRepVotingThresholds: DRepVotingThresholds,
     executionUnitPrices: ExUnitPrices,
-    govActionDeposit: Long,
+    govActionDeposit: Coin,
     govActionLifetime: Long,
     maxBlockBodySize: Long,
     maxBlockExecutionUnits: ExUnits,
@@ -34,19 +34,19 @@ case class ProtocolParams(
     maxTxSize: Long,
     maxValueSize: Long,
     minFeeRefScriptCostPerByte: Long,
-    minPoolCost: Long,
+    minPoolCost: Coin,
     monetaryExpansion: UnitInterval,
     poolPledgeInfluence: NonNegativeInterval,
     poolRetireMaxEpoch: Long,
     poolVotingThresholds: PoolVotingThresholds,
     protocolVersion: ProtocolVersion,
-    stakeAddressDeposit: Long,
-    stakePoolDeposit: Long,
+    stakeAddressDeposit: Coin,
+    stakePoolDeposit: Coin,
     stakePoolTargetNum: Long,
     treasuryCut: UnitInterval,
-    txFeeFixed: Long,
-    txFeePerByte: Long,
-    utxoCostPerByte: Long
+    txFeeFixed: Coin,
+    txFeePerByte: Coin,
+    utxoCostPerByte: Coin
 ) {
 
     /** The 1.4 constructor, with rho, a0 and tau as `Double`. Each converts to the shortest decimal
@@ -94,10 +94,10 @@ case class ProtocolParams(
       committeeMinSize,
       costModels,
       dRepActivity,
-      dRepDeposit,
+      Coin(dRepDeposit),
       dRepVotingThresholds,
       executionUnitPrices,
-      govActionDeposit,
+      Coin(govActionDeposit),
       govActionLifetime,
       maxBlockBodySize,
       maxBlockExecutionUnits,
@@ -107,19 +107,19 @@ case class ProtocolParams(
       maxTxSize,
       maxValueSize,
       minFeeRefScriptCostPerByte,
-      minPoolCost,
+      Coin(minPoolCost),
       ProtocolParams.unitIntervalOf("monetaryExpansion", monetaryExpansion),
       ProtocolParams.nonNegativeIntervalOf("poolPledgeInfluence", poolPledgeInfluence),
       poolRetireMaxEpoch,
       poolVotingThresholds,
       protocolVersion,
-      stakeAddressDeposit,
-      stakePoolDeposit,
+      Coin(stakeAddressDeposit),
+      Coin(stakePoolDeposit),
       stakePoolTargetNum,
       ProtocolParams.unitIntervalOf("treasuryCut", treasuryCut),
-      txFeeFixed,
-      txFeePerByte,
-      utxoCostPerByte
+      Coin(txFeeFixed),
+      Coin(txFeePerByte),
+      Coin(utxoCostPerByte)
     )
 
     /** The copy of a case class, written out because the 1.4 `copy` below suppresses the synthetic
@@ -131,10 +131,10 @@ case class ProtocolParams(
         committeeMinSize: Long = this.committeeMinSize,
         costModels: CostModels = this.costModels,
         dRepActivity: Long = this.dRepActivity,
-        dRepDeposit: Long = this.dRepDeposit,
+        dRepDeposit: Coin = this.dRepDeposit,
         dRepVotingThresholds: DRepVotingThresholds = this.dRepVotingThresholds,
         executionUnitPrices: ExUnitPrices = this.executionUnitPrices,
-        govActionDeposit: Long = this.govActionDeposit,
+        govActionDeposit: Coin = this.govActionDeposit,
         govActionLifetime: Long = this.govActionLifetime,
         maxBlockBodySize: Long = this.maxBlockBodySize,
         maxBlockExecutionUnits: ExUnits = this.maxBlockExecutionUnits,
@@ -144,19 +144,19 @@ case class ProtocolParams(
         maxTxSize: Long = this.maxTxSize,
         maxValueSize: Long = this.maxValueSize,
         minFeeRefScriptCostPerByte: Long = this.minFeeRefScriptCostPerByte,
-        minPoolCost: Long = this.minPoolCost,
+        minPoolCost: Coin = this.minPoolCost,
         monetaryExpansion: UnitInterval = this.monetaryExpansion,
         poolPledgeInfluence: NonNegativeInterval = this.poolPledgeInfluence,
         poolRetireMaxEpoch: Long = this.poolRetireMaxEpoch,
         poolVotingThresholds: PoolVotingThresholds = this.poolVotingThresholds,
         protocolVersion: ProtocolVersion = this.protocolVersion,
-        stakeAddressDeposit: Long = this.stakeAddressDeposit,
-        stakePoolDeposit: Long = this.stakePoolDeposit,
+        stakeAddressDeposit: Coin = this.stakeAddressDeposit,
+        stakePoolDeposit: Coin = this.stakePoolDeposit,
         stakePoolTargetNum: Long = this.stakePoolTargetNum,
         treasuryCut: UnitInterval = this.treasuryCut,
-        txFeeFixed: Long = this.txFeeFixed,
-        txFeePerByte: Long = this.txFeePerByte,
-        utxoCostPerByte: Long = this.utxoCostPerByte
+        txFeeFixed: Coin = this.txFeeFixed,
+        txFeePerByte: Coin = this.txFeePerByte,
+        utxoCostPerByte: Coin = this.utxoCostPerByte
     ): ProtocolParams = new ProtocolParams(
       collateralPercentage,
       committeeMaxTermLength,
@@ -360,6 +360,14 @@ object ProtocolParams {
         /** Parse as Long with default, handling both string and number formats */
         private def asLongOr(default: Long): Long =
             v.strOpt.map(_.toLong).orElse(v.numOpt.map(_.toLong)).getOrElse(default)
+
+        /** Parse as Coin, handling both string and number formats */
+        private def asCoin: Coin = read[Coin](v)
+
+        /** Parse as Coin with default, handling both string and number formats */
+        private def asCoinOr(default: Coin): Coin = v match
+            case ujson.Str(_) | ujson.Num(_) => v.asCoin
+            case _                           => default
 
     /** Render as Blockfrost's `/epochs/{n}/parameters` JSON.
       *
@@ -567,7 +575,7 @@ object ProtocolParams {
                     Language.fromId(k).toString -> v.map(v => ujson.Num(v.toDouble))
                 },
                 "drep_activity" -> params.dRepActivity.toString,
-                "drep_deposit" -> params.dRepDeposit.toString,
+                "drep_deposit" -> params.dRepDeposit.toBigInt.toString,
                 "dvt_motion_no_confidence" -> params.dRepVotingThresholds.motionNoConfidence.toDouble,
                 "dvt_committee_normal" -> params.dRepVotingThresholds.committeeNormal.toDouble,
                 "dvt_committee_no_confidence" -> params.dRepVotingThresholds.committeeNoConfidence.toDouble,
@@ -580,7 +588,7 @@ object ProtocolParams {
                 "dvt_treasury_withdrawal" -> params.dRepVotingThresholds.treasuryWithdrawal.toDouble,
                 "price_mem" -> params.executionUnitPrices.priceMemory.toDouble,
                 "price_step" -> params.executionUnitPrices.priceSteps.toDouble,
-                "gov_action_deposit" -> params.govActionDeposit.toString,
+                "gov_action_deposit" -> params.govActionDeposit.toBigInt.toString,
                 "gov_action_lifetime" -> params.govActionLifetime.toString,
                 "max_block_size" -> ujson.Num(params.maxBlockBodySize.toDouble),
                 "max_block_ex_mem" -> params.maxBlockExecutionUnits.memory.toString,
@@ -594,7 +602,7 @@ object ProtocolParams {
                 "min_fee_ref_script_cost_per_byte" -> ujson.Num(
                   params.minFeeRefScriptCostPerByte.toDouble
                 ),
-                "min_pool_cost" -> params.minPoolCost.toString,
+                "min_pool_cost" -> params.minPoolCost.toBigInt.toString,
                 // spec [DM-21a]: JSON numbers, as Blockfrost renders them.
                 "rho" -> params.monetaryExpansion.toDouble,
                 "a0" -> params.poolPledgeInfluence.toDouble,
@@ -609,13 +617,13 @@ object ProtocolParams {
                 "pvt_p_p_security_group" -> params.poolVotingThresholds.ppSecurityGroup.toDouble,
                 "protocol_major_ver" -> params.protocolVersion.major,
                 "protocol_minor_ver" -> params.protocolVersion.minor,
-                "key_deposit" -> params.stakeAddressDeposit.toString,
-                "pool_deposit" -> params.stakePoolDeposit.toString,
+                "key_deposit" -> params.stakeAddressDeposit.toBigInt.toString,
+                "pool_deposit" -> params.stakePoolDeposit.toBigInt.toString,
                 "n_opt" -> ujson.Num(params.stakePoolTargetNum.toDouble),
                 "tau" -> params.treasuryCut.toDouble,
-                "min_fee_b" -> ujson.Num(params.txFeeFixed.toDouble),
-                "min_fee_a" -> ujson.Num(params.txFeePerByte.toDouble),
-                "coins_per_utxo_size" -> params.utxoCostPerByte.toString
+                "min_fee_b" -> ujson.Num(params.txFeeFixed.toBigInt.toDouble),
+                "min_fee_a" -> ujson.Num(params.txFeePerByte.toBigInt.toDouble),
+                "coins_per_utxo_size" -> params.utxoCostPerByte.toBigInt.toString
               ),
           json =>
               ProtocolParams(
@@ -637,7 +645,7 @@ object ProtocolParams {
                   }.toMap
                 ),
                 dRepActivity = json("drep_activity").asLongOr(0L),
-                dRepDeposit = json("drep_deposit").asLongOr(0L),
+                dRepDeposit = json("drep_deposit").asCoinOr(Coin.zero),
                 dRepVotingThresholds = DRepVotingThresholds(
                   motionNoConfidence =
                       UnitInterval.fromDouble(json("dvt_motion_no_confidence").numOpt.getOrElse(0)),
@@ -683,7 +691,7 @@ object ProtocolParams {
                   priceMemory = NonNegativeInterval(json("price_mem").num, precision = 15),
                   priceSteps = NonNegativeInterval(json("price_step").num, precision = 15)
                 ),
-                govActionDeposit = json("gov_action_deposit").asLongOr(0L),
+                govActionDeposit = json("gov_action_deposit").asCoinOr(Coin.zero),
                 govActionLifetime = json("gov_action_lifetime").asLongOr(0L),
                 maxBlockBodySize = json("max_block_size").asLong,
                 maxBlockExecutionUnits = ExUnits(
@@ -699,7 +707,7 @@ object ProtocolParams {
                 maxTxSize = json("max_tx_size").asLong,
                 maxValueSize = json("max_val_size").asLong,
                 minFeeRefScriptCostPerByte = json("min_fee_ref_script_cost_per_byte").asLongOr(0L),
-                minPoolCost = json("min_pool_cost").asLong,
+                minPoolCost = json("min_pool_cost").asCoin,
                 monetaryExpansion = unitIntervalField(json, "rho"),
                 poolPledgeInfluence = decimalFraction(json, "a0"),
                 poolRetireMaxEpoch = json("e_max").asLong,
@@ -727,13 +735,13 @@ object ProtocolParams {
                   major = json("protocol_major_ver").num.toInt,
                   minor = json("protocol_minor_ver").num.toInt
                 ),
-                stakeAddressDeposit = json("key_deposit").asLong,
-                stakePoolDeposit = json("pool_deposit").asLong,
+                stakeAddressDeposit = json("key_deposit").asCoin,
+                stakePoolDeposit = json("pool_deposit").asCoin,
                 stakePoolTargetNum = json("n_opt").asLong,
                 treasuryCut = unitIntervalField(json, "tau"),
-                txFeeFixed = json("min_fee_b").asLong,
-                txFeePerByte = json("min_fee_a").asLong,
-                utxoCostPerByte = json("coins_per_utxo_size").asLong
+                txFeeFixed = json("min_fee_b").asCoin,
+                txFeePerByte = json("min_fee_a").asCoin,
+                utxoCostPerByte = json("coins_per_utxo_size").asCoin
               )
         )
 
@@ -770,6 +778,11 @@ object ProtocolParams {
         // case-class equality, and both codecs build it via fromDouble, so it round-trips exactly
         // for the standard threshold values (which have few decimal places).
         given ReadWriter[ExUnitPrices] = macroRW
+        // Coin's own codec writes a string; cardano-cli writes a number
+        given ReadWriter[Coin] = readwriter[ujson.Value].bimap[Coin](
+          c => if c.toBigInt.isValidLong then writeJs(c.value) else ujson.Str(c.toBigInt.toString),
+          _.asCoin
+        )
         val derived: ReadWriter[ProtocolParams] = macroRW
         // spec [DM-20b]: `macroRW` reads the three reward fields through the `Double` codecs above,
         // so overwrite them from the same JSON by the exact decimal rule of [DM-20a]. The writer

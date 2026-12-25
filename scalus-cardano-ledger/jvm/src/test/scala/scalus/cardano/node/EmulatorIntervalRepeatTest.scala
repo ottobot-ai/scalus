@@ -74,7 +74,7 @@ class EmulatorIntervalRepeatTest extends AnyFunSuite {
           operator = Alice.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
           pledge = Coin.ada(100),
-          cost = Coin(CardanoInfo.mainnet.protocolParams.minPoolCost),
+          cost = CardanoInfo.mainnet.protocolParams.minPoolCost,
           margin = margin,
           rewardAccount = RewardAccount(GovImp.stakeAddress(Alice)),
           poolOwners = Set(Alice.addrKeyHash),
@@ -92,7 +92,7 @@ class EmulatorIntervalRepeatTest extends AnyFunSuite {
     test("two committee proposals with the thresholds 1/10 and 2/20 are refused") {
         check { imp =>
             def proposal(threshold: UnitInterval) = ProposalProcedure(
-              Coin(imp.params.govActionDeposit),
+              imp.params.govActionDeposit,
               RewardAccount(GovImp.stakeAddress(Alice)),
               GovAction.UpdateCommittee(None, Set.empty, Map.empty, threshold),
               Anchor("https://example.com", DataHash.fromHex("00" * 32))

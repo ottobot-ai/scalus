@@ -535,6 +535,15 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
       // scalacOptions += "-Yretain-trees",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The lovelace amounts in ProtocolParams are `Coin` (#566), a recorded break listed under
+        // Upgrading in CHANGELOG.md: the accessors, the constructor, `apply` and `copy` change type.
+        // The overloads with rho, a0 and tau as `Double` keep `Long`.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.ProtocolParams.*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.ProtocolParams.*"
+        ),
         // Compiler-internal packages: no supported external implementors or instantiators;
         // excluded from the binary-compat promise (README: "compiler internals carry no
         // compatibility promise"; interop style guide: SIR compiler out of scope). Everything
@@ -1382,6 +1391,13 @@ lazy val scalusCardanoLedger = crossProject(JSPlatform, JVMPlatform)
       name := "scalus-cardano-ledger",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The lovelace amounts in ConwayProtocolParams are `Coin` (#566), as in ProtocolParams.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.ConwayProtocolParams.*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.ConwayProtocolParams.*"
+        ),
         // The streaming hub's internals churn while the provider implementations are built –
         // `AppliedBlock` has already gained a field. Scoped to `.internal` on purpose: AGENTS.md
         // reserves wildcards for wholly-internal packages, and a wildcard over the whole

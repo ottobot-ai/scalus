@@ -42,7 +42,8 @@ object Pin {
         RefScriptFee.fee(size, params.minFeeRefScriptCostPerByte).value
 
     /** The size fee of a transaction of `size` bytes at mainnet parameters. */
-    def sizeFee(size: Int): Long = params.txFeePerByte * size + params.txFeeFixed
+    def sizeFee(size: Int): Long =
+        (params.txFeePerByte * size + params.txFeeFixed).value
 
     /** The pin of a balanced transaction. */
     def tx(transaction: Transaction): Pin.Tx = {

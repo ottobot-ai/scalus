@@ -25,7 +25,7 @@ class StakeCertificatesValidatorTest
       pledge = Coin.ada(100),
       owners = Set(poolOperator)
     )
-    private val drepDeposit = Coin(params.dRepDeposit)
+    private val drepDeposit = params.dRepDeposit
     private val drepCredential = Credential.KeyHash(AddrKeyHash.fromHex("c" * 56))
     private val drep = DRep.KeyHash(AddrKeyHash.fromHex("c" * 56))
     private val scriptDRepHash = ScriptHash.fromHex("d" * 56)

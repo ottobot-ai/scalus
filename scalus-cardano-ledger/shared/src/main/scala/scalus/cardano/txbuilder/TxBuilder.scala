@@ -913,7 +913,7 @@ case class TxBuilder(
         val credential = stakeAddress.credential
         val deposit =
             if env.protocolParams.protocolVersion >= ProtocolVersion.dijkstraPV then
-                Some(Coin(env.protocolParams.stakeAddressDeposit))
+                Some(env.protocolParams.stakeAddressDeposit)
             else None
         val cert = Certificate.RegCert(credential, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, PubKeyWitness))
@@ -951,7 +951,7 @@ case class TxBuilder(
         // Script-based registrations must use Conway-style certificate with explicit deposit
         // so that the ledger recognizes it as needing script execution.
         // Shelley-style (coin=None) doesn't trigger script execution per Certificate.scriptHashOption.
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.RegCert(credential, Some(deposit))
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
     }
@@ -963,7 +963,7 @@ case class TxBuilder(
       * explicit refund.
       */
     def deregisterStake(stakeAddress: StakeAddress): TxBuilder =
-        deregisterStake(stakeAddress, Coin(env.protocolParams.stakeAddressDeposit))
+        deregisterStake(stakeAddress, env.protocolParams.stakeAddressDeposit)
 
     /** Deregisters a stake key with an explicit refund amount.
       *
@@ -1002,7 +1002,7 @@ case class TxBuilder(
       *   the script witness authorizing the deregistration
       */
     def deregisterStake(stakeAddress: StakeAddress, witness: ScriptWitness): TxBuilder =
-        deregisterStake(stakeAddress, Some(Coin(env.protocolParams.stakeAddressDeposit)), witness)
+        deregisterStake(stakeAddress, Some(env.protocolParams.stakeAddressDeposit), witness)
 
     /** Deregisters a script-based stake key from the network with explicit refund.
       *
@@ -1026,7 +1026,7 @@ case class TxBuilder(
         val credential = stakeAddress.credential
         val stated =
             if refund.isEmpty && env.protocolParams.protocolVersion >= ProtocolVersion.dijkstraPV
-            then Some(Coin(env.protocolParams.stakeAddressDeposit))
+            then Some(env.protocolParams.stakeAddressDeposit)
             else refund
         val cert = Certificate.UnregCert(credential, stated)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
@@ -1073,7 +1073,7 @@ case class TxBuilder(
       */
     def stakeAndDelegate(stakeAddress: StakeAddress, poolId: PoolKeyHash): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.StakeRegDelegCert(credential, poolId, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, PubKeyWitness))
     }
@@ -1098,7 +1098,7 @@ case class TxBuilder(
         witness: ScriptWitness
     ): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.StakeRegDelegCert(credential, poolId, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
     }
@@ -1203,7 +1203,7 @@ case class TxBuilder(
       */
     def registerAndDelegateVoteToDRep(stakeAddress: StakeAddress, drep: DRep): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.VoteRegDelegCert(credential, drep, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, PubKeyWitness))
     }
@@ -1228,7 +1228,7 @@ case class TxBuilder(
         witness: ScriptWitness
     ): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.VoteRegDelegCert(credential, drep, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
     }
@@ -1279,7 +1279,7 @@ case class TxBuilder(
         drep: DRep
     ): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.StakeVoteRegDelegCert(credential, poolId, drep, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, PubKeyWitness))
     }
@@ -1307,7 +1307,7 @@ case class TxBuilder(
         witness: ScriptWitness
     ): TxBuilder = {
         val credential = stakeAddress.credential
-        val deposit = Coin(env.protocolParams.stakeAddressDeposit)
+        val deposit = env.protocolParams.stakeAddressDeposit
         val cert = Certificate.StakeVoteRegDelegCert(credential, poolId, drep, deposit)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
     }
@@ -1334,7 +1334,7 @@ case class TxBuilder(
       * The deposit amount is taken from protocol parameters (dRepDeposit).
       */
     def registerDRep(drepCredential: Credential, anchor: Option[Anchor]): TxBuilder = {
-        val deposit = Coin(env.protocolParams.dRepDeposit)
+        val deposit = env.protocolParams.dRepDeposit
         val cert = Certificate.RegDRepCert(drepCredential, deposit, anchor)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, PubKeyWitness))
     }
@@ -1364,7 +1364,7 @@ case class TxBuilder(
         anchor: Option[Anchor],
         witness: ScriptWitness
     ): TxBuilder = {
-        val deposit = Coin(env.protocolParams.dRepDeposit)
+        val deposit = env.protocolParams.dRepDeposit
         val cert = Certificate.RegDRepCert(drepCredential, deposit, anchor)
         addSteps(TransactionBuilderStep.IssueCertificate(cert, witness))
     }

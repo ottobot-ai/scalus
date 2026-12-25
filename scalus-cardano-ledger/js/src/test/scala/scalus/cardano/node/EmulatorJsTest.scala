@@ -157,7 +157,7 @@ class EmulatorJsTest extends AnyFunSuite {
             .asInstanceOf[JsEmulatorOptions]
         val emulator = JEmulator.create(JsCardanoInfo.mainnet(), options)
         val expected = preset.copy(
-          txFeePerByte = 99,
+          txFeePerByte = Coin(99),
           costModels = CostModels(preset.costModels.models.updated(Language.PlutusV1.ordinal, v1))
         )
         assert(emulator.getProtocolParameters().underlying == expected)
@@ -183,7 +183,7 @@ class EmulatorJsTest extends AnyFunSuite {
         assert(submitWith(js.Dynamic.literal()).isSuccess)
         val higherFee = js.Dynamic.literal(
           protocolParams = js.Dynamic.literal(
-            txFeePerByte = (testEnv.protocolParams.txFeePerByte * 2).toDouble
+            txFeePerByte = (testEnv.protocolParams.txFeePerByte.value * 2).toDouble
           )
         )
         val rejected = submitWith(higherFee)
@@ -491,7 +491,7 @@ class EmulatorJsTest extends AnyFunSuite {
           initialStakeRewards = Map(stakeCred -> initialReward)
         )
         val cs = emulator.certState
-        val expectedDeposit = Coin(testEnv.protocolParams.stakeAddressDeposit)
+        val expectedDeposit = testEnv.protocolParams.stakeAddressDeposit
         assert(
           cs.dstate.accounts
               .get(stakeCred)

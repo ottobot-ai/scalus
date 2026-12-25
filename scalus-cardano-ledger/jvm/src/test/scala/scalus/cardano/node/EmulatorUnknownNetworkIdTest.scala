@@ -87,7 +87,7 @@ class EmulatorUnknownNetworkIdTest extends AnyFunSuite {
                 operator = Alice.addrKeyHash,
                 vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
                 pledge = Coin.ada(100),
-                cost = Coin(env.protocolParams.minPoolCost),
+                cost = env.protocolParams.minPoolCost,
                 margin = UnitInterval(1, 10),
                 rewardAccount = rewardAccount,
                 poolOwners = Set(Alice.addrKeyHash),
@@ -103,7 +103,7 @@ class EmulatorUnknownNetworkIdTest extends AnyFunSuite {
         check(rewardAccount =>
             SubmitProposal(
               ProposalProcedure(
-                Coin(env.protocolParams.govActionDeposit),
+                env.protocolParams.govActionDeposit,
                 rewardAccount,
                 GovAction.InfoAction,
                 Anchor("https://example.com", DataHash.fromHex("00" * 32))

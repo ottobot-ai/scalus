@@ -233,7 +233,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
           initialStakeRewards = Map(stakeCred -> initialReward)
         )
         val cs = emulator.certState
-        val expectedDeposit = Coin(CardanoInfo.mainnet.protocolParams.stakeAddressDeposit)
+        val expectedDeposit = CardanoInfo.mainnet.protocolParams.stakeAddressDeposit
         assert(
           cs.dstate.accounts
               .get(stakeCred)
@@ -291,7 +291,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
     test("withdrawing the full reward and deregistering in one tx refunds the deposit") {
         // spec [SC-3c] row 2, [SC-3a]: the withdrawal drains the account before deregistration
         val emulator = emulatorWithReward(Coin.ada(7))
-        val deposit = Coin(testEnv.protocolParams.stakeAddressDeposit)
+        val deposit = testEnv.protocolParams.stakeAddressDeposit
         val alice = Alice.address(Network.Mainnet)
         val tx = TxBuilder(testEnv)
             .withdrawRewards(alwaysOkStake.address, Coin.ada(7), alwaysOkStake.witness)
@@ -601,7 +601,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
           operator = operator,
           vrfKeyHash = VrfKeyHash.fromHex("a" * 64),
           pledge = Coin.ada(100),
-          cost = Coin(params.minPoolCost),
+          cost = params.minPoolCost,
           margin = UnitInterval.one,
           rewardAccount = RewardAccount(
             StakeAddress(Network.Mainnet, StakePayload.Stake(StakeKeyHash.fromHex("b" * 56)))
@@ -633,7 +633,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         assert(regResult.isRight, s"Pool registration should succeed: $regResult")
         assert(emulator.certState.pstate.stakePools.contains(poolId))
         assert(
-          emulator.certState.pstate.deposits.get(poolId).contains(Coin(params.stakePoolDeposit))
+          emulator.certState.pstate.deposits.get(poolId).contains(params.stakePoolDeposit)
         )
 
         // At slot 0 the mainnet slot config clamps to zeroEpoch
@@ -667,7 +667,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
     /** Alice's pool, registered in an Emulator that funds her with 5000 ADA. */
     private object alicePool {
         val params: ProtocolParams = testEnv.protocolParams
-        val deposit: Coin = Coin(params.stakePoolDeposit)
+        val deposit: Coin = params.stakePoolDeposit
         val id: PoolKeyHash = PoolKeyHash.fromByteString(Alice.addrKeyHash)
         val registration: Certificate.PoolRegistration =
             mkPoolRegistration(params, Alice.addrKeyHash)
@@ -796,7 +796,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         )
 
         val drepCred = Credential.KeyHash(AddrKeyHash.fromHex("d" * 56))
-        val deposit = Coin(params.dRepDeposit)
+        val deposit = params.dRepDeposit
         val anchor = Anchor(
           url = "https://example.com/drep.json",
           dataHash = DataHash.fromHex("1" * 64)
@@ -843,7 +843,7 @@ class EmulatorTest extends AnyFunSuite with ScalaCheckPropertyChecks {
 
     test("DRep deregistration clears the vote delegation of every account delegating to it") {
         // spec [SC-21]: Conway GOVCERT, ConwayUnRegDRep
-        val deposit = Coin(CardanoInfo.mainnet.protocolParams.dRepDeposit)
+        val deposit = CardanoInfo.mainnet.protocolParams.dRepDeposit
         val drepHash = AddrKeyHash.fromHex("d" * 56)
         val otherDRep = DRep.KeyHash(AddrKeyHash.fromHex("e" * 56))
         def account(drep: DRep) = ConwayAccountState(Coin.zero, deposit, None, Some(drep))

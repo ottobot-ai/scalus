@@ -125,9 +125,9 @@ object CertsMutator extends STS.Mutator {
         cert: Certificate
     ): Either[TransactionException, CertState] = {
         val params = context.env.params
-        val delegated = deleg(Coin(params.stakeAddressDeposit))(certState, cert)
+        val delegated = deleg(params.stakeAddressDeposit)(certState, cert)
         for
-            pstate <- pool(Coin(params.stakePoolDeposit), params.protocolVersion.major, txId)(
+            pstate <- pool(params.stakePoolDeposit, params.protocolVersion.major, txId)(
               delegated.pstate,
               cert
             )
@@ -321,7 +321,7 @@ object CertsMutator extends STS.Mutator {
     ] = {
         val (dreps, accounts) = state
         val params = context.env.params
-        val expectedDeposit = Coin(params.dRepDeposit)
+        val expectedDeposit = params.dRepDeposit
         val epoch = context.slotConfig.epochOf(context.env.slot)
         // spec [DR-1]; [DR-1a]: at PV 9 a registration skips the dormant subtraction
         // (computeDRepExpiryVersioned, C/Rules/GovCert.hs:281-295), an update never does

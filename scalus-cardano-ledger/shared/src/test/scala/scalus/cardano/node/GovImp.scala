@@ -55,7 +55,7 @@ final class GovImp(
 
     val e: Emulator = {
         val dRepRegs = dRepStakes.indices.map { i =>
-            EmulatorDRepRegistration(dRepCredential(i), Coin(params.dRepDeposit))
+            EmulatorDRepRegistration(dRepCredential(i), params.dRepDeposit)
         }
         val poolRegs = poolStakes.indices.map(i => EmulatorPoolRegistration(poolParams(i)))
         val stakeRegs =
@@ -134,7 +134,7 @@ final class GovImp(
       */
     def propose(action: GovAction, returnTo: Party = Alice): GovActionId = {
         val proposal = ProposalProcedure(
-          Coin(e.currentParams.govActionDeposit),
+          e.currentParams.govActionDeposit,
           RewardAccount(stakeAddress(returnTo)),
           action,
           anchor
@@ -274,7 +274,7 @@ final class GovImp(
           operator = operator.addrKeyHash,
           vrfKeyHash = VrfKeyHash.fromHex(f"${i + 1}%02x" * 32),
           pledge = Coin.zero,
-          cost = Coin(params.minPoolCost),
+          cost = params.minPoolCost,
           margin = UnitInterval.zero,
           rewardAccount = RewardAccount(stakeAddress(operator)),
           poolOwners = Set(operator.addrKeyHash),
@@ -342,8 +342,8 @@ object GovImp {
       committeeMinSize = 1,
       committeeMaxTermLength = 20,
       govActionLifetime = 30,
-      govActionDeposit = 123,
-      dRepDeposit = 70_000_000,
+      govActionDeposit = Coin(123),
+      dRepDeposit = Coin(70_000_000),
       dRepActivity = 100
     )
 

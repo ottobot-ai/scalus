@@ -1081,7 +1081,7 @@ object TransactionBuilder {
             case Certificate.UnregCert(cred, refund) if !accounts.contains(cred) =>
                 cred -> ConwayAccountState(
                   balance = Coin.zero,
-                  deposit = refund.getOrElse(Coin(params.stakeAddressDeposit)),
+                  deposit = refund.getOrElse(params.stakeAddressDeposit),
                   stakePoolDelegation = None,
                   dRepDelegation = None
                 )

@@ -160,7 +160,7 @@ class TxBuilderIntegrationTest extends AnyFunSuite with YaciDevKit {
               "https://example.com/drep-metadata.json",
               DataHash.fromHex("0" * 64)
             )
-            val drepDeposit = Coin(ctx.cardanoInfo.protocolParams.dRepDeposit)
+            val drepDeposit = ctx.cardanoInfo.protocolParams.dRepDeposit
             val cert = Certificate.RegDRepCert(drepCredential, drepDeposit, Some(anchor))
 
             // DRep registration requires payment key (for fees) and drep key
@@ -208,7 +208,7 @@ class TxBuilderIntegrationTest extends AnyFunSuite with YaciDevKit {
 
     test("7. proposal submission") {
         runTxTest("ProposalSubmission") { ctx =>
-            val deposit = Coin(ctx.cardanoInfo.protocolParams.govActionDeposit)
+            val deposit = ctx.cardanoInfo.protocolParams.govActionDeposit
             val rewardAccount = RewardAccount(stakeAddress)
             val govAction = GovAction.InfoAction
             val anchor = Anchor(
@@ -359,7 +359,7 @@ class TxBuilderIntegrationTest extends AnyFunSuite with YaciDevKit {
     test("11. script stake deregistration with deposit refund") {
         runTxTest("ScriptStakeDeregistration") { ctx =>
             // Get the deposit amount from protocol parameters
-            val keyDeposit = Coin(ctx.cardanoInfo.protocolParams.stakeAddressDeposit)
+            val keyDeposit = ctx.cardanoInfo.protocolParams.stakeAddressDeposit
 
             // Deregister the script-based stake address (registered in test 10a)
             // The script witness is required to authorize the deregistration

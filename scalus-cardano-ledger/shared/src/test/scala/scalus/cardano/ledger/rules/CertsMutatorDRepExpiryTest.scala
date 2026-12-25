@@ -20,7 +20,7 @@ class CertsMutatorDRepExpiryTest
         SlotConfig(zeroTime = 0, zeroSlot = 0, slotLength = 1000, epochLength = 100, zeroEpoch = 0)
     override lazy val params: ProtocolParams =
         CardanoInfo.preprod.protocolParams.copy(dRepActivity = 20)
-    private val drepDeposit = Coin(params.dRepDeposit)
+    private val drepDeposit = params.dRepDeposit
 
     private val drepA = Credential.KeyHash(AddrKeyHash.fromHex("a" * 56))
     private val drepB = Credential.KeyHash(AddrKeyHash.fromHex("b" * 56))

@@ -197,7 +197,7 @@ class StatedDepositTest extends BalancedTransactionTest {
 
     // ------------------------------------------------------------------ proposals
 
-    private val proposalDeposit = params.govActionDeposit
+    private val proposalDeposit = params.govActionDeposit.value
 
     /** Proposals that state these deposits, each with its own anchor. */
     private def proposals(stated: Long*)(body: TransactionBody): TransactionBody =

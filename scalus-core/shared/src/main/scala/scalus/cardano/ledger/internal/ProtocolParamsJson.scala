@@ -1,6 +1,6 @@
 package scalus.cardano.ledger.internal
 
-import scalus.cardano.ledger.{CostModels, DRepVotingThresholds, ExUnitPrices, ExUnits, Language, NonNegativeInterval, PoolVotingThresholds, ProtocolParams, ProtocolVersion, UnitInterval}
+import scalus.cardano.ledger.{Coin, CostModels, DRepVotingThresholds, ExUnitPrices, ExUnits, Language, NonNegativeInterval, PoolVotingThresholds, ProtocolParams, ProtocolVersion, UnitInterval}
 import scalus.json.Json
 import scalus.json.Json.{obj, Arr, Null, Num, Obj, Str}
 
@@ -171,6 +171,8 @@ private[ledger] object ProtocolParamsJson {
         else throw new IllegalArgumentException(s"$field: $n does not fit a Long")
     }
 
+    private def coin(field: String, value: Json): Coin = Coin.fromBigInt(integer(field, value))
+
     private def int(field: String, value: Json): Int = {
         val n = integer(field, value)
         if n.isValidInt then n.toInt
@@ -210,6 +212,7 @@ private[ledger] object ProtocolParamsJson {
     }
 
     private def num(value: Long): Json = Num(BigDecimal(value))
+    private def num(value: Coin): Json = Num(BigDecimal(value.toBigInt))
 
     private def termsOf(r: UnitInterval | NonNegativeInterval): NonNegativeInterval = r match
         case u: UnitInterval        => NonNegativeInterval.reduce(u.numerator, u.denominator)
@@ -253,6 +256,16 @@ private[ledger] object ProtocolParamsJson {
 
     /** A `Long` field that may be a JSON number or a decimal string. */
     private def longAt(json: Json, key: String): Long = long(key, json(key))
+
+    /** A field with an amount of lovelace that may be a JSON number or a decimal string. */
+    private def coinAt(json: Json, key: String): Coin = coin(key, json(key))
+
+    /** As [[coinAt]], but `null` or any other non-numeric value gives `default`. The key must be
+      * present.
+      */
+    private def coinOr(json: Json, key: String, default: Coin): Coin = json(key) match
+        case value @ (Num(_) | Str(_)) => coin(key, value)
+        case _                         => default
 
     /** As [[longAt]], but `null` or any other non-numeric value gives `default`. The key must be
       * present.
@@ -306,7 +319,7 @@ private[ledger] object ProtocolParamsJson {
           committeeMinSize = longOr(json, "committee_min_size", 0L),
           costModels = costModels(),
           dRepActivity = longOr(json, "drep_activity", 0L),
-          dRepDeposit = longOr(json, "drep_deposit", 0L),
+          dRepDeposit = coinOr(json, "drep_deposit", Coin.zero),
           dRepVotingThresholds = DRepVotingThresholds(
             motionNoConfidence = threshold(json, "dvt_motion_no_confidence"),
             committeeNormal = threshold(json, "dvt_committee_normal"),
@@ -323,7 +336,7 @@ private[ledger] object ProtocolParamsJson {
             priceMemory = roundedFraction("price_mem", json("price_mem")),
             priceSteps = roundedFraction("price_step", json("price_step"))
           ),
-          govActionDeposit = longOr(json, "gov_action_deposit", 0L),
+          govActionDeposit = coinOr(json, "gov_action_deposit", Coin.zero),
           govActionLifetime = longOr(json, "gov_action_lifetime", 0L),
           maxBlockBodySize = longAt(json, "max_block_size"),
           maxBlockExecutionUnits = ExUnits(
@@ -339,7 +352,7 @@ private[ledger] object ProtocolParamsJson {
           maxTxSize = longAt(json, "max_tx_size"),
           maxValueSize = longAt(json, "max_val_size"),
           minFeeRefScriptCostPerByte = minFeeRefScriptCostPerByte(),
-          minPoolCost = longAt(json, "min_pool_cost"),
+          minPoolCost = coinAt(json, "min_pool_cost"),
           monetaryExpansion = unitInterval("rho", json("rho")),
           poolPledgeInfluence = fraction("a0", json("a0")),
           poolRetireMaxEpoch = longAt(json, "e_max"),
@@ -354,13 +367,13 @@ private[ledger] object ProtocolParamsJson {
             major = int("protocol_major_ver", json("protocol_major_ver")),
             minor = int("protocol_minor_ver", json("protocol_minor_ver"))
           ),
-          stakeAddressDeposit = longAt(json, "key_deposit"),
-          stakePoolDeposit = longAt(json, "pool_deposit"),
+          stakeAddressDeposit = coinAt(json, "key_deposit"),
+          stakePoolDeposit = coinAt(json, "pool_deposit"),
           stakePoolTargetNum = longAt(json, "n_opt"),
           treasuryCut = unitInterval("tau", json("tau")),
-          txFeeFixed = longAt(json, "min_fee_b"),
-          txFeePerByte = longAt(json, "min_fee_a"),
-          utxoCostPerByte = longAt(json, "coins_per_utxo_size")
+          txFeeFixed = coinAt(json, "min_fee_b"),
+          txFeePerByte = coinAt(json, "min_fee_a"),
+          utxoCostPerByte = coinAt(json, "coins_per_utxo_size")
         )
     }
 
@@ -371,6 +384,7 @@ private[ledger] object ProtocolParamsJson {
         val dvt = params.dRepVotingThresholds
         val pvt = params.poolVotingThresholds
         def str(value: Long): Json = Str(value.toString)
+        def lovelace(value: Coin): Json = Str(value.toBigInt.toString)
         obj(
           "collateral_percent" -> num(params.collateralPercentage),
           "committee_max_term_length" -> str(params.committeeMaxTermLength),
@@ -382,7 +396,7 @@ private[ledger] object ProtocolParamsJson {
           // read `cost_models_raw`).
           "cost_models_raw" -> writeCostModels(params.costModels),
           "drep_activity" -> str(params.dRepActivity),
-          "drep_deposit" -> str(params.dRepDeposit),
+          "drep_deposit" -> lovelace(params.dRepDeposit),
           "dvt_motion_no_confidence" -> blockfrostFraction(dvt.motionNoConfidence),
           "dvt_committee_normal" -> blockfrostFraction(dvt.committeeNormal),
           "dvt_committee_no_confidence" -> blockfrostFraction(dvt.committeeNoConfidence),
@@ -395,7 +409,7 @@ private[ledger] object ProtocolParamsJson {
           "dvt_treasury_withdrawal" -> blockfrostFraction(dvt.treasuryWithdrawal),
           "price_mem" -> blockfrostFraction(params.executionUnitPrices.priceMemory),
           "price_step" -> blockfrostFraction(params.executionUnitPrices.priceSteps),
-          "gov_action_deposit" -> str(params.govActionDeposit),
+          "gov_action_deposit" -> lovelace(params.govActionDeposit),
           "gov_action_lifetime" -> str(params.govActionLifetime),
           "max_block_size" -> num(params.maxBlockBodySize),
           "max_block_ex_mem" -> str(params.maxBlockExecutionUnits.memory),
@@ -407,7 +421,7 @@ private[ledger] object ProtocolParamsJson {
           "max_tx_size" -> num(params.maxTxSize),
           "max_val_size" -> str(params.maxValueSize),
           "min_fee_ref_script_cost_per_byte" -> num(params.minFeeRefScriptCostPerByte),
-          "min_pool_cost" -> str(params.minPoolCost),
+          "min_pool_cost" -> lovelace(params.minPoolCost),
           "rho" -> blockfrostFraction(params.monetaryExpansion),
           "a0" -> blockfrostFraction(params.poolPledgeInfluence),
           "e_max" -> num(params.poolRetireMaxEpoch),
@@ -421,13 +435,13 @@ private[ledger] object ProtocolParamsJson {
           "pvt_p_p_security_group" -> blockfrostFraction(pvt.ppSecurityGroup),
           "protocol_major_ver" -> num(params.protocolVersion.major.toLong),
           "protocol_minor_ver" -> num(params.protocolVersion.minor.toLong),
-          "key_deposit" -> str(params.stakeAddressDeposit),
-          "pool_deposit" -> str(params.stakePoolDeposit),
+          "key_deposit" -> lovelace(params.stakeAddressDeposit),
+          "pool_deposit" -> lovelace(params.stakePoolDeposit),
           "n_opt" -> num(params.stakePoolTargetNum),
           "tau" -> blockfrostFraction(params.treasuryCut),
           "min_fee_b" -> num(params.txFeeFixed),
           "min_fee_a" -> num(params.txFeePerByte),
-          "coins_per_utxo_size" -> str(params.utxoCostPerByte)
+          "coins_per_utxo_size" -> lovelace(params.utxoCostPerByte)
         )
     }
 
@@ -506,7 +520,7 @@ private[ledger] object ProtocolParamsJson {
           committeeMinSize = longField("committeeMinSize"),
           costModels = readCostModels("costModels", json("costModels")),
           dRepActivity = longField("dRepActivity"),
-          dRepDeposit = longField("dRepDeposit"),
+          dRepDeposit = coinAt(json, "dRepDeposit"),
           dRepVotingThresholds = DRepVotingThresholds(
             motionNoConfidence = dRep("motionNoConfidence"),
             committeeNormal = dRep("committeeNormal"),
@@ -523,7 +537,7 @@ private[ledger] object ProtocolParamsJson {
             priceMemory = price("priceMemory"),
             priceSteps = price("priceSteps")
           ),
-          govActionDeposit = longField("govActionDeposit"),
+          govActionDeposit = coinAt(json, "govActionDeposit"),
           govActionLifetime = longField("govActionLifetime"),
           maxBlockBodySize = longField("maxBlockBodySize"),
           maxBlockExecutionUnits = exUnits(json, "maxBlockExecutionUnits"),
@@ -534,7 +548,7 @@ private[ledger] object ProtocolParamsJson {
           maxValueSize = longField("maxValueSize"),
           minFeeRefScriptCostPerByte =
               wholePart("minFeeRefScriptCostPerByte", json("minFeeRefScriptCostPerByte")),
-          minPoolCost = longField("minPoolCost"),
+          minPoolCost = coinAt(json, "minPoolCost"),
           monetaryExpansion = unitInterval("monetaryExpansion", json("monetaryExpansion")),
           poolPledgeInfluence = fraction("poolPledgeInfluence", json("poolPledgeInfluence")),
           poolRetireMaxEpoch = longField("poolRetireMaxEpoch"),
@@ -549,13 +563,13 @@ private[ledger] object ProtocolParamsJson {
             major = int("protocolVersion.major", member(version, "protocolVersion", "major")),
             minor = int("protocolVersion.minor", member(version, "protocolVersion", "minor"))
           ),
-          stakeAddressDeposit = longField("stakeAddressDeposit"),
-          stakePoolDeposit = longField("stakePoolDeposit"),
+          stakeAddressDeposit = coinAt(json, "stakeAddressDeposit"),
+          stakePoolDeposit = coinAt(json, "stakePoolDeposit"),
           stakePoolTargetNum = longField("stakePoolTargetNum"),
           treasuryCut = unitInterval("treasuryCut", json("treasuryCut")),
-          txFeeFixed = longField("txFeeFixed"),
-          txFeePerByte = longField("txFeePerByte"),
-          utxoCostPerByte = longField("utxoCostPerByte")
+          txFeeFixed = coinAt(json, "txFeeFixed"),
+          txFeePerByte = coinAt(json, "txFeePerByte"),
+          utxoCostPerByte = coinAt(json, "utxoCostPerByte")
         )
     }
 
@@ -581,10 +595,10 @@ private[ledger] object ProtocolParamsJson {
     }
 
     /** The `Long` of `{"ada": {"lovelace": n}}` at `key` of `json`, which is at `path`. */
-    private def lovelaceAt(json: Json, path: String, key: String): Long = {
+    private def lovelaceAt(json: Json, path: String, key: String): Coin = {
         val (value, at) = child(json, path, key)
         val (ada, adaAt) = child(value, at, "ada")
-        long(s"$adaAt.lovelace", member(ada, adaAt, "lovelace"))
+        coin(s"$adaAt.lovelace", member(ada, adaAt, "lovelace"))
     }
 
     /** An Ogmios ratio, the string "n/d", of the field at `key` of `json`. */
@@ -709,8 +723,8 @@ private[ledger] object ProtocolParamsJson {
           stakePoolTargetNum = longField("desiredNumberOfStakePools"),
           treasuryCut = toUnitInterval("treasuryExpansion", ratioAt(json, "", "treasuryExpansion")),
           txFeeFixed = lovelaceAt(json, "", "minFeeConstant"),
-          txFeePerByte = longField("minFeeCoefficient"),
-          utxoCostPerByte = longField("minUtxoDepositCoefficient")
+          txFeePerByte = coinAt(json, "minFeeCoefficient"),
+          utxoCostPerByte = coinAt(json, "minUtxoDepositCoefficient")
         )
     }
 

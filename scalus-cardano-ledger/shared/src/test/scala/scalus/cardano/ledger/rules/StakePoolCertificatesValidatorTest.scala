@@ -13,7 +13,7 @@ class StakePoolCertificatesValidatorTest
     with EitherValues
     with CertsTestKit {
 
-    private val minPoolCost = Coin(params.minPoolCost)
+    private val minPoolCost = params.minPoolCost
 
     private val operator = AddrKeyHash.fromHex("f" * 56)
     private val poolId = PoolKeyHash.fromByteString(operator)

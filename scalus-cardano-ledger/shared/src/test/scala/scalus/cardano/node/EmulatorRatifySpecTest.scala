@@ -40,7 +40,7 @@ class EmulatorRatifySpecTest extends AnyFunSuite {
         passEpoch()
         assert(e.govState.roots.pparamUpdate == Some(pGai2))
         assert(!e.govState.proposals.exists(_.action.isInstanceOf[GovAction.ParameterChange]))
-        assert(e.currentParams.dRepDeposit == 1_000_002L)
+        assert(e.currentParams.dRepDeposit == Coin(1_000_002L))
     }
 
     /** The common start of the two "discounted from quorum" tests (RatifySpec.hs:352-418): a
@@ -105,7 +105,7 @@ class EmulatorRatifySpecTest extends AnyFunSuite {
         // RatifySpec.hs:858-896; spec [RT-3], [RT-3a]: DRep 0 has no UTxO stake; the deposit of a
         // proposal returned to its delegator counts as its stake, 1 of 2 ADA, then 2 of 3 ADA
         val imp = GovImp(
-          adjust = _.copy(govActionDeposit = 1_000_000),
+          adjust = _.copy(govActionDeposit = Coin(1_000_000)),
           dRepStakes = Seq(0, 1_000_000),
           poolStakes = Seq(42_000_000)
         )

@@ -995,8 +995,8 @@ object EmulatorBase {
         initState: EmulatorInitialState,
         context: Context
     ): (CertState, Map[DataHash, Data]) = {
-        val deposit = Coin(context.env.params.stakeAddressDeposit)
-        val poolDeposit = Coin(context.env.params.stakePoolDeposit)
+        val deposit = context.env.params.stakeAddressDeposit
+        val poolDeposit = context.env.params.stakePoolDeposit
 
         val dstate = DelegationState(
           initState.stakeRegistrations.map { s =>
@@ -1110,7 +1110,7 @@ object EmulatorBase {
         initialStakeRewards: Map[Credential, Coin],
         context: Context
     ): CertState = {
-        val deposit = Coin(context.env.params.stakeAddressDeposit)
+        val deposit = context.env.params.stakeAddressDeposit
         val dstate = DelegationState(
           initialStakeRewards.map { (cred, rewards) =>
               cred -> ConwayAccountState(rewards, deposit, None, None)
