@@ -74,10 +74,10 @@ object TransactionBuilderStep {
 
     /** Set transactions validity start slot, can be used once.
       */
-    case class ValidityStartSlot(slot: Long) extends TransactionBuilderStep
+    case class ValidityStartSlot(slot: Word64) extends TransactionBuilderStep
 
     /** Set transaction validity end slot (aka TTL), can be used once. */
-    case class ValidityEndSlot(slot: Long) extends TransactionBuilderStep
+    case class ValidityEndSlot(slot: Word64) extends TransactionBuilderStep
 
     /** Add a utxo as a collateral input. The utxo must be controlled by a key (not a script).
       *

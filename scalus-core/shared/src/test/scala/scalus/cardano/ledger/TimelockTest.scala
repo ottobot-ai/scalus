@@ -173,21 +173,21 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
         assert(script.evaluate(validatorKeys, interval))
 
     test("TimeStart should validate when slot is valid"):
-        val interval = ValidityInterval(Some(100L), None)
+        val interval = ValidityInterval(Some(Word64(100L)), None)
 
         // Slot is <= invalidBefore
-        val script1 = Timelock.TimeStart(50L)
+        val script1 = Timelock.TimeStart(Word64(50L))
         assert(script1.evaluate(Set.empty, interval))
 
         // Slot is == invalidBefore
-        val script2 = Timelock.TimeStart(100L)
+        val script2 = Timelock.TimeStart(Word64(100L))
         assert(script2.evaluate(Set.empty, interval))
 
     test("TimeStart should be rejected when slot is invalid"):
-        val interval = ValidityInterval(Some(100L), None)
+        val interval = ValidityInterval(Some(Word64(100L)), None)
 
         // Slot is > invalidBefore
-        val script = Timelock.TimeStart(150L)
+        val script = Timelock.TimeStart(Word64(150L))
         assert(!script.evaluate(Set.empty, interval))
 
         // invalidBefore is None (negative infinity)
@@ -195,21 +195,21 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
         assert(!script.evaluate(Set.empty, intervalWithNone))
 
     test("TimeExpire should validate when slot is valid"):
-        val interval = ValidityInterval(None, Some(100L))
+        val interval = ValidityInterval(None, Some(Word64(100L)))
 
         // invalidHereafter <= slot
-        val script1 = Timelock.TimeExpire(150L)
+        val script1 = Timelock.TimeExpire(Word64(150L))
         assert(script1.evaluate(Set.empty, interval))
 
         // invalidHereafter == slot
-        val script2 = Timelock.TimeExpire(100L)
+        val script2 = Timelock.TimeExpire(Word64(100L))
         assert(script2.evaluate(Set.empty, interval))
 
     test("TimeExpire should be rejected when slot is invalid"):
-        val interval = ValidityInterval(None, Some(100L))
+        val interval = ValidityInterval(None, Some(Word64(100L)))
 
         // invalidHereafter > slot
-        val script = Timelock.TimeExpire(50L)
+        val script = Timelock.TimeExpire(Word64(50L))
         assert(!script.evaluate(Set.empty, interval))
 
         // invalidHereafter is None (positive infinity)
@@ -222,31 +222,31 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
         val hash3 = keyHash("01020304")
         val validatorKeys = Set(hash1, hash2)
 
-        val interval = ValidityInterval(Some(50L), Some(150L))
+        val interval = ValidityInterval(Some(Word64(50L)), Some(Word64(150L)))
 
-        // Complex script: AllOf(Signature(hash1), AnyOf(TimeStart(40), Signature(hash3)), TimeExpire(200))
+        // Complex script: AllOf(Signature(hash1), AnyOf(TimeStart(Word64(40)), Signature(hash3)), TimeExpire(Word64(200)))
         val script = Timelock.AllOf(
           IndexedSeq(
             Timelock.Signature(hash1), // Valid
             Timelock.AnyOf(
               IndexedSeq(
-                Timelock.TimeStart(40L), // Valid (40 <= 50)
+                Timelock.TimeStart(Word64(40L)), // Valid (40 <= 50)
                 Timelock.Signature(hash3) // Invalid
               )
             ),
-            Timelock.TimeExpire(200L) // Valid (150 <= 200)
+            Timelock.TimeExpire(Word64(200L)) // Valid (150 <= 200)
           )
         )
 
         assert(script.evaluate(validatorKeys, interval))
 
         // Change one condition to make it fail
-        val invalidInterval = ValidityInterval(Some(30L), Some(150L))
+        val invalidInterval = ValidityInterval(Some(Word64(30L)), Some(Word64(150L)))
         assert(!script.evaluate(validatorKeys, invalidInterval))
 
     // Property-based tests
     test("Scripts with all valid conditions should always validate"):
-        forAll: (invalidBefore: Option[Long], invalidHereafter: Option[Long]) =>
+        forAll: (invalidBefore: Option[Word64], invalidHereafter: Option[Word64]) =>
             val interval = ValidityInterval(invalidBefore, invalidHereafter)
             val hash = keyHash("deadbeef")
             val validatorKeys = Set(hash)
@@ -257,7 +257,7 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
             assert(script.evaluate(validatorKeys, interval))
 
     test("Scripts with all invalid conditions should never validate"):
-        forAll: (invalidBefore: Option[Long], invalidHereafter: Option[Long]) =>
+        forAll: (invalidBefore: Option[Word64], invalidHereafter: Option[Word64]) =>
             val interval = ValidityInterval(invalidBefore, invalidHereafter)
             val hash1 = keyHash("deadbeef")
             val hash2 = keyHash("cafebabe")
@@ -273,32 +273,32 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
         assert(Timelock.inInterval(100L, ValidityInterval(None, None)))
 
         // Lower bound only
-        assert(Timelock.inInterval(100L, ValidityInterval(Some(50L), None)))
-        assert(Timelock.inInterval(100L, ValidityInterval(Some(100L), None)))
-        assert(!Timelock.inInterval(100L, ValidityInterval(Some(150L), None)))
+        assert(Timelock.inInterval(100L, ValidityInterval(Some(Word64(50L)), None)))
+        assert(Timelock.inInterval(100L, ValidityInterval(Some(Word64(100L)), None)))
+        assert(!Timelock.inInterval(100L, ValidityInterval(Some(Word64(150L)), None)))
 
         // Upper bound only
-        assert(Timelock.inInterval(100L, ValidityInterval(None, Some(150L))))
-        assert(!Timelock.inInterval(100L, ValidityInterval(None, Some(100L))))
-        assert(!Timelock.inInterval(100L, ValidityInterval(None, Some(50L))))
+        assert(Timelock.inInterval(100L, ValidityInterval(None, Some(Word64(150L)))))
+        assert(!Timelock.inInterval(100L, ValidityInterval(None, Some(Word64(100L)))))
+        assert(!Timelock.inInterval(100L, ValidityInterval(None, Some(Word64(50L)))))
 
         // Both bounds
-        assert(Timelock.inInterval(100L, ValidityInterval(Some(50L), Some(150L))))
-        assert(Timelock.inInterval(100L, ValidityInterval(Some(100L), Some(150L))))
-        assert(!Timelock.inInterval(100L, ValidityInterval(Some(50L), Some(100L))))
-        assert(!Timelock.inInterval(100L, ValidityInterval(Some(150L), Some(200L))))
+        assert(Timelock.inInterval(100L, ValidityInterval(Some(Word64(50L)), Some(Word64(150L)))))
+        assert(Timelock.inInterval(100L, ValidityInterval(Some(Word64(100L)), Some(Word64(150L)))))
+        assert(!Timelock.inInterval(100L, ValidityInterval(Some(Word64(50L)), Some(Word64(100L)))))
+        assert(!Timelock.inInterval(100L, ValidityInterval(Some(Word64(150L)), Some(Word64(200L)))))
 
     test("lteNegInfty should correctly implement less-than-equal with negative infinity"):
-        assert(!Timelock.lteNegInfty(100L, None))
-        assert(!Timelock.lteNegInfty(100L, Some(50L)))
-        assert(Timelock.lteNegInfty(100L, Some(100L)))
-        assert(Timelock.lteNegInfty(100L, Some(150L)))
+        assert(!Timelock.lteNegInfty(Word64(100L), None))
+        assert(!Timelock.lteNegInfty(Word64(100L), Some(Word64(50L))))
+        assert(Timelock.lteNegInfty(Word64(100L), Some(Word64(100L))))
+        assert(Timelock.lteNegInfty(Word64(100L), Some(Word64(150L))))
 
     test("ltePosInfty should correctly implement less-than-equal with positive infinity"):
-        assert(!Timelock.ltePosInfty(None, 100L))
-        assert(Timelock.ltePosInfty(Some(50L), 100L))
-        assert(Timelock.ltePosInfty(Some(100L), 100L))
-        assert(!Timelock.ltePosInfty(Some(150L), 100L))
+        assert(!Timelock.ltePosInfty(None, Word64(100L)))
+        assert(Timelock.ltePosInfty(Some(Word64(50L)), Word64(100L)))
+        assert(Timelock.ltePosInfty(Some(Word64(100L)), Word64(100L)))
+        assert(!Timelock.ltePosInfty(Some(Word64(150L)), Word64(100L)))
 
     test("KeyHash round-trip encode and decode"):
         forAll: (keyHash: AddrKeyHash) =>
@@ -314,14 +314,14 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
             assert(decoded == timelock)
 
     test("Timelock.TimeStart round-trip encode and decode"):
-        forAll(Gen.choose(0L, Long.MaxValue)): slot =>
+        forAll: (slot: Word64) =>
             val timelock = Timelock.TimeStart(slot)
             val encoded = encode(timelock)
             val decoded = decode[Timelock](encoded)
             assert(decoded == timelock)
 
     test("Timelock.TimeExpire round-trip encode and decode"):
-        forAll(Gen.choose(0L, Long.MaxValue)): slot =>
+        forAll: (slot: Word64) =>
             val timelock = Timelock.TimeExpire(slot)
             val encoded = encode(timelock)
             val decoded = decode[Timelock](encoded)
@@ -333,13 +333,13 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
           Timelock.AllOf(
             IndexedSeq(
               Timelock.Signature(keyHash("deadbeef")),
-              Timelock.TimeStart(123L)
+              Timelock.TimeStart(Word64(123L))
             )
           ),
           Timelock.AnyOf(
             IndexedSeq(
               Timelock.Signature(keyHash("cafebabe")),
-              Timelock.TimeExpire(456L)
+              Timelock.TimeExpire(Word64(456L))
             )
           ),
           Timelock.MOf(
@@ -373,7 +373,7 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
                     createNestedTimelock(depth - 1),
                     Timelock.AnyOf(
                       IndexedSeq(
-                        Timelock.TimeStart(depth.toLong),
+                        Timelock.TimeStart(Word64(depth.toLong)),
                         createNestedTimelock(depth - 1)
                       )
                     )
@@ -397,7 +397,9 @@ class TimelockTest extends AnyFunSuite with ScalaCheckPropertyChecks with Arbitr
         val expected = Timelock.AllOf(
           IndexedSeq(
             Timelock.Signature(key),
-            Timelock.AnyOf(IndexedSeq(Timelock.TimeExpire(100), Timelock.TimeStart(50))),
+            Timelock.AnyOf(
+              IndexedSeq(Timelock.TimeExpire(Word64(100)), Timelock.TimeStart(Word64(50)))
+            ),
             Timelock.MOf(1, IndexedSeq(Timelock.Signature(key)))
           )
         )

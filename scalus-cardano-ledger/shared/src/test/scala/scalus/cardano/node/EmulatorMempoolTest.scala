@@ -247,7 +247,7 @@ class EmulatorMempoolTest extends AnyFunSuite with ScalaCheckPropertyChecks {
         // spec [TE-6], [RV-3], [RV-4]
         val e = emulator(ChainConfig.manual)
         val tx = paymentValidTo(e.utxos, 2_000_000, 100)
-        assert(tx.body.value.ttl.contains(100L), "the builder sets invalidHereafter = 100")
+        assert(tx.body.value.ttl.contains(Word64(100)), "the builder sets invalidHereafter = 100")
         assert(e.submitSync(tx).isRight)
         e.setSlot(99)
         assert(e.txStatus(tx.id) == TxStatus.Pending)

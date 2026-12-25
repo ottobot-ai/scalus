@@ -10,7 +10,9 @@ import scalus.utils.{Pretty, Style}
 
 import scala.annotation.tailrec
 
-// SlotNo wrapped value
+/** The slot of a chain, which stays far below 2^63. A slot that a transaction states, in its
+  * validity interval or in a native script, can be any `Word64`, and is a [[Word64]].
+  */
 type SlotNo = Long
 
 /** ValidityInterval is a half-open interval: closed on bottom, open on top.
@@ -18,9 +20,17 @@ type SlotNo = Long
   * [[None]] on bottom is negative infinity, [[None]] on top is positive infinity
   */
 case class ValidityInterval(
-    invalidBefore: Option[SlotNo],
-    invalidHereafter: Option[SlotNo]
-)
+    invalidBefore: Option[Word64],
+    invalidHereafter: Option[Word64]
+) {
+
+    /** Whether the slot of a chain is in this interval */
+    def contains(slot: SlotNo): Boolean = {
+        val at = Word64.fromLong(slot)
+        invalidBefore.forall(_.compareUnsigned(at) <= 0) &&
+        invalidHereafter.forall(at.compareUnsigned(_) < 0)
+    }
+}
 
 /** Cardano Timelock script
   *
@@ -36,8 +46,8 @@ enum Timelock:
     case AllOf(scripts: IndexedSeq[Timelock])
     case AnyOf(scripts: IndexedSeq[Timelock])
     case MOf(m: Int, scripts: IndexedSeq[Timelock])
-    case TimeStart(lockStart: SlotNo)
-    case TimeExpire(lockExpire: SlotNo)
+    case TimeStart(lockStart: Word64)
+    case TimeExpire(lockExpire: Word64)
 
     /** Holds when `credential` is one of the guards of the transaction (`script_require_guard`,
       * Dijkstra, protocol version 12). It decodes only from protocol version 12.
@@ -274,10 +284,10 @@ object Timelock:
                 holding(Timelock.MOf(m, _))
 
             case 4 => // TimeStart
-                closed(r, size, Timelock.TimeStart(LedgerBounds.readSlot(r, "A slot")))
+                closed(r, size, Timelock.TimeStart(r.read[Word64]()))
 
             case 5 => // TimeExpire
-                closed(r, size, Timelock.TimeExpire(LedgerBounds.readSlot(r, "A slot")))
+                closed(r, size, Timelock.TimeExpire(r.read[Word64]()))
 
             case 6 if pv >= ProtocolVersion.dijkstraPV => // RequireGuard
                 closed(r, size, Timelock.RequireGuard(r.read[Credential]()))
@@ -333,28 +343,36 @@ object Timelock:
     def fromCbor(cbor: Array[Byte]): Timelock = fromCbor(cbor, ProtocolVersion.conwayPV)
 
     // Helper method to check if a slot is in a validity interval
-    def inInterval(slot: SlotNo, interval: ValidityInterval): Boolean =
-        (interval.invalidBefore, interval.invalidHereafter) match
-            case (None, None)              => true
-            case (None, Some(top))         => slot < top
-            case (Some(bottom), None)      => bottom <= slot
-            case (Some(bottom), Some(top)) => bottom <= slot && slot < top
+    def inInterval(slot: SlotNo, interval: ValidityInterval): Boolean = interval.contains(slot)
 
     /** Checks if less-than-equal comparison holds where Nothing is negative infinity
       * @return
       *   true if i <= j, false if i > j or j is SNothing
       */
-    def lteNegInfty(i: SlotNo, j: Option[SlotNo]): Boolean = j match
+    def lteNegInfty(i: Word64, j: Option[Word64]): Boolean = j match
         case None    => false // i > -∞
-        case Some(j) => i <= j
+        case Some(j) => i.compareUnsigned(j) <= 0
 
     /** Checks if less-than-equal comparison holds where Nothing is positive infinity
       * @return
       *   true if i <= j, false if i > j or i is SNothing
       */
-    def ltePosInfty(i: Option[SlotNo], j: SlotNo): Boolean = i match
+    def ltePosInfty(i: Option[Word64], j: Word64): Boolean = i match
         case None    => false // ∞ > j
-        case Some(i) => i <= j
+        case Some(i) => i.compareUnsigned(j) <= 0
+
+    /** The greatest number up to which a `Double`, which `ujson` holds, keeps every integer */
+    private val maxExactDouble = 1L << 53
+
+    /** A slot as a JSON number, or above 2^53 as a string, because `ujson` rounds such a number */
+    private def slotJson(slot: Word64): ujson.Value =
+        if slot.isLargeUnsigned || slot.toLong > maxExactDouble then ujson.Str(slot.toString)
+        else ujson.Num(slot.toLong.toDouble)
+
+    /** Reads what [[slotJson]] writes. A JSON number above 2^53 is already rounded. */
+    private def slotOf(json: ujson.Value): Word64 = json match
+        case ujson.Str(digits) => Word64.fromUnsignedString(digits)
+        case number            => Word64.fromBigInteger(BigDecimal(number.num).toBigInt.bigInteger)
 
     /** ReadWriter for Timelock in Blockfrost JSON format.
       *
@@ -365,6 +383,8 @@ object Timelock:
       *   - atLeast: `{"type": "atLeast", "required": n, "scripts": [...]}`
       *   - after: `{"type": "after", "slot": n}`
       *   - before: `{"type": "before", "slot": n}`
+      *
+      * A slot above 2^53 is written as a string.
       */
     given blockfrostReadWriter: upickle.default.ReadWriter[Timelock] = {
         import upickle.default.*
@@ -385,9 +405,9 @@ object Timelock:
                     "scripts" -> ujson.Arr.from(scripts.map(writeJs))
                   )
               case Timelock.TimeStart(slot) =>
-                  ujson.Obj("type" -> "after", "slot" -> slot)
+                  ujson.Obj("type" -> "after", "slot" -> slotJson(slot))
               case Timelock.TimeExpire(slot) =>
-                  ujson.Obj("type" -> "before", "slot" -> slot)
+                  ujson.Obj("type" -> "before", "slot" -> slotJson(slot))
               case Timelock.RequireGuard(_) =>
                   throw IllegalArgumentException(
                     "Blockfrost JSON has no form for a RequireGuard native script"
@@ -408,9 +428,9 @@ object Timelock:
                         json("scripts").arr.map(read[Timelock](_)).toIndexedSeq
                       )
                   case "after" =>
-                      Timelock.TimeStart(json("slot").num.toLong)
+                      Timelock.TimeStart(slotOf(json("slot")))
                   case "before" =>
-                      Timelock.TimeExpire(json("slot").num.toLong)
+                      Timelock.TimeExpire(slotOf(json("slot")))
                   case other =>
                       throw new RuntimeException(s"Unknown timelock script type: $other")
               }
@@ -446,15 +466,34 @@ object Timelock:
     /** [[fromOgmiosJson]] for a JSON tree that the caller already parsed. */
     private[cardano] def readOgmios(clause: Json): Timelock = {
         def scripts = clause("from").arr.map(readOgmios).toIndexedSeq
+        def slot = slotOf(clause)
         clause("clause").str match
             case "signature" => Signature(Hash(ByteString.fromHex(clause("from").str)))
             case "all"       => AllOf(scripts)
             case "any"       => AnyOf(scripts)
             case "some"      => MOf(clause("atLeast").num.toIntExact, scripts)
-            case "before"    => TimeExpire(clause("slot").num.toLongExact)
-            case "after"     => TimeStart(clause("slot").num.toLongExact)
+            case "before"    => TimeExpire(slot)
+            case "after"     => TimeStart(slot)
             case other => throw IllegalArgumentException(s"unknown native script clause: $other")
     }
+
+    /** Reads a Timelock script from the JSON tree of Blockfrost, in the format of
+      * [[blockfrostReadWriter]]. It keeps every number exact, where `ujson` holds a `Double`.
+      */
+    private[cardano] def readBlockfrost(json: Json): Timelock = {
+        def scripts = json("scripts").arr.map(readBlockfrost).toIndexedSeq
+        json("type").str match
+            case "sig"     => Signature(Hash(ByteString.fromHex(json("keyHash").str)))
+            case "all"     => AllOf(scripts)
+            case "any"     => AnyOf(scripts)
+            case "atLeast" => MOf(json("required").num.toIntExact, scripts)
+            case "after"   => TimeStart(slotOf(json))
+            case "before"  => TimeExpire(slotOf(json))
+            case other     => throw IllegalArgumentException(s"unknown native script type: $other")
+    }
+
+    private def slotOf(clause: Json): Word64 =
+        Word64.fromBigInteger(clause("slot").num.bigDecimal.toBigIntegerExact)
 
     import Doc.*
 

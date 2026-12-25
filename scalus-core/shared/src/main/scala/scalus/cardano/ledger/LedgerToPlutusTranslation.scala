@@ -358,8 +358,8 @@ object LedgerToPlutusTranslation {
       *   no longer affects the result; retained for source and binary compatibility.
       */
     def getInterval(
-        validityStartSlot: Option[Long],
-        ttl: Option[Long],
+        validityStartSlot: Option[Word64],
+        ttl: Option[Word64],
         slotConfig: SlotConfig,
         protocolVersion: MajorProtocolVersion
     ): v1.Interval = {
@@ -367,18 +367,18 @@ object LedgerToPlutusTranslation {
             case (None, None) => v1.Interval.always
             case (None, Some(validTo)) =>
                 val upper =
-                    v1.IntervalBound.finiteExclusive(BigInt(slotConfig.slotToTime(validTo)))
+                    v1.IntervalBound.finiteExclusive(slotConfig.slotToTime(validTo))
                 v1.Interval(v1.IntervalBound.negInf, upper)
             case (Some(validFrom), None) =>
                 v1.Interval(
-                  v1.IntervalBound.finiteInclusive(BigInt(slotConfig.slotToTime(validFrom))),
+                  v1.IntervalBound.finiteInclusive(slotConfig.slotToTime(validFrom)),
                   v1.IntervalBound.posInf
                 )
             case (Some(validFrom), Some(validTo)) =>
                 val lower =
-                    v1.IntervalBound.finiteInclusive(BigInt(slotConfig.slotToTime(validFrom)))
+                    v1.IntervalBound.finiteInclusive(slotConfig.slotToTime(validFrom))
                 val upper =
-                    v1.IntervalBound.finiteExclusive(BigInt(slotConfig.slotToTime(validTo)))
+                    v1.IntervalBound.finiteExclusive(slotConfig.slotToTime(validTo))
                 v1.Interval(lower, upper)
     }
 

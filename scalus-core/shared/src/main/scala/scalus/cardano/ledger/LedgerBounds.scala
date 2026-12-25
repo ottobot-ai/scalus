@@ -20,15 +20,6 @@ private[ledger] object LedgerBounds {
         require(size <= maxBytes, s"$what must be at most $maxBytes UTF-8 bytes, got $size")
     }
 
-    /** Reads a slot, which the ledger reads as a `Word64`: it fails below 0. It also fails from
-      * 2^63, which the ledger accepts below 2^64, because the slot is a `Long`.
-      */
-    def readSlot(r: Reader, what: String): SlotNo = {
-        val slot = r.readLong()
-        if slot < 0 then r.validationFailure(s"$what must not be negative, got $slot")
-        slot
-    }
-
     /** Reads a number that the ledger reads as a `Word16`: it fails below 0 and above 65535. */
     def readWord16(r: Reader, what: String): Int = {
         val value = r.readInt()

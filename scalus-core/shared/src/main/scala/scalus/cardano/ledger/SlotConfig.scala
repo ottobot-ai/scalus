@@ -20,6 +20,12 @@ case class SlotConfig(
         this(zeroTime, zeroSlot, slotLength, SlotConfig.DefaultEpochLength, 0)
 
     def slotToTime(slot: Long): Long = zeroTime + (slot - zeroSlot) * slotLength
+
+    /** The time of a slot that a transaction states, which can be any `Word64`: exact, where the
+      * time of a slot of the chain fits in a `Long`.
+      */
+    def slotToTime(slot: Word64): BigInt =
+        BigInt(zeroTime) + (BigInt(slot.toBigInteger) - zeroSlot) * slotLength
     def timeToSlot(time: Long): Long = zeroSlot + ((time - zeroTime) / slotLength)
 
     /** Epoch containing the given slot. Slots before `zeroSlot` are clamped to `zeroEpoch`. */

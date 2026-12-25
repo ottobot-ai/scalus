@@ -244,6 +244,19 @@ object Word64 {
       */
     def fromUnsignedInt(value: Int): Word64 = Word64(java.lang.Integer.toUnsignedLong(value))
 
+    /** Creates a Word64 from a `Long` that holds the number itself, not the bits of it.
+      *
+      * @throws IllegalArgumentException
+      *   if the value is negative
+      */
+    def fromLong(value: Long): Word64 = {
+        require(value >= 0, s"Value $value is negative")
+        Word64(value)
+    }
+
+    /** The order of the unsigned values */
+    given Ordering[Word64] = (x, y) => x.compareUnsigned(y)
+
     /** Word64 representing zero */
     val Zero: Word64 = Word64(0L)
 

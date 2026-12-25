@@ -30,7 +30,7 @@ case class TransactionBody private[ledger] (
     fee: Coin,
 
     /** Time-to-live (TTL) - transaction is invalid after this slot */
-    ttl: Option[Long] = None,
+    ttl: Option[Word64] = None,
 
     /** Certificates for delegation, stake operations, etc. */
     certificates: TaggedOrderedStrictSet[Certificate] = TaggedOrderedStrictSet.empty,
@@ -42,7 +42,7 @@ case class TransactionBody private[ledger] (
     auxiliaryDataHash: Option[AuxiliaryDataHash] = None,
 
     /** Transaction validity start (transaction is invalid before this slot) */
-    validityStartSlot: Option[Long] = None,
+    validityStartSlot: Option[Word64] = None,
 
     /** Minting operations */
     mint: Option[Mint] = None,
@@ -163,11 +163,11 @@ case class TransactionBody private[ledger] (
         inputs: TaggedSortedSet[TransactionInput] = this.inputs,
         outputs: IndexedSeq[Sized[TransactionOutput]] = this.outputs,
         fee: Coin = this.fee,
-        ttl: Option[Long] = this.ttl,
+        ttl: Option[Word64] = this.ttl,
         certificates: TaggedOrderedStrictSet[Certificate] = this.certificates,
         withdrawals: Option[Withdrawals] = this.withdrawals,
         auxiliaryDataHash: Option[AuxiliaryDataHash] = this.auxiliaryDataHash,
-        validityStartSlot: Option[Long] = this.validityStartSlot,
+        validityStartSlot: Option[Word64] = this.validityStartSlot,
         mint: Option[Mint] = this.mint,
         scriptDataHash: Option[ScriptDataHash] = this.scriptDataHash,
         collateralInputs: TaggedSortedSet[TransactionInput] = this.collateralInputs,
@@ -269,11 +269,11 @@ case class TransactionBody private[ledger] (
       inputs,
       outputs,
       fee,
-      ttl,
+      ttl.map(Word64(_)),
       certificates,
       withdrawals,
       auxiliaryDataHash,
-      validityStartSlot,
+      validityStartSlot.map(Word64(_)),
       mint,
       scriptDataHash,
       collateralInputs,
@@ -322,11 +322,11 @@ case class TransactionBody private[ledger] (
       inputs,
       outputs,
       fee,
-      ttl,
+      ttl.map(Word64(_)),
       certificates,
       withdrawals,
       auxiliaryDataHash,
-      validityStartSlot,
+      validityStartSlot.map(Word64(_)),
       mint,
       scriptDataHash,
       collateralInputs,
@@ -355,12 +355,12 @@ object TransactionBody:
         inputs: TaggedSortedSet[TransactionInput],
         outputs: IndexedSeq[Sized[TransactionOutput]],
         fee: Coin,
-        ttl: Option[Long] = None,
+        ttl: Option[Word64] = None,
         certificates: TaggedOrderedStrictSet[Certificate] =
             TaggedOrderedStrictSet.empty[Certificate],
         withdrawals: Option[Withdrawals] = None,
         auxiliaryDataHash: Option[AuxiliaryDataHash] = None,
-        validityStartSlot: Option[Long] = None,
+        validityStartSlot: Option[Word64] = None,
         mint: Option[Mint] = None,
         scriptDataHash: Option[ScriptDataHash] = None,
         collateralInputs: TaggedSortedSet[TransactionInput] =
@@ -443,11 +443,11 @@ object TransactionBody:
       inputs,
       outputs,
       fee,
-      ttl,
+      ttl.map(Word64(_)),
       certificates,
       withdrawals,
       auxiliaryDataHash,
-      validityStartSlot,
+      validityStartSlot.map(Word64(_)),
       mint,
       scriptDataHash,
       collateralInputs,
@@ -608,7 +608,7 @@ object TransactionBody:
             // TTL (key 3)
             value.ttl.foreach { ttl =>
                 w.writeInt(3)
-                w.writeLong(ttl)
+                w.write(ttl)
             }
 
             // Certificates (key 4)
@@ -631,7 +631,7 @@ object TransactionBody:
             // Validity start slot (key 8)
             value.validityStartSlot.foreach { slot =>
                 w.writeInt(8)
-                w.writeLong(slot)
+                w.write(slot)
             }
 
             // Mint (key 9)
@@ -764,11 +764,11 @@ object TransactionBody:
             var inputs: Option[TaggedSortedSet[TransactionInput]] = None
             var outputs: Option[IndexedSeq[Sized[TransactionOutput]]] = None
             var fee: Option[Coin] = None
-            var ttl: Option[Long] = None
+            var ttl: Option[Word64] = None
             var certificates = TaggedOrderedStrictSet.empty[Certificate]
             var withdrawals: Option[Withdrawals] = None
             var auxiliaryDataHash: Option[AuxiliaryDataHash] = None
-            var validityStartSlot: Option[Long] = None
+            var validityStartSlot: Option[Word64] = None
             var mint: Option[Mint] = None
             var scriptDataHash: Option[ScriptDataHash] = None
             var collateralInputs = TaggedSortedSet.empty[TransactionInput]
@@ -801,9 +801,7 @@ object TransactionBody:
                     fee = Some(r.read[Coin]())
                     true
                 case 3 => // TTL
-                    // a slot from 2^63 is kept as the negative `Long` of the same bits
-                    if r.hasOverLong && !r.overLongNegative then ttl = Some(r.readOverLong())
-                    else ttl = Some(LedgerBounds.readSlot(r, "The time to live"))
+                    ttl = Some(r.read[Word64]())
                     true
                 case 4 => // Certificates
                     certificates = r.read[TaggedOrderedStrictSet[Certificate]]()
@@ -815,7 +813,7 @@ object TransactionBody:
                     auxiliaryDataHash = Some(r.read[AuxiliaryDataHash]())
                     true
                 case 8 => // Validity start slot
-                    validityStartSlot = Some(LedgerBounds.readSlot(r, "The validity start"))
+                    validityStartSlot = Some(r.read[Word64]())
                     true
                 case 9 => // Mint
                     val assets = MultiAsset.read(r)

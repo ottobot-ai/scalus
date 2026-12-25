@@ -348,7 +348,7 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
         /** SlotNo generator - simplified implementation assuming SlotNo is a value class wrapping a
           * Long
           */
-        val genSlotNo: Gen[SlotNo] = Gen.choose(0L, Long.MaxValue)
+        val genSlotNo: Gen[Word64] = Arbitrary.arbitrary[Word64]
 
         /** Main Timelock generator with controlled recursion depth Uses Gen.sized to ensure
           * termination and reasonable test data
@@ -937,15 +937,15 @@ trait ArbitraryInstances extends scalus.cardano.address.ArbitraryInstances {
       * each is set with chance 1/2, and a `ttl` is at least the start, up to 10^6 slots later; in
       * 10 % both are any slot, so that a codec sees a `ttl` before the start too.
       */
-    private def genValidityInterval: Gen[(Option[Long], Option[Long])] = {
+    private def genValidityInterval: Gen[(Option[Word64], Option[Word64])] = {
         val consistent =
             for
                 start <- genOptional(Gen.choose(0L, 200_000_000L))
                 ttl <- genOptional(Gen.choose(0L, 1_000_000L).map(_ + start.getOrElse(0L)))
-            yield (start, ttl)
+            yield (start.map(Word64.fromLong), ttl.map(Word64.fromLong))
         val any = Gen.zip(
-          genOptional(Gen.choose(0L, Long.MaxValue)),
-          genOptional(Gen.choose(0L, Long.MaxValue))
+          genOptional(Arbitrary.arbitrary[Word64]),
+          genOptional(Arbitrary.arbitrary[Word64])
         )
         Gen.frequency(9 -> consistent, 1 -> any)
     }

@@ -289,10 +289,12 @@ class ArbitraryInstancesQualityTest extends AnyFunSuite {
         assertShare(bodies, "no withdrawal", 0.252)(_.withdrawals.isEmpty)
         assertShare(bodies, "no ttl", 0.25)(_.ttl.isEmpty)
         assertShare(bodies, "ttl and validity start, in order", 0.118)(b =>
-            b.ttl.zip(b.validityStartSlot).exists((ttl, start) => ttl >= start)
+            b.ttl.zip(b.validityStartSlot).exists((ttl, start) => ttl.compareUnsigned(start) >= 0)
         )
         // [gen.cover.cross-field]: only the 10 % wide part may put the ttl first
-        val inverted = bodies.count(b => b.ttl.zip(b.validityStartSlot).exists((t, s) => t < s))
+        val inverted = bodies.count(b =>
+            b.ttl.zip(b.validityStartSlot).exists((t, s) => t.compareUnsigned(s) < 0)
+        )
         assert(
           inverted.toDouble / bodies.size < 0.05,
           s"$inverted bodies with a ttl before the start"

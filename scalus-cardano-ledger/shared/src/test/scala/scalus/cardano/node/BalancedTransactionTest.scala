@@ -3,6 +3,7 @@ package scalus.cardano.node
 import org.scalatest.funsuite.AnyFunSuite
 import scalus.cardano.address.{Address, Network, StakeAddress, StakePayload}
 import scalus.cardano.ledger.*
+import scalus.cardano.ledger.TransactionWitnessSet.given
 import scalus.cardano.ledger.utils.TxBalance
 import scalus.cardano.node.emulator.ChainConfig
 import scalus.cardano.txbuilder.{TransactionBuilder, TxBuilder}
@@ -73,11 +74,13 @@ abstract class BalancedTransactionTest extends AnyFunSuite {
     ): Seq[String] = failures(isValid, Coin(deposits))(change)
 
     /** The names of the failures of a transaction that spends the script UTxO, changes its body
-      * with `change`, and takes `deposits`, adding it if negative, from Alice's change output.
+      * with `change`, and takes `deposits`, adding it if negative, from Alice's change output. Its
+      * witnesses hold `nativeScripts` too.
       */
     protected def failures(
         isValid: Boolean,
-        deposits: Coin
+        deposits: Coin,
+        nativeScripts: Seq[Script.Native] = Nil
     )(change: TransactionBody => TransactionBody): Seq[String] = {
         val script = if isValid then alwaysOk else alwaysFails
         val e = emulator(script)
@@ -100,6 +103,7 @@ abstract class BalancedTransactionTest extends AnyFunSuite {
                 )
             }
             .copy(isValid = isValid)
+            .withWitness(w => w.copy(nativeScripts = TaggedSortedMap(nativeScripts*)))
         val signed = Bob.signer.sign(Alice.signer.sign(tx))
         val received = Transaction.fromCbor(signed.toCbor)(using params.protocolVersion)
         e.ledgerFailures(received).flatMap(TransactionException.ledgerNames)

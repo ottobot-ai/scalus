@@ -3,6 +3,7 @@ package scalus.cardano.node
 import scalus.uplc.builtin.{ByteString, Data}
 import scalus.cardano.address.{Address, Network, ShelleyAddress}
 import scalus.cardano.ledger.*
+import scalus.json.Json
 import scalus.utils.Hex.hexToBytes
 import sttp.client4.*
 import sttp.model.StatusCode
@@ -91,12 +92,16 @@ class BlockfrostProvider(
     // ── Generic fetch helpers ───────────────────────────────────────────────
 
     /** Fetch a single JSON value from a path. Throws on non-success. */
-    private def fetchJson(path: String): Future[ujson.Value] = {
+    private def fetchJson(path: String): Future[ujson.Value] =
+        fetchText(path).map(ujson.read(_, trace = false))
+
+    /** Fetch the body of a path. Throws on non-success. */
+    private def fetchText(path: String): Future[String] = {
         val url = s"$apiUrl$path"
         rateLimited(basicRequest.get(uri"$url").headers(headers).send(backend)).map { response =>
             if response.code.isSuccess then
                 response.body match
-                    case Right(body) => ujson.read(body, trace = false)
+                    case Right(body) => body
                     case Left(error) =>
                         throw RuntimeException(s"Failed to fetch $path: $error")
             else
@@ -918,9 +923,12 @@ class BlockfrostProvider(
               val resolved = fetchScriptInfo(hex).flatMap { info =>
                   info.scriptType match
                       case "timelock" =>
-                          fetchScriptJson(hex).map { json =>
+                          fetchText(s"/scripts/$hex/json").map { body =>
                               ScriptRef(
-                                BlockfrostProvider.buildNativeScript(scriptHash, json("json"))
+                                BlockfrostProvider.buildNativeScript(
+                                  scriptHash,
+                                  Json.read(body)("json")
+                                )
                               )
                           }
                       case plutusType =>
@@ -1316,9 +1324,9 @@ object BlockfrostProvider {
       */
     private[node] def buildNativeScript(
         expectedHash: ScriptHash,
-        timelockJson: ujson.Value
+        timelockJson: Json
     ): Script = {
-        val timelock = read[Timelock](timelockJson)(using Timelock.blockfrostReadWriter)
+        val timelock = Timelock.readBlockfrost(timelockJson)
         val script = Script.Native(timelock)
         if script.scriptHash != expectedHash then
             throw RuntimeException(

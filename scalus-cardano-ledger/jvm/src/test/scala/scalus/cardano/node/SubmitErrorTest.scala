@@ -193,7 +193,7 @@ class SubmitErrorTest extends AnyFunSuite {
     test("fromException maps OutsideValidityIntervalException to TransactionExpired") {
         val ex = TransactionException.OutsideValidityIntervalException(
           sampleTxHash,
-          ValidityInterval(Some(0), Some(100)),
+          ValidityInterval(Some(Word64(0)), Some(Word64(100))),
           slot = 200
         )
         val error = SubmitError.fromException(ex)
@@ -307,7 +307,7 @@ class SubmitErrorTest extends AnyFunSuite {
           ) -> "UtxoNotAvailable",
           TransactionException.OutsideValidityIntervalException(
             sampleTxHash,
-            ValidityInterval(Some(0), Some(100)),
+            ValidityInterval(Some(Word64(0)), Some(Word64(100))),
             slot = 200
           ) -> "TransactionExpired",
           TransactionException.ValueNotConservedUTxOException(

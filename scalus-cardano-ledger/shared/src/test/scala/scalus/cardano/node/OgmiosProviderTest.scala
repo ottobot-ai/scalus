@@ -392,7 +392,9 @@ class OgmiosProviderTest extends AsyncFunSuite {
             val timelock = Timelock.AllOf(
               IndexedSeq(
                 Timelock.Signature(keyHashValue),
-                Timelock.AnyOf(IndexedSeq(Timelock.TimeExpire(100), Timelock.TimeStart(50))),
+                Timelock.AnyOf(
+                  IndexedSeq(Timelock.TimeExpire(Word64(100)), Timelock.TimeStart(Word64(50)))
+                ),
                 Timelock.MOf(1, IndexedSeq(Timelock.Signature(keyHashValue)))
               )
             )

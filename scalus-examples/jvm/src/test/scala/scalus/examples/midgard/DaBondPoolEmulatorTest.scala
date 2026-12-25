@@ -201,7 +201,7 @@ class DaBondPoolEmulatorTest extends AnyFunSuite, ScalusTest, BudgetPinsSuite {
                     poolValue(afterTopUp),
                     DaBondPoolDatum.Withdrawing(unlockAt).toData
                   )
-                  .validDuring(ValidityInterval(Some(start), Some(end)))
+                  .validDuring(ValidityInterval(Some(Word64(start)), Some(Word64(end))))
                   .requireSignatures(quorumKeys)
                   .complete(availableUtxos = aliceUtxos, sponsor = alice)
                   .sign(quorumSigner)
@@ -249,7 +249,7 @@ class DaBondPoolEmulatorTest extends AnyFunSuite, ScalusTest, BudgetPinsSuite {
                 poolValue(afterTopUp - withdrawAmount),
                 DaBondPoolDatum.Bonded.toData
               )
-              .validDuring(ValidityInterval(Some(emulator.currentSlotSync), None))
+              .validDuring(ValidityInterval(Some(Word64(emulator.currentSlotSync)), None))
               .requireSignatures(quorumKeys)
               .complete(availableUtxos = aliceUtxos, sponsor = alice)
               .sign(quorumSigner)

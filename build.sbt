@@ -535,6 +535,26 @@ lazy val scalus = crossProject(JSPlatform, JVMPlatform, NativePlatform)
       // scalacOptions += "-Yretain-trees",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The slots that a transaction states are Word64 (in the spirit of #566), a recorded break
+        // listed under Upgrading in CHANGELOG.md.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.Timelock#TimeStart*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Timelock#TimeStart*"
+        ),
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.ledger.Timelock#TimeExpire*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Timelock#TimeExpire*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Timelock.lteNegInfty"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.ledger.Timelock.ltePosInfty"
+        ),
         // The index of a redeemer is a Long, for a Word32 (#566), a recorded break listed under
         // Upgrading in CHANGELOG.md.
         ProblemFilters.exclude[IncompatibleResultTypeProblem]("scalus.cardano.ledger.Redeemer.*"),
@@ -1403,6 +1423,32 @@ lazy val scalusCardanoLedger = crossProject(JSPlatform, JVMPlatform)
       name := "scalus-cardano-ledger",
       mimaPreviousArtifacts := Set(organization.value %% name.value % scalusCompatibleVersion),
       mimaBinaryIssueFilters ++= Seq(
+        // The slots that a transaction states are Word64 (in the spirit of #566), a recorded break
+        // listed under Upgrading in CHANGELOG.md.
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.txbuilder.TransactionBuilderStep#ValidityStartSlot*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.txbuilder.TransactionBuilderStep#ValidityStartSlot*"
+        ),
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.txbuilder.TransactionBuilderStep#ValidityEndSlot*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.txbuilder.TransactionBuilderStep#ValidityEndSlot*"
+        ),
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.txbuilder.StepError#ValidityStartSlotAlreadySet*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.txbuilder.StepError#ValidityStartSlotAlreadySet*"
+        ),
+        ProblemFilters.exclude[IncompatibleResultTypeProblem](
+          "scalus.cardano.txbuilder.StepError#ValidityEndSlotAlreadySet*"
+        ),
+        ProblemFilters.exclude[IncompatibleMethTypeProblem](
+          "scalus.cardano.txbuilder.StepError#ValidityEndSlotAlreadySet*"
+        ),
         // The lovelace amounts in ConwayProtocolParams are `Coin` (#566), as in ProtocolParams.
         ProblemFilters.exclude[IncompatibleResultTypeProblem](
           "scalus.cardano.ledger.ConwayProtocolParams.*"

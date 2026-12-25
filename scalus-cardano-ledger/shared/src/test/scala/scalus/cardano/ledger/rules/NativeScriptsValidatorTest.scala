@@ -141,34 +141,34 @@ class NativeScriptsValidatorTest extends AnyFunSuite, ValidatorRulesTestKit {
     }
 
     test("NativeScriptsValidator success with TimeStart script within validity interval") {
-        val nativeScript = Timelock.TimeStart(100L)
+        val nativeScript = Timelock.TimeStart(Word64(100L))
         val transaction =
-            withScript(spendBody.copy(validityStartSlot = Some(150L)), nativeScript)
+            withScript(spendBody.copy(validityStartSlot = Some(Word64(150L))), nativeScript)
 
         val result = validate(NativeScriptsValidator, lockedBy(nativeScript), transaction)
         assert(result.isRight)
     }
 
     test("NativeScriptsValidator failure with TimeStart script outside validity interval") {
-        val nativeScript = Timelock.TimeStart(100L)
+        val nativeScript = Timelock.TimeStart(Word64(100L))
         val transaction =
-            withScript(spendBody.copy(validityStartSlot = Some(50L)), nativeScript)
+            withScript(spendBody.copy(validityStartSlot = Some(Word64(50L))), nativeScript)
 
         val result = validate(NativeScriptsValidator, lockedBy(nativeScript), transaction)
         assertNativeScriptsFailure(result)
     }
 
     test("NativeScriptsValidator success with TimeExpire script within validity interval") {
-        val nativeScript = Timelock.TimeExpire(200L)
-        val transaction = withScript(spendBody.copy(ttl = Some(150L)), nativeScript)
+        val nativeScript = Timelock.TimeExpire(Word64(200L))
+        val transaction = withScript(spendBody.copy(ttl = Some(Word64(150L))), nativeScript)
 
         val result = validate(NativeScriptsValidator, lockedBy(nativeScript), transaction)
         assert(result.isRight)
     }
 
     test("NativeScriptsValidator failure with TimeExpire script outside validity interval") {
-        val nativeScript = Timelock.TimeExpire(100L)
-        val transaction = withScript(spendBody.copy(ttl = Some(150L)), nativeScript)
+        val nativeScript = Timelock.TimeExpire(Word64(100L))
+        val transaction = withScript(spendBody.copy(ttl = Some(Word64(150L))), nativeScript)
 
         val result = validate(NativeScriptsValidator, lockedBy(nativeScript), transaction)
         assertNativeScriptsFailure(result)

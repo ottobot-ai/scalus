@@ -51,7 +51,7 @@ class TransactionBodyMapTest extends AnyFunSuite with TransactionBodyCbor {
         for pv <- Seq(v7, v9, v12) do
             val expected = body(pv)(fields*).get
             assert(body(pv, indefinite = true)(fields*).get == expected)
-            assert(expected.fee == Coin(0) && expected.ttl.contains(10L))
+            assert(expected.fee == Coin(0) && expected.ttl.contains(Word64(10)))
             assert(expected.inputs.toSeq == Seq(input("01")))
     }
 

@@ -282,12 +282,19 @@ object StandardTxVariations {
 
             slotsAround(deadline).map { slot =>
                 txTemplate.builder
-                    .validDuring(ValidityInterval(Some(slot - 100), Some(slot + 100)))
+                    .validDuring(slots(slot - 100, slot + 100))
                     .complete(reader, txTemplate.sponsor)
                     .map(_.sign(txTemplate.signer).transaction)
             }
         }
     }
+
+    /** The slots from `from`, or from slot 0 if `from` is before it, to before `until` */
+    private def slots(from: SlotNo, until: SlotNo): ValidityInterval =
+        ValidityInterval(
+          Some(Word64.fromLong(from.max(0))),
+          Some(Word64.fromLong(until.max(0)))
+        )
 
     /** No validity range - removes time constraints from base tx. */
     def noValidityRange[S](): TxVariations[S] = new TxVariations[S] {
@@ -316,7 +323,7 @@ object StandardTxVariations {
 
             txTemplate.builder
                 .validDuring(
-                  ValidityInterval(Some(currentSlot - 1000), Some(currentSlot + oneYearInSlots))
+                  slots(currentSlot - 1000, currentSlot + oneYearInSlots)
                 )
                 .complete(reader, txTemplate.sponsor)
                 .map(b => Seq(b.sign(txTemplate.signer).transaction))

@@ -1459,11 +1459,11 @@ case class TxBuilder(
       * The timestamp is converted to a slot number using the environment's slot configuration.
       *
       * @param from
-      *   the earliest valid time for the transaction
+      *   the earliest valid time for the transaction. A time before slot 0 gives slot 0.
       */
     def validFrom(from: Instant): TxBuilder = {
         val slot = env.slotConfig.timeToSlot(from.toEpochMilli)
-        addSteps(TransactionBuilderStep.ValidityStartSlot(slot))
+        addSteps(TransactionBuilderStep.ValidityStartSlot(Word64.fromLong(slot.max(0))))
     }
 
     /** Sets the latest time until which the transaction is valid.
@@ -1473,10 +1473,12 @@ case class TxBuilder(
       *
       * @param to
       *   the latest valid time for the transaction (exclusive)
+      * @throws IllegalArgumentException
+      *   if the time is before slot 0: no transaction is valid until then
       */
     def validTo(to: Instant): TxBuilder = {
         val slot = env.slotConfig.timeToSlot(to.toEpochMilli)
-        addSteps(TransactionBuilderStep.ValidityEndSlot(slot))
+        addSteps(TransactionBuilderStep.ValidityEndSlot(Word64.fromLong(slot)))
     }
 
     /** Builds and finalizes the transaction.

@@ -908,15 +908,21 @@ class TxBuilderCompleteTest extends AnyFunSuite, ArbitraryInstances {
         val provider = Emulator.withOutputs(adaOutput(Alice.address, 100))
 
         val tx = TxBuilder(testEnv)
-            .validFrom(Instant.ofEpochSecond(1000))
-            .validTo(Instant.ofEpochSecond(2000))
+            .validFrom(testEnv.slotConfig.slotToInstant(1000))
+            .validTo(testEnv.slotConfig.slotToInstant(2000))
             .payTo(Bob.address, Value.ada(10))
             .complete(provider, Alice.address)
             .await()
             .transaction
 
-        assert(tx.body.value.validityStartSlot.isDefined, "Should preserve validFrom")
-        assert(tx.body.value.ttl.isDefined, "Should preserve validTo (TTL)")
+        assert(tx.body.value.validityStartSlot.contains(Word64(1000)), "Should preserve validFrom")
+        assert(tx.body.value.ttl.contains(Word64(2000)), "Should preserve validTo (TTL)")
+    }
+
+    test("a transaction is valid from slot 0 when its start is before the chain's") {
+        val builder = TxBuilder(testEnv).validFrom(Instant.EPOCH)
+        assert(builder.steps == Seq(TransactionBuilderStep.ValidityStartSlot(Word64.Zero)))
+        assertThrows[IllegalArgumentException](builder.validTo(Instant.EPOCH))
     }
 
     // ============================================================================

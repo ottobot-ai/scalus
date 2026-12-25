@@ -231,13 +231,13 @@ object StepError {
             s"The fee (${currentFee.toBigInt}) is already set. You cannot set the fee more than once."
     }
 
-    case class ValidityStartSlotAlreadySet(slot: Long, step: TransactionBuilderStep)
+    case class ValidityStartSlotAlreadySet(slot: Word64, step: TransactionBuilderStep)
         extends StepError {
         override def explain: String =
             s"The validity start slot ($slot) is already set. You cannot set the validity start slot more than once."
     }
 
-    case class ValidityEndSlotAlreadySet(slot: Long, step: TransactionBuilderStep)
+    case class ValidityEndSlotAlreadySet(slot: Word64, step: TransactionBuilderStep)
         extends StepError {
         override def explain: String =
             s"The validity end slot ($slot) is already set. You cannot set the validity end slot more than once."

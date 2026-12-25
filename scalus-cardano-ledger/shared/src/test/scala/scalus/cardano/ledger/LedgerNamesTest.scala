@@ -94,7 +94,7 @@ class LedgerNamesTest extends AnyFunSuite, ArbitraryInstances {
           Seq("BabbageOutputTooSmallUTxO"),
       OutputsHaveTooBigValueStorageSizeException(txId, 10, Seq.empty, None) ->
           Seq("OutputTooBigUTxO"),
-      OutsideValidityIntervalException(txId, ValidityInterval(None, Some(1)), 2) ->
+      OutsideValidityIntervalException(txId, ValidityInterval(None, Some(Word64(1))), 2) ->
           Seq("OutsideValidityIntervalUTxO"),
       ValueNotConservedUTxOException(txId, Value.zero, Value.lovelace(1)) ->
           Seq("ValueNotConservedUTxO"),

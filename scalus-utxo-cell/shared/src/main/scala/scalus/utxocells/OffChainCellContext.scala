@@ -3,7 +3,7 @@ package scalus.utxocells
 import scala.collection.mutable.ListBuffer
 import scalus.uplc.builtin.{ByteString, Data}
 import scalus.cardano.address.Network
-import scalus.cardano.ledger.{AddrKeyHash, AssetName, CardanoInfo, Output, Utxo, Value as LedgerValue}
+import scalus.cardano.ledger.{AddrKeyHash, AssetName, CardanoInfo, Output, Utxo, Value as LedgerValue, Word64}
 import scalus.cardano.txbuilder.{ScriptSource, TransactionBuilderStep, TwoArgumentPlutusScriptWitness}
 import scalus.cardano.onchain.plutus.v1 as onchain
 
@@ -109,12 +109,12 @@ class OffChainCellTxInfo(
 
     override def requireValidAfter(time: onchain.PosixTime): Unit = {
         val slot = env.slotConfig.timeToSlot(time.toLong)
-        steps += TransactionBuilderStep.ValidityStartSlot(slot)
+        steps += TransactionBuilderStep.ValidityStartSlot(Word64.fromLong(slot.max(0)))
     }
 
     override def requireValidBefore(time: onchain.PosixTime): Unit = {
         val slot = env.slotConfig.timeToSlot(time.toLong)
-        steps += TransactionBuilderStep.ValidityEndSlot(slot)
+        steps += TransactionBuilderStep.ValidityEndSlot(Word64.fromLong(slot))
     }
 }
 

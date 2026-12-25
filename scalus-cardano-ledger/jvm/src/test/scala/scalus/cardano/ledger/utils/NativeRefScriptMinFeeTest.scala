@@ -36,7 +36,7 @@ class NativeRefScriptMinFeeTest extends AnyFunSuite {
         IndexedSeq(
           Timelock.Signature(Hash(platform.blake2b_224(ByteString.fromString("key1")))),
           Timelock.Signature(Hash(platform.blake2b_224(ByteString.fromString("key2")))),
-          Timelock.TimeStart(1000L)
+          Timelock.TimeStart(Word64(1000L))
         )
       )
     )

@@ -173,7 +173,7 @@ class JsUtxoTest extends AnyFunSuite {
             val record = js.Dynamic.literal(`type` = "PlutusV2", script = script)
             assert(utxo.withScriptRef(record).output.scriptRef.contains(expected))
 
-        val native = Timelock.TimeStart(5)
+        val native = Timelock.TimeStart(Word64(5))
         val record = js.Dynamic.literal(`type` = "Native", script = Hex.bytesToHex(native.toCbor))
         assert(
           utxo.withScriptRef(record).output.scriptRef.contains(ScriptRef(Script.Native(native)))
@@ -223,7 +223,7 @@ class JsUtxoTest extends AnyFunSuite {
 
     test("toObject carries script") {
         // spec [SC-11b]
-        val native = Hex.bytesToHex(Timelock.TimeStart(5).toCbor)
+        val native = Hex.bytesToHex(Timelock.TimeStart(Word64(5)).toCbor)
         val utxo = JsUtxo
             .wrap(TransactionInput(hash, 0), TransactionOutput(address, Value.ada(1)))
             .withScriptRef(js.Dynamic.literal(`type` = "Native", script = native))
@@ -248,7 +248,8 @@ class JsUtxoTest extends AnyFunSuite {
               .toHex
         )
         assert(
-          JsHashes.scriptHash(record) != Script.Native(Timelock.TimeStart(10)).scriptHash.toHex
+          JsHashes
+              .scriptHash(record) != Script.Native(Timelock.TimeStart(Word64(10))).scriptHash.toHex
         )
     }
 
@@ -265,7 +266,7 @@ class JsUtxoTest extends AnyFunSuite {
         val scriptRef =
             JsCbor.encode(ScriptRef(Script.PlutusV3(ByteString.unsafeFromArray(single))))
         assert(JsHashes.scriptHash(scriptRef) == expected)
-        val native = Timelock.TimeStart(5)
+        val native = Timelock.TimeStart(Word64(5))
         val nativeRecord =
             js.Dynamic.literal(`type` = "Native", script = Hex.bytesToHex(native.toCbor))
         assert(JsHashes.scriptHash(nativeRecord) == native.scriptHash.toHex)

@@ -16,7 +16,7 @@ class NativeScriptTest extends AnyFunSuite {
     /** `RequireTimeAfter 10` with the slot in 5 bytes: valid, but not the minimal encoding. */
     private val probeHex = "82041a0000000a"
     private val canonicalHex = "82040a"
-    private val probeTimelock = Timelock.TimeStart(10)
+    private val probeTimelock = Timelock.TimeStart(Word64(10))
 
     private val address: Address = ShelleyAddress(
       Network.Testnet,
@@ -106,7 +106,7 @@ class NativeScriptTest extends AnyFunSuite {
       */
     private val indefiniteHex = "9f019f9f040affffff"
     private val nestedCanonicalHex = "8201818204" + "0a"
-    private val nestedTimelock = Timelock.AllOf(IndexedSeq(Timelock.TimeStart(10)))
+    private val nestedTimelock = Timelock.AllOf(IndexedSeq(Timelock.TimeStart(Word64(10))))
 
     /** Tag 24 around a CBOR byte string shorter than 24 bytes. */
     private def tag24(hex: String): String = f"d818${0x40 + hex.length / 2}%02x$hex"

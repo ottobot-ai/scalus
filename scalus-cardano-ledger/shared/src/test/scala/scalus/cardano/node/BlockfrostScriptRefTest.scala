@@ -2,6 +2,7 @@ package scalus.cardano.node
 
 import org.scalatest.funsuite.AnyFunSuite
 import io.bullet.borer.Cbor
+import scalus.json.Json
 import scalus.cardano.ledger.*
 import scalus.uplc.builtin.ByteString
 
@@ -62,7 +63,7 @@ class BlockfrostScriptRefTest extends AnyFunSuite {
         val keyHash = "c0ffee0123456789abcdef0123456789abcdef0123456789abcdef01"
         val timelock = Timelock.Signature(AddrKeyHash.fromHex(keyHash))
         val expected = Script.Native(timelock)
-        val json = ujson.Obj("type" -> "sig", "keyHash" -> keyHash)
+        val json = Json.read(s"""{"type": "sig", "keyHash": "$keyHash"}""")
         assert(BlockfrostProvider.buildNativeScript(expected.scriptHash, json) == expected)
 
         val wrongHash = expectedV2.scriptHash

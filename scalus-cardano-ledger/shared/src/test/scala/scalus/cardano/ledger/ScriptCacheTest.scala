@@ -44,7 +44,7 @@ class ScriptCacheTest extends AnyFunSuite {
 
     test("native scripts pass through uncached") {
         val cache = new ScriptCache(4)
-        val native = Script.Native(Timelock.TimeStart(0))
+        val native = Script.Native(Timelock.TimeStart(Word64(0)))
         assert(cache.intern(native) eq native)
         assert(cache.size == 0)
     }

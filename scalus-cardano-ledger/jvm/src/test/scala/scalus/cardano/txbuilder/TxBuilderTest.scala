@@ -123,11 +123,11 @@ class TxBuilderTest extends AnyFunSuite, scalus.cardano.ledger.ArbitraryInstance
 
         assert(tx.body.value.validityStartSlot.isDefined)
         assert(
-          tx.body.value.validityStartSlot.get == testEnv.slotConfig.instantToSlot(validFrom)
+          tx.body.value.validityStartSlot.get == Word64(testEnv.slotConfig.instantToSlot(validFrom))
         )
 
         assert(tx.body.value.ttl.isDefined)
-        assert(tx.body.value.ttl.get == testEnv.slotConfig.instantToSlot(validTo))
+        assert(tx.body.value.ttl.get == Word64(testEnv.slotConfig.instantToSlot(validTo)))
     }
 
     test("TxBuilder mint with script and payTo sends minted tokens to specified output") {

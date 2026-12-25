@@ -32,13 +32,13 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(None, Some(1000)) slot = 999 success"
+      "OutsideValidityIntervalValidator ValidityInterval(None, Some(Word64(1000))) slot = 999 success"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 999L))
 
         val validityInterval = ValidityInterval(
           invalidBefore = None,
-          invalidHereafter = Some(1000L)
+          invalidHereafter = Some(Word64(1000L))
         )
 
         val transaction = txWithin(validityInterval)
@@ -50,13 +50,13 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(None, Some(1000)) slot = 1000 failure"
+      "OutsideValidityIntervalValidator ValidityInterval(None, Some(Word64(1000))) slot = 1000 failure"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 1000L))
 
         val validityInterval = ValidityInterval(
           invalidBefore = None,
-          invalidHereafter = Some(1000L)
+          invalidHereafter = Some(Word64(1000L))
         )
 
         val transaction = txWithin(validityInterval)
@@ -68,12 +68,12 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(Some(500), None) slot = 500 success"
+      "OutsideValidityIntervalValidator ValidityInterval(Some(Word64(500)), None) slot = 500 success"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 500L))
 
         val validityInterval = ValidityInterval(
-          invalidBefore = Some(500L),
+          invalidBefore = Some(Word64(500L)),
           invalidHereafter = None
         )
 
@@ -86,12 +86,12 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(Some(500), None) slot = 499 failure"
+      "OutsideValidityIntervalValidator ValidityInterval(Some(Word64(500)), None) slot = 499 failure"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 499L))
 
         val validityInterval = ValidityInterval(
-          invalidBefore = Some(500L),
+          invalidBefore = Some(Word64(500L)),
           invalidHereafter = None
         )
 
@@ -104,13 +104,13 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(Some(500), Some(1000)) slot = 700 success"
+      "OutsideValidityIntervalValidator ValidityInterval(Some(Word64(500)), Some(Word64(1000))) slot = 700 success"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 700L))
 
         val validityInterval = ValidityInterval(
-          invalidBefore = Some(500L),
-          invalidHereafter = Some(1000L)
+          invalidBefore = Some(Word64(500L)),
+          invalidHereafter = Some(Word64(1000L))
         )
 
         val transaction = txWithin(validityInterval)
@@ -122,13 +122,13 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(Some(500), Some(1000)) slot = 499 failure"
+      "OutsideValidityIntervalValidator ValidityInterval(Some(Word64(500)), Some(Word64(1000))) slot = 499 failure"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 499L))
 
         val validityInterval = ValidityInterval(
-          invalidBefore = Some(500L),
-          invalidHereafter = Some(1000L)
+          invalidBefore = Some(Word64(500L)),
+          invalidHereafter = Some(Word64(1000L))
         )
 
         val transaction = txWithin(validityInterval)
@@ -140,13 +140,13 @@ class OutsideValidityIntervalValidatorTest extends AnyFunSuite, ValidatorRulesTe
     }
 
     test(
-      "OutsideValidityIntervalValidator ValidityInterval(Some(500), Some(1000)) slot = 1000 failure"
+      "OutsideValidityIntervalValidator ValidityInterval(Some(Word64(500)), Some(Word64(1000))) slot = 1000 failure"
     ) {
         val context = Context(env = UtxoEnv.default.copy(slot = 1000L))
 
         val validityInterval = ValidityInterval(
-          invalidBefore = Some(500L),
-          invalidHereafter = Some(1000L)
+          invalidBefore = Some(Word64(500L)),
+          invalidHereafter = Some(Word64(1000L))
         )
 
         val transaction = txWithin(validityInterval)
