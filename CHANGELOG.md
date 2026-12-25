@@ -295,6 +295,8 @@
 
 ### Fixed
 
+- A negative metadata label fails to decode, as in the ledger, and so does any negative integer read as
+  a `Word64`; it was read as the unsigned number of the same bits, and accepted.
 - A transaction with a negative time to live or validity start fails to decode, as in the ledger, and
   so does a native script with a negative slot; a negative validity start was accepted.
 - A committee update that adds a member whose term ends below 0 fails to decode, as in the ledger; with

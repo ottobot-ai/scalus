@@ -270,14 +270,17 @@ object Word64 {
     /** CBOR decoder for Word64.
       *
       * Handles both regular CBOR integers and big integers, ensuring proper unsigned interpretation
-      * of the decoded value.
+      * of the decoded value. A negative integer fails, as in cborg's `decodeWord64`.
       */
     given Decoder[Word64] with
         def read(reader: Reader): Word64 =
             import io.bullet.borer.DataItem as DI
             reader.dataItem() match
                 case DI.Int | DI.Long =>
-                    Word64(reader.readLong())
+                    val value = reader.readLong()
+                    if value < 0 then
+                        reader.validationFailure(s"A Word64 must not be negative, got $value")
+                    Word64(value)
                 case DI.OverLong =>
                     // Handle big integers that exceed Long range
                     Word64.fromBigInteger(reader.read[BigInteger]())
