@@ -135,7 +135,17 @@ object Value:
     private[ledger] def read(r: Reader, assetsVersion: ProtocolVersion)(using
         pv: ProtocolVersion
     ): Value =
-        if r.hasArrayHeader || (r.hasArrayStart && pv >= ProtocolVersion.dijkstraPV) then
+        // The ledger reads the pair with `decodeRecordNamed` from version 12, which takes an array of
+        // indefinite length too, and with `RecD` below it (`decodeValuePair` in Mary/Value.hs), see
+        // [[LedgerRecord.readBefore12]]
+        if pv < ProtocolVersion.dijkstraPV && (r.hasArrayHeader || r.hasArrayStart) then
+            // before Mary a value is an amount, so none is in the odd form
+            if pv < ProtocolVersion.maryPV then LedgerRecord.requireDefinite(r)
+            LedgerRecord.readBefore12(r, 2, "MultiAssetValue") { r =>
+                val coin = r.read[Coin]()
+                new Value(coin, MultiAsset.readOutput(r, assetsVersion))
+            }
+        else if r.hasArrayHeader || r.hasArrayStart then
             val unbounded = r.readArrayOpen(2)
             val coin = r.read[Coin]()
             val multiAsset = MultiAsset.readOutput(r, assetsVersion)

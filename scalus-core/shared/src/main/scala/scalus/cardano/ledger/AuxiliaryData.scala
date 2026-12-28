@@ -455,20 +455,26 @@ object AuxiliaryData:
                 case DI.ArrayHeader | DI.ArrayStart =>
                     // MetadataWithScripts format, a record of 2, which may be of an indefinite
                     // length from protocol version 12
-                    if pv < ProtocolVersion.dijkstraPV then LedgerRecord.requireDefinite(r)
-                    val indefinite = r.tryReadArrayStart()
-                    if !indefinite then
-                        val size = r.readArrayHeader()
-                        if size != 2 then
-                            r.validationFailure(
-                              s"Expected 2 elements for MetadataWithScripts, got $size"
-                            )
-
-                    val metadata = readMetadata()
-                    val scripts = r.read[IndexedSeq[Timelock]]()
-                    if indefinite && !r.tryReadBreak() then
-                        r.validationFailure("Expected 2 elements for MetadataWithScripts")
-                    AuxiliaryData.MetadataWithScripts(metadata, scripts)
+                    def readFields(r: Reader) = {
+                        val metadata = readMetadata()
+                        AuxiliaryData.MetadataWithScripts(metadata, r.read[IndexedSeq[Timelock]]())
+                    }
+                    if pv < ProtocolVersion.dijkstraPV then
+                        // Shelley has no array form, so none of its transactions has the odd one
+                        if pv < ProtocolVersion.allegraPV then LedgerRecord.requireDefinite(r)
+                        LedgerRecord.readBefore12(r, 2, "MetadataWithScripts")(readFields)
+                    else
+                        val indefinite = r.tryReadArrayStart()
+                        if !indefinite then
+                            val size = r.readArrayHeader()
+                            if size != 2 then
+                                r.validationFailure(
+                                  s"Expected 2 elements for MetadataWithScripts, got $size"
+                                )
+                        val result = readFields(r)
+                        if indefinite && !r.tryReadBreak() then
+                            r.validationFailure("Expected 2 elements for MetadataWithScripts")
+                        result
 
                 case di =>
                     r.validationFailure(

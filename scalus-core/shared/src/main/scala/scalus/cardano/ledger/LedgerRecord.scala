@@ -20,6 +20,23 @@ private[ledger] object LedgerRecord {
         r.readArrayClose(length < 0, value)
     }
 
+    /** Reads a record of `size` fields as `RecD` of the ledger reads it below version 12
+      * (cardano-ledger-binary, Decoding/Coders.hs): it reads the head of the array and, for an
+      * array of an indefinite length, the break, and only then the fields. So the array has a
+      * definite length, or it is written as empty (`9f ff`) with its fields after it.
+      */
+    def readBefore12[A](r: Reader, size: Int, typeName: String)(readFields: Reader => A): A =
+        if r.tryReadArrayStart() then
+            if !r.tryReadBreak() then
+                r.validationFailure(
+                  s"Expected Array of a definite length for $typeName, or one that ends before its fields"
+                )
+        else
+            val length = r.readArrayHeader()
+            if length != size then
+                r.validationFailure(s"Expected $size elements for $typeName, got $length")
+        readFields(r)
+
     /** Fails before an array of an indefinite length */
     def requireDefinite(r: Reader): Unit =
         if r.dataItem() == DataItem.ArrayStart then

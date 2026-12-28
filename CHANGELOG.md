@@ -330,6 +330,8 @@
 
 ### Fixed
 
+- Below protocol version 12 the records that the ledger reads from an array of a definite length also decode
+  from an empty array of indefinite length with the fields after it (`9f ff 01 02`), as in the ledger.
 - A certificate that is repeated below protocol version 9 is kept, as in the ledger, which reads a sequence
   there. A repeat was dropped.
 - A vote or a language that is not one of the known numbers fails to decode with borer's

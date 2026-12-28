@@ -618,7 +618,14 @@ object ExUnits {
     given Encoder[ExUnits] = deriveEncoder
 
     /** CBOR decoder for ExUnits with validation for non-negative values */
-    given Decoder[ExUnits] = deriveDecoder[ExUnits].mapWithReader { (r, exUnits) =>
+    given Decoder[ExUnits] = Decoder { r =>
+        val unbounded = r.readArrayOpen(2)
+        r.readArrayClose(unbounded, readFields(r))
+    }
+
+    /** Reads the two units, without the array around them */
+    private[ledger] def readFields(r: Reader): ExUnits = {
+        val exUnits = ExUnits(memory = r.readLong(), steps = r.readLong())
         if exUnits.memory < 0 then
             r.validationFailure(s"ExUnits memory must be non-negative, got ${exUnits.memory}")
         if exUnits.steps < 0 then

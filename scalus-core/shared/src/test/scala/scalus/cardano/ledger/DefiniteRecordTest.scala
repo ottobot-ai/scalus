@@ -81,6 +81,54 @@ class DefiniteRecordTest extends RawTransactionTest {
             assertFrom12(v => decode(Map(field(indefinite(record))), isValid = true, v), name)
     }
 
+    /** `array` with an indefinite length that ends before the first of its elements */
+    private def closedFirst(array: String): String = s"9fff${array.drop(2)}"
+
+    private def assertBefore12(
+        decode: ProtocolVersion => scala.util.Try[Transaction],
+        clue: String
+    ): Unit =
+        for version <- conwayVersions do
+            val decoded = decode(version)
+            assert(
+              decoded.isSuccess == version < ProtocolVersion.dijkstraPV,
+              s"$clue at $version: $decoded"
+            )
+
+    test("below protocol version 12 the fields of a record may follow an empty array") {
+        // `decodeRecordNamed` around the constructor alone, then the fields (`RecD` in Coders.hs)
+        for (name, record, field) <- records do
+            assertBefore12(v => decode(Map(field(closedFirst(record))), isValid = true, v), name)
+            for version <- conwayVersions do
+                val short = field(closedFirst(record).dropRight(2))
+                assert(decode(Map(short), isValid = true, version).isFailure, s"$name, short")
+        assertBefore12(
+          v => decodeWith(auxiliaryData = s"9fffa081$nativeScript", version = v),
+          "auxiliary"
+        )
+        assertBefore12(
+          v => decodeWith(witnesses = "a105a182000082009fff0102", version = v),
+          "units"
+        )
+        val value = s"9fff01a1581c${keyHash}a14001"
+        assertBefore12(
+          v => decode(Map(1 -> s"8182581d61${keyHash}$value"), isValid = true, v),
+          "value"
+        )
+    }
+
+    test("a record that an era does not have is not read in that form before the era") {
+        val value = s"8182581d61${keyHash}9fff01a1581c${keyHash}a14001"
+        val auxiliary = s"9fffa081$nativeScript"
+        def valueAt(v: ProtocolVersion) = decode(Map(1 -> value), isValid = true, v)
+        def auxiliaryAt(v: ProtocolVersion) = decodeWith(auxiliaryData = auxiliary, version = v)
+        assert(auxiliaryAt(ProtocolVersion.shelleyPV).isFailure)
+        assert(auxiliaryAt(ProtocolVersion.allegraPV).isSuccess)
+        assert(valueAt(ProtocolVersion.shelleyPV).isFailure)
+        assert(valueAt(ProtocolVersion.allegraPV).isFailure)
+        assert(valueAt(ProtocolVersion.maryPV).isSuccess)
+    }
+
     test("auxiliary data in the array form is such a record") {
         val array = s"82a081$nativeScript"
         for version <- conwayVersions do

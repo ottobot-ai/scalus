@@ -1,6 +1,5 @@
 package scalus.cardano.ledger
 
-import io.bullet.borer.derivation.ArrayBasedCodecs.*
 import io.bullet.borer.NullOptions.given
 import io.bullet.borer.{Decoder, Reader, Tag}
 
@@ -15,29 +14,32 @@ import io.bullet.borer.{Decoder, Reader, Tag}
   */
 private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
 
-    /** The decoder of a type that the ledger decodes with `RecD` (cardano-ledger-binary,
-      * Decoding/Coders.hs): below version 12 from an array of a definite length only.
+    /** The decoder of a type of `size` fields that the ledger decodes with `RecD` below version 12,
+      * see [[LedgerRecord.readBefore12]].
       */
-    private def record[A](decoder: Decoder[A]): Decoder[A] =
-        if dijkstra then decoder
-        else
-            Decoder { r =>
-                LedgerRecord.requireDefinite(r)
-                decoder.read(r)
-            }
+    private def record[A](size: Int, typeName: String)(readFields: Reader => A): Decoder[A] =
+        Decoder { r =>
+            if dijkstra then
+                val unbounded = r.readArrayOpen(size)
+                r.readArrayClose(unbounded, readFields(r))
+            else LedgerRecord.readBefore12(r, size, typeName)(readFields)
+        }
 
     given Decoder[Anchor] = {
         given Decoder[String] = Decoder(LedgerStrings.readText(_))
-        record(deriveDecoder[Anchor])
+        record(2, "Anchor")(r => Anchor(r.read[String](), r.read[DataHash]()))
     }
 
-    given Decoder[GovActionId] = record(deriveDecoder[GovActionId])
+    given Decoder[GovActionId] =
+        record(2, "GovActionId")(r => GovActionId(r.read[TransactionHash](), r.read[Int]()))
 
-    given Decoder[VotingProcedure] = record(deriveDecoder[VotingProcedure])
+    given Decoder[VotingProcedure] =
+        record(2, "VotingProcedure")(r => VotingProcedure(r.read[Vote](), r.read[Option[Anchor]]()))
 
     given Decoder[VotingProcedures] = Decoder(VotingProcedures.read(_)(using this))
 
-    given Decoder[Constitution] = record(deriveDecoder[Constitution])
+    given Decoder[Constitution] =
+        record(2, "Constitution")(r => Constitution(r.read[Anchor](), r.read[Option[ScriptHash]]()))
 
     given unitInterval: Decoder[UnitInterval] = Decoder { r =>
         val (numerator, denominator) = readRatio(r)
@@ -51,9 +53,11 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
         NonNegativeInterval(numerator, denominator)
     }
 
-    given exUnits: Decoder[ExUnits] = record(ExUnits.given_Decoder_ExUnits)
+    given exUnits: Decoder[ExUnits] = record(2, "ExUnits")(ExUnits.readFields)
 
-    given Decoder[ExUnitPrices] = record(deriveDecoder[ExUnitPrices])
+    given Decoder[ExUnitPrices] = record(2, "ExUnitPrices")(r =>
+        ExUnitPrices(r.read[NonNegativeInterval](), r.read[NonNegativeInterval]())
+    )
 
     given Decoder[PoolVotingThresholds] = Decoder(PoolVotingThresholds.read(_))
 
@@ -63,7 +67,14 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
 
     given Decoder[GovAction] = Decoder(GovAction.read(_)(using this))
 
-    given Decoder[ProposalProcedure] = record(deriveDecoder[ProposalProcedure])
+    given Decoder[ProposalProcedure] = record(4, "ProposalProcedure")(r =>
+        ProposalProcedure(
+          r.read[Coin](),
+          r.read[RewardAccount](),
+          r.read[GovAction](),
+          r.read[Anchor]()
+        )
+    )
 
     /** Reads the terms of a `BoundedRatio b Word64` (cardano-ledger-core, BaseTypes.hs), which is
       * not negative.
