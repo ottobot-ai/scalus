@@ -9,10 +9,12 @@ import io.bullet.borer.{Decoder, Reader, Tag}
   * A decoder that knows the version imports the givens of [[LedgerDecoders.at]], which come before
   * the ones in the companion objects.
   *
-  * @param dijkstra
-  *   whether the version is 12 or later
+  * @param pv
+  *   protocol version 9 for the decoders below version 12, and 12 for those from it
   */
-private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
+private[ledger] final class LedgerDecoders private (pv: ProtocolVersion) {
+
+    private val dijkstra: Boolean = pv >= ProtocolVersion.dijkstraPV
 
     /** The decoder of a type of `size` fields that the ledger decodes with `RecD` below version 12,
       * see [[LedgerRecord.readBefore12]].
@@ -106,10 +108,17 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
             reduced
     }
 
+    private def readBigNum(r: Reader): BigInt =
+        BigInt(1, LedgerStrings.readBytes(r)(using pv).bytes)
+
     private def readTerm(r: Reader): BigInt = {
         if dijkstra && !(r.hasLong || r.hasOverLong) then
             r.unexpectedDataItem(expected = "Unsigned integer")
-        val term = BigInt(r.read[java.math.BigInteger]())
+        val term =
+            // borer reads a big integer of at most 64 bytes, and the ledger one of any size
+            if r.tryReadTag(Tag.PositiveBigNum) then readBigNum(r)
+            else if r.tryReadTag(Tag.NegativeBigNum) then -1 - readBigNum(r)
+            else BigInt(r.read[java.math.BigInteger]())
         if dijkstra && term < 0 then
             r.validationFailure(s"A term of a fraction must not be negative, got $term")
         term
@@ -119,9 +128,9 @@ private[ledger] final class LedgerDecoders private (dijkstra: Boolean) {
 private[ledger] object LedgerDecoders {
 
     /** The decoders below version 12 */
-    val conway: LedgerDecoders = new LedgerDecoders(dijkstra = false)
+    val conway: LedgerDecoders = new LedgerDecoders(ProtocolVersion.conwayPV)
 
-    private val from12: LedgerDecoders = new LedgerDecoders(dijkstra = true)
+    private val from12: LedgerDecoders = new LedgerDecoders(ProtocolVersion.dijkstraPV)
 
     /** The decoders at the protocol version */
     def at(pv: ProtocolVersion): LedgerDecoders =

@@ -330,6 +330,7 @@
 
 ### Fixed
 
+- Below protocol version 12 a fraction decodes from terms of any size, where terms of more than 64 bytes failed.
 - Below protocol version 12 the records that the ledger reads from an array of a definite length also decode
   from an empty array of indefinite length with the fields after it (`9f ff 01 02`), as in the ledger.
 - A certificate that is repeated below protocol version 9 is kept, as in the ledger, which reads a sequence

@@ -78,7 +78,11 @@ class FractionDecodingTest extends RawTransactionTest {
       (bigMinus1, "21") -> (1, 2),
       (big64, big64) -> (1, 1),
       ("04", big64) -> (1, two63 / 2),
-      ("02", big64) -> (1, two63)
+      ("02", big64) -> (1, two63),
+      // terms of more than 64 bytes: 0/2^512, 2^519/2^520, -2^519/-2^520
+      ("00", s"c2584101${"00" * 64}") -> (0, 1),
+      (s"c2584180${"00" * 64}", s"c258420100${"00" * 64}") -> (1, 2),
+      (s"c358417f${"ff" * 64}", s"c3584200${"ff" * 65}") -> (1, 2)
     )
 
     private val bothVersions: Seq[((String, String), (BigInt, BigInt))] = Seq(
@@ -97,7 +101,8 @@ class FractionDecodingTest extends RawTransactionTest {
       "01" -> "21", // 1/-2
       "01" -> "00",
       "00" -> "00",
-      "01" -> "c249010000000000000001" // 1 / (2^64 + 1)
+      "01" -> "c249010000000000000001", // 1 / (2^64 + 1)
+      "01" -> "c25f4102ff" // a big number in chunks
     )
 
     test("terms that are in the bounds at every version decode") {
