@@ -1,6 +1,6 @@
 package scalus.cardano.address
 
-import scalus.cardano.ledger.{ProtocolVersion, RawTransactionTest}
+import scalus.cardano.ledger.{Base58, ProtocolVersion, RawTransactionTest}
 import scalus.uplc.builtin.ByteString
 
 /** The address of an output is a Shelley payment address or a Byron address that the ledger
@@ -44,6 +44,36 @@ class OutputAddressDecodingTest extends RawTransactionTest {
     private val root = s"581c$keyHash"
     private def attributes(map: String) = byronOf(s"83$root${map}00")
     private val byron = attributes("a0")
+
+    test("a Byron address with heads longer than they need be is read as the ledger reads it") {
+        def wide(tag: String = "d818", length: String = "58", crcHead: String = "1a")(
+            payload: String
+        ) = {
+            val size = payload.length / 2
+            val width = Map("58" -> 2, "59" -> 4, "5a" -> 8, "5b" -> 16)(length)
+            val sum = crc(payload).toHexString
+            val zeros = "0" * ((if crcHead == "1b" then 16 else 8) - sum.length)
+            s"82$tag$length${s"%0${width}x".format(size)}$payload$crcHead$zeros$sum"
+        }
+        val payload = s"83${root}a000"
+        val addresses = Seq(
+          wide(tag = "d90018")(payload),
+          wide(tag = "da00000018")(payload),
+          wide(length = "5a")(payload),
+          wide(length = "5b")(payload),
+          wide(crcHead = "1b")(payload),
+          wide()(s"9803${root}a000"),
+          wide()(s"8359001c${keyHash}a000"),
+          wide()(s"83${root}b80000")
+        )
+        for address <- addresses do
+            assertAddressDecodes(address)
+            val read = ByronAddress(ByteString.fromHex(address))
+            assert(read.getNetwork.contains(Network.Mainnet), address)
+            assert(read.attributesSize == 0, address)
+            assert(read.parsed.isValid, address)
+            assert(read.parsed.addrRoot == ByteString.fromHex(keyHash), address)
+    }
 
     test("an output to a reward account is refused") {
         for header <- Seq("e0", "e1", "f0", "f1") do
@@ -110,5 +140,16 @@ class OutputAddressDecodingTest extends RawTransactionTest {
               attributes("a101424000")
             )
         do assertAddressRefused(address, "Byron")
+    }
+
+    test("the Base58 text of a Byron address that the ledger cannot decode is refused") {
+        def parse(hex: String) =
+            ByronAddress.fromBase58(Base58.encode(ByteString.fromHex(hex).bytes))
+        val payload = s"83${root}a000"
+        assert(parse(byronOf(payload)).isSuccess)
+        assert(parse(s"82d90018${bytes(payload)}1a${f"${crc(payload)}%08x"}").isSuccess)
+        // four fields, with a longer head and a shorter one, and the type 0 in two bytes
+        for refused <- Seq(s"9804${root}a00000", s"84${root}a00000", s"83${root}a01800") do
+            assert(parse(byronOf(refused)).isFailure, refused)
     }
 }

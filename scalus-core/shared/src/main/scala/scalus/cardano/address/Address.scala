@@ -615,79 +615,36 @@ object ParsedByronAddress {
         try {
             var pos = 0
 
+            // The number after the head at `pos`, which must be of `major` type
+            def head(major: Int, what: String): Long = {
+                val (found, value, size) = readHead(bytes, pos)
+                if found != major then
+                    throw new IllegalArgumentException(s"Expected $what, got major type $found")
+                pos += size
+                value
+            }
+
             // Parse outer array header - must be array of 2
-            val outerHeader = bytes(pos) & 0xff
-            if (outerHeader >> 5) != 4 then
-                throw new IllegalArgumentException(
-                  s"Expected array, got major type ${outerHeader >> 5}"
-                )
-            val arrayLen = outerHeader & 0x1f
+            val arrayLen = head(4, "array")
             if arrayLen != 2 then
                 throw new IllegalArgumentException(
                   s"Expected array of 2, got array of $arrayLen"
                 )
-            pos += 1
 
             // Parse element 0: tag24(bytestring)
-            val tagHeader = bytes(pos) & 0xff
-            if (tagHeader >> 5) != 6 then
-                throw new IllegalArgumentException(
-                  s"Expected tag, got major type ${tagHeader >> 5}"
-                )
-            val tagAdditional = tagHeader & 0x1f
-            val (tagValue, tagHeaderLen) =
-                if tagAdditional < 24 then (tagAdditional, 1)
-                else if tagAdditional == 24 then ((bytes(pos + 1) & 0xff), 2)
-                else
-                    throw new IllegalArgumentException(
-                      s"Unsupported tag encoding: $tagAdditional"
-                    )
-
+            val tagValue = head(6, "tag")
             if tagValue != 24 then
                 throw new IllegalArgumentException(s"Expected tag24, got tag$tagValue")
-            pos += tagHeaderLen
 
             // Parse the bytestring (payload)
-            val bsHeader = bytes(pos) & 0xff
-            if (bsHeader >> 5) != 2 then
-                throw new IllegalArgumentException(
-                  s"Expected bytestring, got major type ${bsHeader >> 5}"
-                )
-            val bsAdditional = bsHeader & 0x1f
-            val (payloadLen, bsHeaderLen) =
-                if bsAdditional < 24 then (bsAdditional, 1)
-                else if bsAdditional == 24 then ((bytes(pos + 1) & 0xff), 2)
-                else if bsAdditional == 25 then
-                    (((bytes(pos + 1) & 0xff) << 8) | (bytes(pos + 2) & 0xff), 3)
-                else
-                    throw new IllegalArgumentException(
-                      s"Unsupported bytestring length encoding: $bsAdditional"
-                    )
-            pos += bsHeaderLen
-
-            val payloadBytes = bytes.slice(pos, pos + payloadLen)
-            pos += payloadLen
+            val payloadLen = head(2, "bytestring")
+            if payloadLen > bytes.length - pos then
+                throw new IllegalArgumentException("Byron address too short")
+            val payloadBytes = bytes.slice(pos, pos + payloadLen.toInt)
+            pos += payloadLen.toInt
 
             // Parse element 1: CRC32 (unsigned integer)
-            val crcHeader = bytes(pos) & 0xff
-            val crcMajorType = crcHeader >> 5
-            if crcMajorType != 0 then
-                throw new IllegalArgumentException(
-                  s"Expected unsigned integer for CRC32, got major type $crcMajorType"
-                )
-            val crcAdditional = crcHeader & 0x1f
-            val crc32: Long =
-                if crcAdditional < 24 then crcAdditional.toLong
-                else if crcAdditional == 24 then (bytes(pos + 1) & 0xff).toLong
-                else if crcAdditional == 25 then
-                    (((bytes(pos + 1) & 0xff) << 8) | (bytes(pos + 2) & 0xff)).toLong
-                else if crcAdditional == 26 then
-                    ((bytes(pos + 1) & 0xffL) << 24) | ((bytes(pos + 2) & 0xffL) << 16) |
-                        ((bytes(pos + 3) & 0xffL) << 8) | (bytes(pos + 4) & 0xffL)
-                else
-                    throw new IllegalArgumentException(
-                      s"Unsupported CRC32 encoding: $crcAdditional"
-                    )
+            val crc32: Long = head(0, "unsigned integer for CRC32")
 
             // Compute CRC32 of payload for validation
             val computedCrc32 = computeCrc32(payloadBytes)
@@ -728,32 +685,23 @@ object ParsedByronAddress {
         var pos = 0
 
         // Parse array header - must be array of 3
-        val arrayHeader = payload(pos) & 0xff
-        if (arrayHeader >> 5) != 4 then
+        val (arrayMajor, arrayLen, arrayHeaderLen) = readHead(payload, pos)
+        if arrayMajor != 4 then
             throw new IllegalArgumentException(
-              s"Inner payload: expected array, got major type ${arrayHeader >> 5}"
+              s"Inner payload: expected array, got major type $arrayMajor"
             )
-        val arrayLen = arrayHeader & 0x1f
         if arrayLen < 3 then
             throw new IllegalArgumentException(
               s"Inner payload: expected array of at least 3, got $arrayLen"
             )
-        pos += 1
+        pos += arrayHeaderLen
 
         // Parse addrRoot (28-byte bytestring)
-        val rootHeader = payload(pos) & 0xff
-        if (rootHeader >> 5) != 2 then
+        val (rootMajor, rootLen, rootHeaderLen) = readHead(payload, pos)
+        if rootMajor != 2 then
             throw new IllegalArgumentException(
-              s"addrRoot: expected bytestring, got major type ${rootHeader >> 5}"
+              s"addrRoot: expected bytestring, got major type $rootMajor"
             )
-        val rootAdditional = rootHeader & 0x1f
-        val (rootLen, rootHeaderLen) =
-            if rootAdditional < 24 then (rootAdditional, 1)
-            else if rootAdditional == 24 then ((payload(pos + 1) & 0xff), 2)
-            else
-                throw new IllegalArgumentException(
-                  s"addrRoot: unsupported length encoding $rootAdditional"
-                )
         pos += rootHeaderLen
 
         if rootLen != 28 then
@@ -820,6 +768,8 @@ object ParsedByronAddress {
             val (valMajor, valLen, valHeaderLen) = readHead(data, pos)
             if valMajor != 2 then throw new IllegalArgumentException("Map value must be bytestring")
             pos += valHeaderLen
+            if valLen > data.length - pos then
+                throw new IllegalArgumentException("Byron address too short")
 
             val valueBytes = data.slice(pos, pos + valLen.toInt)
             pos += valLen.toInt
@@ -872,7 +822,7 @@ object ParsedByronAddress {
             arg = (arg << 8) | (data(pos + j) & 0xffL)
             j += 1
         }
-        if arg < 0 || arg > Int.MaxValue then
+        if arg < 0 || arg > 0xffffffffL then
             throw new IllegalArgumentException(s"CBOR argument too large: $arg")
         (header >> 5, arg, 1 + argLen)
     }
@@ -1134,6 +1084,7 @@ object ByronAddress {
       */
     def fromBase58(base58: String): Try[ByronAddress] = Try {
         val decoded = Base58.decode(base58)
+        ParsedByronAddress.requireDecodable(decoded)
         val addr = ByronAddress(ByteString.fromArray(decoded))
         if !addr.parsed.isValid then {
             throw new IllegalArgumentException(
