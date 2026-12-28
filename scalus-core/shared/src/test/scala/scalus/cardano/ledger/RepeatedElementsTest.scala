@@ -289,4 +289,12 @@ class RepeatedElementsTest extends AnyFunSuite {
         val decoded = Cbor.decode(bytes).to[TransactionWitnessSet].value
         assert(decoded.vkeyWitnesses.toSet == Set(witness))
     }
+
+    test("before version 9 the certificates are a sequence, which keeps a repeat") {
+        val retirement = Certificate.PoolRetirement(Hash(hash("01")), Word64.fromLong(5))
+        val twice = cborArray(value(retirement: Certificate), value(retirement: Certificate))
+        val decoded = body(ProtocolVersion.valentinePV)(4 -> twice).get
+        assert(decoded.certificates.toSeq == Seq(retirement, retirement))
+        assertRejected(body(ProtocolVersion.conwayPV)(4 -> twice), repeatedSetElement)
+    }
 }

@@ -27,13 +27,11 @@ object TaggedOrderedStrictSet extends TaggedSeq:
     inline def empty[A]: TaggedOrderedStrictSet[A] = IndexedSeq.empty[A]
     inline def from[A](s: IterableOnce[A])(using
         pv: ProtocolVersion = ProtocolVersion.conwayPV
-    ): TaggedOrderedStrictSet[A] = ListSet
-        .from(
-          if pv >= ProtocolVersion.conwayPV
-          then checkDuplicates(checkNonEmpty(s))
-          else s
-        )
-        .toIndexedSeq
+    ): TaggedOrderedStrictSet[A] =
+        if pv >= ProtocolVersion.conwayPV then
+            ListSet.from(checkDuplicates(checkNonEmpty(s))).toIndexedSeq
+        // The ledger reads a sequence below version 9, which keeps a repeated element
+        else IndexedSeq.from(s)
 
     extension [A](s: TaggedOrderedStrictSet[A])
         inline def toSeq: IndexedSeq[A] = s

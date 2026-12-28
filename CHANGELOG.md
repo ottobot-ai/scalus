@@ -330,6 +330,8 @@
 
 ### Fixed
 
+- A certificate that is repeated below protocol version 9 is kept, as in the ledger, which reads a sequence
+  there. A repeat was dropped.
 - A vote or a language that is not one of the known numbers fails to decode with borer's
   `ValidationFailure`, as an unknown redeemer tag does. It was a `NoSuchElementException` inside a
   `General` error, which stands for a defect of the decoder.
