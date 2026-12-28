@@ -96,6 +96,26 @@ class SlotRangeTest extends RawTransactionTest {
         )
     }
 
+    test("a number in the JSON of a native script is the integer of its text") {
+        def after(slot: String) = Timelock.fromBlockfrostJson(s"""{"type":"after","slot":$slot}""")
+        def atLeast(count: String) = Timelock.fromBlockfrostJson(
+          s"""{"type":"all","scripts":[{"type":"atLeast","required":$count,"scripts":[]}]}"""
+        )
+        for slot <- Seq("4611686018427387904", "4611686018427388000", "18446744073709551615") do
+            assert(after(slot) == Timelock.TimeStart(Word64.fromUnsignedString(slot)))
+        assert(
+          atLeast("9223372036854775807") ==
+              Timelock.AllOf(IndexedSeq(Timelock.MOf(Long.MaxValue, IndexedSeq.empty)))
+        )
+        for refused <- Seq("18446744073709551616", "-1", "1.5", "1e999999999", "null") do
+            assertThrows[Exception](after(refused))
+        assertThrows[Exception](atLeast("9223372036854775808"))
+        assert(after("0e1025") == Timelock.TimeStart(Word64.Zero))
+        // Blockfrost's JSON may have a slot in a string, as the writer makes it, and Ogmios's not
+        assert(after("\"7\"") == Timelock.TimeStart(Word64(7)))
+        assertThrows[Exception](Timelock.fromOgmiosJson("""{"clause":"after","slot":"7"}"""))
+    }
+
     test("the JSON of a native script keeps a slot from 2^63") {
         for slot <- Seq(Word64(100), Word64((1L << 53) + 1), Word64(1L << 63), Word64.MaxValue) do
             val script = Timelock.AllOf(

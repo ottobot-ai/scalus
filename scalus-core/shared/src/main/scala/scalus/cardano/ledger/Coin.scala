@@ -6,7 +6,7 @@ import org.typelevel.paiges.Doc
 import scalus.uplc.builtin.{Data, FromData, ToData}
 import scalus.uplc.builtin.Builtins.{iData, unIData}
 import scalus.utils.{Pretty, Style}
-import upickle.default.{readwriter, ReadWriter as UpickleReadWriter}
+import upickle.default.ReadWriter as UpickleReadWriter
 
 import java.math.BigInteger
 import scala.annotation.targetName
@@ -171,13 +171,9 @@ object Coin {
       * values. Blockfrost encodes lovelace amounts as strings because they can exceed JS
       * Number.MAX_SAFE_INTEGER.
       */
-    given UpickleReadWriter[Coin] = readwriter[ujson.Value].bimap[Coin](
-      c => ujson.Str(c.toBigInt.toString),
-      {
-          case ujson.Str(s) => Coin.fromBigInt(BigInt(s))
-          case ujson.Num(n) => Coin.fromBigInt(BigDecimal(n).toBigInt)
-          case v => throw upickle.core.Abort(s"Expected string or number for Coin, got: $v")
-      }
+    given UpickleReadWriter[Coin] = UpickleReadWriter.join(
+      ExactJson.reader.map(json => Coin.fromBigInt(BigInt(ExactJson.integer(json)))),
+      upickle.default.StringWriter.comap[Coin](_.toBigInt.toString)
     )
 
     /** Pretty prints Coin as ADA with 6 decimal places */

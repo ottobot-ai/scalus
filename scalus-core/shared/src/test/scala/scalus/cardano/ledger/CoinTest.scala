@@ -97,4 +97,18 @@ class CoinTest extends AnyFunSuite, ScalaCheckPropertyChecks {
         assert(Value(max).toString == "Value(18446744073709.551615 ADA)")
         assert(max.toString == "Coin(18446744073709551615)")
     }
+
+    test("a JSON number is read as the integer of its text") {
+        def read(json: String) = upickle.default.read[Coin](json)
+        // a `Double` holds the first, and not the others
+        for amount <- List(1L << 62, 4611686018427388000L, (1L << 53) + 1, Long.MaxValue) do
+            assert(read(amount.toString) == Coin(amount))
+        forAll(amounts)(amount => assert(read(amount.toString) == Coin.fromBigInt(amount)))
+        assert(read("1.0") == Coin(1))
+        assert(read("2e6") == Coin(2_000_000))
+        for refused <- List("1.5", "1e1025", "1e999999999", "true", "[1]") do
+            assert(Try(read(refused)).isFailure, refused)
+        // the integer that a `Double` stands for
+        assert(upickle.default.read[Coin](ujson.Num((1L << 62).toDouble)) == Coin(1L << 62))
+    }
 }

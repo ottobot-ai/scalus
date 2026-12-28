@@ -467,19 +467,10 @@ object Timelock:
         if slot.isLargeUnsigned || slot.toLong > maxExactDouble then ujson.Str(slot.toString)
         else ujson.Num(slot.toLong.toDouble)
 
-    /** Reads what [[slotJson]] writes. A JSON number above 2^53 is already rounded. */
-    private def slotOf(json: ujson.Value): Word64 = json match
-        case ujson.Str(digits) => Word64.fromUnsignedString(digits)
-        case number            => Word64.fromBigInteger(BigDecimal(number.num).toBigInt.bigInteger)
-
     /** The count of an "at least" script, as [[slotJson]] writes a slot */
     private def countJson(count: Long): ujson.Value =
         if count.abs > maxExactDouble || count == Long.MinValue then ujson.Str(count.toString)
         else ujson.Num(count.toDouble)
-
-    private def countOf(json: ujson.Value): Long = json match
-        case ujson.Str(digits) => digits.toLong
-        case number            => number.num.toLong
 
     /** ReadWriter for Timelock in Blockfrost JSON format.
       *
@@ -497,8 +488,9 @@ object Timelock:
         import upickle.default.*
         given upickle.default.ReadWriter[Timelock] = blockfrostReadWriter
 
-        readwriter[ujson.Value].bimap(
-          {
+        ReadWriter.join(
+          ExactJson.reader.map(readBlockfrost),
+          summon[Writer[ujson.Value]].comap[Timelock] {
               case Timelock.Signature(keyHash) =>
                   ujson.Obj("type" -> "sig", "keyHash" -> keyHash.toHex)
               case Timelock.AllOf(scripts) =>
@@ -519,28 +511,6 @@ object Timelock:
                   throw IllegalArgumentException(
                     "Blockfrost JSON has no form for a RequireGuard native script"
                   )
-          },
-          json => {
-              val scriptType = json("type").str
-              scriptType match {
-                  case "sig" =>
-                      Timelock.Signature(Hash(ByteString.fromHex(json("keyHash").str)))
-                  case "all" =>
-                      Timelock.AllOf(json("scripts").arr.map(read[Timelock](_)).toIndexedSeq)
-                  case "any" =>
-                      Timelock.AnyOf(json("scripts").arr.map(read[Timelock](_)).toIndexedSeq)
-                  case "atLeast" =>
-                      Timelock.MOf(
-                        countOf(json("required")),
-                        json("scripts").arr.map(read[Timelock](_)).toIndexedSeq
-                      )
-                  case "after" =>
-                      Timelock.TimeStart(slotOf(json("slot")))
-                  case "before" =>
-                      Timelock.TimeExpire(slotOf(json("slot")))
-                  case other =>
-                      throw new RuntimeException(s"Unknown timelock script type: $other")
-              }
           }
         )
     }
@@ -573,7 +543,7 @@ object Timelock:
     /** [[fromOgmiosJson]] for a JSON tree that the caller already parsed. */
     private[cardano] def readOgmios(clause: Json): Timelock = {
         def scripts = clause("from").arr.map(readOgmios).toIndexedSeq
-        def slot = slotOf(clause)
+        def slot = Word64.fromBigInteger(ExactJson.integer(clause("slot").num))
         clause("clause").str match
             case "signature" => Signature(Hash(ByteString.fromHex(clause("from").str)))
             case "all"       => AllOf(scripts)
@@ -585,7 +555,7 @@ object Timelock:
     }
 
     /** Reads a Timelock script from the JSON tree of Blockfrost, in the format of
-      * [[blockfrostReadWriter]]. It keeps every number exact, where `ujson` holds a `Double`.
+      * [[blockfrostReadWriter]], where a number may be a string of its digits.
       */
     private[cardano] def readBlockfrost(json: Json): Timelock = {
         def scripts = json("scripts").arr.map(readBlockfrost).toIndexedSeq
@@ -593,14 +563,16 @@ object Timelock:
             case "sig"     => Signature(Hash(ByteString.fromHex(json("keyHash").str)))
             case "all"     => AllOf(scripts)
             case "any"     => AnyOf(scripts)
-            case "atLeast" => MOf(json("required").num.toLongExact, scripts)
+            case "atLeast" => MOf(ExactJson.integer(json("required")).longValueExact, scripts)
             case "after"   => TimeStart(slotOf(json))
             case "before"  => TimeExpire(slotOf(json))
             case other     => throw IllegalArgumentException(s"unknown native script type: $other")
     }
 
     private def slotOf(clause: Json): Word64 =
-        Word64.fromBigInteger(clause("slot").num.bigDecimal.toBigIntegerExact)
+        clause("slot") match
+            case Json.Str(digits) => Word64.fromUnsignedString(digits)
+            case number           => Word64.fromBigInteger(ExactJson.integer(number.num))
 
     import Doc.*
 
