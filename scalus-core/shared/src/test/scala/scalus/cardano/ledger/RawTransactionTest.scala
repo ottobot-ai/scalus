@@ -90,13 +90,14 @@ trait RawTransactionTest extends AnyFunSuite {
             assert(decoded.map(_.isValid).toOption.contains(isValid), s"$field, $version: $decoded")
             assert(check(decoded.get.body.value), s"$field, $version: $decoded")
 
-    /** The certificate field with one pool registration, `margin` and the parts after it in hex. */
+    /** The certificate field with one pool registration, `margin` and the later parts in hex. */
     protected def poolRegistration(
         margin: String = "d81e820102",
         owners: String = s"81581c$keyHash",
-        relays: String = "80"
+        relays: String = "80",
+        metadata: String = "f6"
     ): (Int, String) =
-        4 -> s"818a03581c${keyHash}5820${hash32}0000$margin$account$owners${relays}f6"
+        4 -> s"818a03581c${keyHash}5820${hash32}0000$margin$account$owners$relays$metadata"
 
     /** The proposal field with one proposal of `action`. */
     protected def proposal(action: String): (Int, String) =
