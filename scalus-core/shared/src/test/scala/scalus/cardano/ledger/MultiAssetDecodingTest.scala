@@ -97,6 +97,31 @@ class MultiAssetDecodingTest extends AnyFunSuite with TransactionBodyCbor {
         do assert(read(v8, item).get == expected)
     }
 
+    test("a value with assets may be an array of indefinite length from version 12 only") {
+        val coin = value(Coin(1000000))
+        val held = policies(p1 -> assets(a -> 1L))
+        def read(pv: ProtocolVersion, amount: Item): Seq[Try[Value]] = {
+            val map = cborMap(value(0) -> address, value(1) -> amount)
+            for output <- Seq(cborArray(address, amount), map) yield
+                val bytes = cbor(output)
+                given OriginalCborByteArray = OriginalCborByteArray(bytes)
+                given ProtocolVersion = pv
+                Cbor.decode(bytes).to[TransactionOutput].valueTry.map(_.value)
+        }
+        val expected = Value(Coin(1000000), MultiAsset.asset(p1, a, 1L))
+        for result <- read(v12, indefiniteArray(coin, held)) do assert(result.get == expected)
+        for pv <- Seq(v8, v9, v11); result <- read(pv, indefiniteArray(coin, held)) do
+            assert(result.isFailure)
+        for
+            malformed <- Seq(
+              indefiniteArray(coin),
+              indefiniteArray(coin, held, coin),
+              indefiniteArray()
+            )
+            result <- read(v12, malformed)
+        do assert(result.isFailure)
+    }
+
     test("an output with an empty map of policies fails from version 12 only") {
         for pv <- Seq(v8, v9, v11) do assert(output(pv, policies()).get.isEmpty)
         assertRejected(output(v12, policies()), "Empty Assets are not allowed")
